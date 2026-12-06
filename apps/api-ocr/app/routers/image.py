@@ -1,0 +1,100 @@
+from enum import StrEnum
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
+
+from app.layout_pdf import PageLayout, analyze_page, build_layout_pdf, straighten
+from app.ocr import crop_to_paper, lines_to_text, load_image, run_ocr, upscale_small
+from app.pdf_fonts import PageSize
+from app.text_pdf import build_text_pdf
+from filekit_common import read_upload
+
+router = APIRouter(prefix="/image", tags=["image"])
+
+IMAGE_TYPES = {
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/bmp",
+    "image/tiff",
+    "image/webp",
+    "application/octet-stream",
+}
+
+# OCR takes roughly 1–3 s per image; API Gateway gives up after 29 s, so keep this low.
+MAX_TEXT_PDF_IMAGES = 10
+
+
+@router.post("/extract-text")
+async def extract_text(file: Annotated[UploadFile, File()]):
+  data = await read_upload(file, IMAGE_TYPES, "an image file")
+
+  try:
+    lines = await run_in_threadpool(run_ocr, data)
+  except Exception as exc:
+    raise HTTPException(status_code=400, detail=f"Could not process image: {exc}") from exc
+
+  full_text = lines_to_text(lines)
+  return {
+      "service": "api-ocr",
+      "line_count": len(lines),
+      "has_text": bool(full_text.strip()),
+      "text": full_text,
+      "lines": lines,
+  }
+
+
+class Layout(StrEnum):
+  ORIGINAL = "original"  # text redrawn where it was: keeps alignment, tables, font sizes, colours
+  FLOW = "flow"  # plain text reflowed into headings and paragraphs
+
+
+def _ocr_page(data: bytes, layout: Layout) -> list[dict] | PageLayout:
+  # Decode once, upright and level, so OCR coordinates and colour sampling refer
+  # to the same pixels
+  image = straighten(crop_to_paper(upscale_small(load_image(data))))
+  if layout is Layout.ORIGINAL:
+    return analyze_page(image, run_ocr(image, words=True))
+  return run_ocr(image)
+
+
+@router.post(
+    "/to-text-pdf",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}, "description": "The PDF file"}},
+)
+async def to_text_pdf(
+    files: Annotated[list[UploadFile], File(description="Images, in page order")],
+    page_size: Annotated[PageSize, Form()] = PageSize.A4,
+    layout: Annotated[Layout, Form()] = Layout.ORIGINAL,
+):
+  """OCR one or more images and write their text as a PDF document (text only, no images).
+
+  `original` keeps each line's position, size and colour plus table lines;
+  `flow` rebuilds plain headings and paragraphs. One page per image; images with
+  no text are skipped.
+  """
+  if len(files) > MAX_TEXT_PDF_IMAGES:
+    raise HTTPException(status_code=400, detail=f"Too many images; the maximum is {MAX_TEXT_PDF_IMAGES}")
+
+  images = [(file.filename or "image", await read_upload(file, IMAGE_TYPES, "image files")) for file in files]
+
+  pages = []
+  for name, data in images:
+    try:
+      pages.append(await run_in_threadpool(_ocr_page, data, layout))
+    except Exception as exc:
+      raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
+
+  has_text = any(page.lines if isinstance(page, PageLayout) else page for page in pages)
+  if not has_text:
+    raise HTTPException(status_code=400, detail="No text was found in the images")
+
+  build = build_layout_pdf if layout is Layout.ORIGINAL else build_text_pdf
+  pdf = await run_in_threadpool(build, pages, page_size)
+  return Response(
+      content=pdf,
+      media_type="application/pdf",
+      headers={"Content-Disposition": 'attachment; filename="text.pdf"'},
+  )

@@ -1,0 +1,254 @@
+# Filekit
+
+Simple tools for your files. Monorepo with Python APIs (FastAPI, deployed to AWS Lambda as container images) and a Nuxt 3 frontend.
+
+```
+apps/
+  portal/        Nuxt frontend (menus: Image, later PDF / Video / Audio)
+  api-ocr/       OCR workloads (image → text, image → text PDF, scanned PDF → text)
+  api-convert/   Lightweight conversions (PDF → text, images → PDF)
+packages/
+  common/        Shared Python code for the APIs (filekit-common)
+```
+
+| Project | Purpose | Local port |
+| --- | --- | --- |
+| [api-convert](#api-convert) | Lightweight file conversions | 3000 |
+| [api-ocr](#api-ocr) | Text recognition with OCR models | 3001 |
+| [portal](#portal) | Web frontend | 8000 |
+| [packages/common](#packagescommon) | Shared API code | – |
+
+`apps/api` is an unused placeholder.
+
+### Where does a new tool go?
+
+APIs are split by **what they need to run**, not by file type. The portal's menus are independent of this split; any page can call any API.
+
+| If the tool needs… | Put it in | Examples |
+| --- | --- | --- |
+| OCR models (ONNX Runtime, OpenCV) | `api-ocr` | image → text, scanned PDF → text |
+| Only light libraries (Pillow, pypdf, pdfplumber) | `api-convert` | PDF → text, image → PDF, merge, split, compress |
+| A heavy new dependency (ffmpeg, a speech model) | a new `apps/api-<name>` | `api-media` (video/audio), `api-transcribe` (speech → text) |
+
+Inside a service, group routes by file type: `app/routers/image.py` serves `/image/...`, `app/routers/pdf.py` serves `/pdf/...`.
+
+---
+
+## Prerequisites
+
+- [uv](https://docs.astral.sh/uv/) (Python 3.12+)
+- [pnpm](https://pnpm.io/) and Node.js
+- GNU Make (optional: shortcuts for the commands below)
+- Docker (only to build images)
+- AWS CLI (only to deploy)
+
+## Install
+
+From the repo root:
+
+```bash
+make install
+# or:
+uv sync --all-packages   # Python deps for every API, into the root .venv
+pnpm install             # Node deps for the portal
+```
+
+All commands below are run from the **repo root**.
+
+## Run everything
+
+```bash
+make dev    # api-convert :3000, api-ocr :3001, portal :8000
+```
+
+Then open http://localhost:8000.
+
+---
+
+## api-convert
+
+Lightweight conversions that need no ML models.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/health` | Health check |
+| POST | `/pdf/extract-text` | Upload a digital PDF in the `file` form field; returns text per page |
+| POST | `/image/to-pdf` | Upload images in `files` (repeat the field; order = page order) and optional `page_size` (`fit`, `a4`, `letter`); returns the PDF file |
+
+### Run locally
+
+```bash
+make api-convert
+# or:
+uv run --package api-convert uvicorn app.main:app --app-dir apps/api-convert --reload --port 3000
+```
+
+```bash
+curl -F "file=@sample.pdf;type=application/pdf" http://localhost:3000/pdf/extract-text
+curl -F "files=@page1.jpg;type=image/jpeg" -F "files=@page2.png;type=image/png" -F "page_size=a4" \
+  http://localhost:3000/image/to-pdf -o out.pdf
+```
+
+Interactive docs: http://localhost:3000/docs
+
+### Build and deploy
+
+```bash
+make build-api-convert
+make push-api-convert AWS_ACCOUNT_ID=<account-id> AWS_REGION=<region>
+```
+
+Images to PDF uses [img2pdf](https://gitlab.mister-muffin.de/josch/img2pdf): JPEGs are embedded without re-encoding and other formats losslessly, EXIF rotation is applied, and on A4/Letter each image is fitted inside a 0.5 in margin with the page turned landscape for landscape images. Up to 30 images per request.
+
+`/image/to-pdf` returns binary data. Mangum base64-encodes it for Lambda automatically; behind an API Gateway **REST** API, also add `application/pdf` (or `*/*`) to its binary media types. HTTP APIs and Lambda function URLs need no extra setup.
+
+---
+
+## api-ocr
+
+Text recognition with [RapidOCR](https://github.com/RapidAI/RapidOCR) (ONNX Runtime). The bundled models read **English and Chinese**.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/health` | Health check |
+| POST | `/image/extract-text` | Upload an image (PNG, JPEG, BMP, TIFF, WebP) in the `file` form field; returns full text plus each line with confidence and bounding box |
+| POST | `/image/to-text-pdf` | Upload images in `files` (repeat the field; order = page order), optional `layout` (`original`, `flow`) and `page_size` (`a4`, `letter`); OCRs them and returns a PDF of real, selectable text (no images) |
+| POST | `/pdf/extract-text` | Upload a PDF in the `file` form field; OCRs every page (works on scanned PDFs) and returns full text plus per-page text and lines |
+
+### Run locally
+
+```bash
+make api-ocr
+# or:
+uv run --package api-ocr uvicorn app.main:app --app-dir apps/api-ocr --reload --port 3001
+```
+
+```bash
+curl -F "file=@sample.png;type=image/png" http://localhost:3001/image/extract-text
+curl -F "file=@scan.pdf;type=application/pdf" http://localhost:3001/pdf/extract-text
+curl -F "files=@scan.png;type=image/png" -F "layout=original" http://localhost:3001/image/to-text-pdf -o text.pdf
+```
+
+Interactive docs: http://localhost:3001/docs
+
+### Build and deploy
+
+```bash
+make build-api-ocr
+make push-api-ocr AWS_ACCOUNT_ID=<account-id> AWS_REGION=<region>
+```
+
+The image installs `opencv-python-headless` in place of `opencv-python`, because the Lambda base image lacks `libGL`. Recommended Lambda memory: 1–1.5 GB.
+
+PDF pages are rendered at 200 DPI with [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) and OCR'd one at a time (about 1–3 s per page). Password-protected PDFs are rejected. For PDFs that already have selectable text, `api-convert`'s `/pdf/extract-text` is faster and exact.
+
+**Image to text PDF** has two layouts:
+
+- `original` (default) redraws each OCR line where it was in the image: same position, font size, bold/regular weight and colour, stretched to its original width so alignment holds. Shaded areas (e.g. table header rows, zebra rows) and ruling lines (table borders, underlines) are detected with OpenCV and redrawn as vector shapes. A dark frame around the page (a screenshot border) is cropped away and slightly tilted photos are straightened first.
+- `flow` rebuilds plain text with [ReportLab](https://www.reportlab.com/): taller lines become headings, vertical gaps split paragraphs, wrapped prose is joined back together, and lists and multi-column rows keep their line breaks.
+
+Both start a new page per image and skip images without text. Latin text uses Helvetica and Chinese uses ReportLab's built-in STSong-Light font (no font files to ship). Pictures and logos are not included, and fonts are approximated with Helvetica. Up to 10 images per request. Like `api-convert`'s `/image/to-pdf`, it returns binary data (see the API Gateway note there).
+
+All OCR routes restore word spaces the recogniser drops (e.g. "JaneDoe" → "Jane Doe") by checking for gaps in the ink between letters.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OCR_PDF_MAX_PAGES` | `10` | Maximum pages per PDF; longer PDFs get a 400. Keep requests under API Gateway's 29 s limit |
+
+---
+
+## portal
+
+Nuxt 3 frontend with Tailwind and shadcn-vue.
+
+### Run locally
+
+```bash
+make portal    # or: pnpm --filter portal dev
+```
+
+Open http://localhost:8000
+
+### Configuration
+
+The browser calls the APIs directly. Their base URLs default to the local ports; override them in production:
+
+| Variable | Default |
+| --- | --- |
+| `NUXT_PUBLIC_API_OCR_URL` | `http://localhost:3001` |
+| `NUXT_PUBLIC_API_CONVERT_URL` | `http://localhost:3000` |
+| `NUXT_PUBLIC_SITE_URL` | `https://filekit.tools` (the portal's own address; set it **at build time**) |
+
+### SEO
+
+- Each page sets its title, description, canonical URL, sharing preview (Open Graph and X cards, image `public/og-image.png`) and schema.org structured data (`WebApplication` and breadcrumbs for tools, `WebSite` and `Organization` for the home page), all rendered on the server.
+- `/sitemap.xml` and `/robots.txt` are generated from the tool list and pre-rendered during the build, using `NUXT_PUBLIC_SITE_URL`.
+- `public/site.webmanifest` and the icons in `public/` let people install the site on a phone's home screen.
+
+After deploying, submit `https://filekit.tools/sitemap.xml` in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters).
+
+### Adding a menu or tool
+
+1. Add the tool to `apps/portal/lib/tools.ts`: its path, menu (`group`), title, short description, and the search result title and description. It then appears in the navbar, mobile menu, home page and sitemap.
+2. Give it an icon in `TOOL_ICONS` in `apps/portal/lib/navigation.ts`. A new menu (e.g. Video) also goes in `GROUPS` there and in `ToolGroup` in `tools.ts`.
+3. Create the page under `apps/portal/pages/`, e.g. `pages/pdf/extract-text.vue`, and call `useToolSeo('/pdf/extract-text')` in it.
+
+### Build
+
+```bash
+make portal-build    # or: pnpm --filter portal build
+pnpm --filter portal preview
+```
+
+Output goes to `apps/portal/.output/`.
+
+---
+
+## packages/common
+
+`filekit-common`, the shared code every API uses:
+
+- `create_app(service_name, title)`: FastAPI app with CORS and `GET /health`
+- `create_handler(app)`: AWS Lambda handler (Mangum)
+- `read_upload(file, allowed_types, kind)`: reads an upload, returning 400 for wrong types or empty files
+
+A service depends on it in its `pyproject.toml`:
+
+```toml
+dependencies = ["filekit-common", ...]
+
+[tool.uv.sources]
+filekit-common = { workspace = true }
+```
+
+### Environment variables (all APIs)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `CORS_ALLOW_ORIGINS` | `*` | Comma-separated allowed origins, e.g. `https://filekit.tools` |
+
+---
+
+## Adding a new API service
+
+1. Copy `apps/api-convert` to `apps/api-<name>` and change `name` in its `pyproject.toml` (the workspace picks up `apps/api-*` automatically).
+2. Replace the routers and dependencies, then run `uv sync --all-packages`.
+3. In its `Dockerfile`, replace `api-convert` with the new name.
+4. Add it to `APIS` in the `Makefile`, plus a run target with a free port.
+
+## Build and deploy all APIs
+
+Images are built from the repo root, because they include `packages/common` and the shared `uv.lock`:
+
+```bash
+make build                                                   # all API images
+make push AWS_ACCOUNT_ID=<account-id> AWS_REGION=<region>    # log in to ECR, build, tag, push
+```
+
+Each API needs its own ECR repository (`api-convert`, `api-ocr`). The Lambda handler is `app.main.handler` for every API.
+
+## Lint
+
+```bash
+make lint    # ruff on apps/ and packages/
+```

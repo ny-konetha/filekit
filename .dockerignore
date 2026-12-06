@@ -1,0 +1,13 @@
+# Images are built from the repo root; keep the context small
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.nuxt
+**/.output
+**/.ruff_cache
+**/.pytest_cache
+.git
+.env
+**/.env
+apps/portal

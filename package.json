@@ -1,0 +1,10 @@
+{
+  "name": "pdf-utils-monorepo",
+  "private": true,
+  "scripts": {
+    "dev:portal": "pnpm --filter portal dev",
+    "build:portal": "pnpm --filter portal build",
+    "lint:portal": "pnpm --filter portal lint",
+    "dev:all": "pnpm --parallel --filter \"./apps/*\" dev"
+  }
+}

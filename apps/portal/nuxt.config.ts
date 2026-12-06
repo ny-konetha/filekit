@@ -1,0 +1,53 @@
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineNuxtConfig({
+  compatibilityDate: '2025-01-01',
+  devtools: { enabled: true },
+  css: ['~/assets/css/tailwind.css'],
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      meta: [
+        { name: 'theme-color', content: '#171717' },
+        { property: 'og:site_name', content: 'Filekit' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:locale', content: 'en_US' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' },
+      ],
+    },
+  },
+  modules: ['shadcn-nuxt'],
+  shadcn: {
+    prefix: '',
+    componentDir: './components/ui',
+  },
+  vite: {
+    plugins: [tailwindcss()],
+  },
+  runtimeConfig: {
+    public: {
+      // Public address of the portal, for canonical URLs, the sitemap and
+      // sharing previews. Override with NUXT_PUBLIC_SITE_URL (at build time:
+      // the sitemap and robots.txt are pre-rendered).
+      siteUrl: 'https://filekit.tools',
+      // Base URLs of the API services. Override in production with
+      // NUXT_PUBLIC_API_OCR_URL and NUXT_PUBLIC_API_CONVERT_URL.
+      apiOcrUrl: 'http://localhost:3001',
+      apiConvertUrl: 'http://localhost:3000',
+    },
+  },
+  nitro: {
+    prerender: {
+      routes: ['/sitemap.xml', '/robots.txt'],
+    },
+  },
+  devServer: {
+    port: 8000,
+  },
+})

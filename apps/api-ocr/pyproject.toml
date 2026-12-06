@@ -1,0 +1,15 @@
+[project]
+name = "api-ocr"
+version = "0.1.0"
+description = "OCR workloads: image to text, scanned PDF to text"
+requires-python = ">=3.12"
+dependencies = [
+    "pypdfium2>=5.15.2",
+    "rapidocr-onnxruntime>=1.4.4",
+    "reportlab>=5.1.3",
+    "filekit-common",
+    "uvicorn>=0.55.0",
+]
+
+[tool.uv.sources]
+filekit-common = { workspace = true }

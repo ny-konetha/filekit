@@ -1,0 +1,63 @@
+# ---------- Secrets and local settings ----------
+# Never commit API keys or credentials. Commit a .env.example with dummy values instead.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+credentials.json
+# Claude Code: personal settings (the shared .claude/settings.json is fine to commit)
+.claude/settings.local.json
+
+# ---------- Python (uv) ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.python-version.local
+*.egg-info/
+build/
+wheels/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ---------- Node / Nuxt (pnpm) ----------
+node_modules/
+.nuxt/
+.output/
+.nitro/
+.data/
+.cache/
+dist/
+.pnpm-store/
+.eslintcache
+*.tsbuildinfo
+
+# ---------- Logs ----------
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# ---------- Test output ----------
+# Files produced by trying the tools locally
+*.out.pdf
+tmp/
+
+# ---------- Editors and OS ----------
+.idea/
+.fleet/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

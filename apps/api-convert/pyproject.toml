@@ -1,0 +1,18 @@
+[project]
+name = "api-convert"
+version = "0.1.0"
+description = "Lightweight file conversions: PDF to text (digital), images to PDF"
+requires-python = ">=3.12"
+dependencies = [
+    "img2pdf>=0.6.3",
+    "openai>=3.60.0",
+    "pdfplumber>=0.11.11",
+    "pillow>=13.0.0",
+    "pypdf>=7.2.0",
+    "python-dotenv>=1.2.4",
+    "filekit-common",
+    "uvicorn>=0.55.0",
+]
+
+[tool.uv.sources]
+filekit-common = { workspace = true }

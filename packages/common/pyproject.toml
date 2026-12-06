@@ -1,0 +1,14 @@
+[project]
+name = "filekit-common"
+version = "0.1.0"
+description = "Shared FastAPI setup for Filekit API services"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "mangum>=0.22.0",
+    "python-multipart>=0.0.34",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.10.0"]
+build-backend = "uv_build"
