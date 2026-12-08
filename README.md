@@ -5,7 +5,7 @@ Simple tools for your files. Monorepo with Python APIs (FastAPI, deployed to AWS
 ```
 apps/
   portal/        Nuxt frontend (menus: Image, later PDF / Video / Audio)
-  api-ocr/       OCR workloads (image → text, image → text PDF, scanned PDF → text)
+  api-ocr/       OCR workloads (image → text, image → text PDF, scanned PDF → text, image/PDF → Excel)
   api-convert/   Lightweight conversions (PDF → text, images → PDF)
 packages/
   common/        Shared Python code for the APIs (filekit-common)
@@ -54,6 +54,8 @@ pnpm install             # Node deps for the portal
 ```
 
 All commands below are run from the **repo root**.
+
+To put Filekit online (Namecheap domain, Cloudflare DNS and Pages, AWS Lambda), follow **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
 ## Run everything
 
@@ -113,7 +115,9 @@ Text recognition with [RapidOCR](https://github.com/RapidAI/RapidOCR) (ONNX Runt
 | GET | `/health` | Health check |
 | POST | `/image/extract-text` | Upload an image (PNG, JPEG, BMP, TIFF, WebP) in the `file` form field; returns full text plus each line with confidence and bounding box |
 | POST | `/image/to-text-pdf` | Upload images in `files` (repeat the field; order = page order), optional `layout` (`original`, `flow`) and `page_size` (`a4`, `letter`); OCRs them and returns a PDF of real, selectable text (no images) |
+| POST | `/image/to-excel` | Upload images in `files` (repeat the field); returns an Excel workbook (`.xlsx`) of their tables, one sheet per image |
 | POST | `/pdf/extract-text` | Upload a PDF in the `file` form field; OCRs every page (works on scanned PDFs) and returns full text plus per-page text and lines |
+| POST | `/pdf/to-excel` | Upload a PDF in the `file` form field; returns an Excel workbook of its tables, one sheet per page (works on scanned PDFs) |
 
 ### Run locally
 
@@ -148,6 +152,14 @@ PDF pages are rendered at 200 DPI with [pypdfium2](https://github.com/pypdfium2-
 - `flow` rebuilds plain text with [ReportLab](https://www.reportlab.com/): taller lines become headings, vertical gaps split paragraphs, wrapped prose is joined back together, and lists and multi-column rows keep their line breaks.
 
 Both start a new page per image and skip images without text. Latin text uses Helvetica and Chinese uses ReportLab's built-in STSong-Light font (no font files to ship). Pictures and logos are not included, and fonts are approximated with Helvetica. Up to 10 images per request. Like `api-convert`'s `/image/to-pdf`, it returns binary data (see the API Gateway note there).
+
+**Image or PDF to Excel** uses the same layout analysis as the `original` text PDF. Lines are split into cells at wide gaps and table borders, cells at the same height form rows, and neighbouring rows with several cells are lined up into columns. One spreadsheet row is written per text row:
+
+- Numbers become real numbers: `1,221.00`, `$45,300.50` and `12%` keep their formats.
+- Text that only looks numeric stays text: IDs and phone numbers with leading zeros, dates, and comma decimals like `100,00`.
+- Bold, text colours and cell shading are copied.
+
+PDFs are always read with OCR, so digital and scanned PDFs work the same way.
 
 All OCR routes restore word spaces the recogniser drops (e.g. "JaneDoe" → "Jane Doe") by checking for gaps in the ink between letters.
 
@@ -201,6 +213,26 @@ pnpm --filter portal preview
 ```
 
 Output goes to `apps/portal/.output/`.
+
+### Deploy to Cloudflare Pages
+
+The portal is deployed as a static site: the browser calls the APIs directly, so no server is needed. The API URLs and `SITE_URL` are built into the files, so rebuild after changing them.
+
+First time:
+
+```bash
+pnpm dlx wrangler login    # opens the browser to sign in to Cloudflare
+```
+
+Every deploy:
+
+```bash
+make portal-deploy   API_OCR_URL=https://<id>.lambda-url.<region>.on.aws   API_CONVERT_URL=https://<id>.lambda-url.<region>.on.aws
+```
+
+The first deploy creates the `filekit` Pages project, served at `https://filekit.pages.dev`. Then, in the Cloudflare dashboard, add the custom domain under Workers & Pages → filekit → Custom domains. `public/_headers` sets security headers and long-term caching for build files.
+
+Both APIs must allow the site's origin: set `CORS_ALLOW_ORIGINS=https://filekit.tools,https://filekit.pages.dev` on the Lambda functions.
 
 ---
 

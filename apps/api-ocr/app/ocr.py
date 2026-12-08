@@ -171,7 +171,7 @@ def _restore_spaces(gray: np.ndarray, box, chars: list[str], char_boxes: list) -
 
   def is_space(i: int, gap: int) -> bool:
     if chars[i - 1].isdigit() and chars[i].isdigit():
-      return digit_pitch is not None and i in steps and steps[i] > DIGIT_SPACE_PITCH * digit_pitch
+      return gap > min_gap and digit_pitch is not None and i in steps and steps[i] > DIGIT_SPACE_PITCH * digit_pitch
     return gap > min_gap
 
   # Build the text and its words (with the x extent of their character boxes)

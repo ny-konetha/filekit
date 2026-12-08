@@ -4,6 +4,8 @@
 #   make dev                           run both APIs and the portal
 #   make build                         build all API images
 #   make push AWS_ACCOUNT_ID=... AWS_REGION=...   log in to ECR and push
+#   make deploy AWS_ACCOUNT_ID=... AWS_REGION=... build, push and update the Lambda functions
+#   make portal-deploy API_OCR_URL=... API_CONVERT_URL=...  build the portal and upload it to Cloudflare Pages
 
 APIS := api-convert api-ocr
 TAG  ?= latest
@@ -11,10 +13,18 @@ TAG  ?= latest
 AWS_REGION     ?=
 AWS_ACCOUNT_ID ?=
 REGISTRY        = $(AWS_ACCOUNT_ID).dkr.ecr.$(AWS_REGION).amazonaws.com
+# Lambda function names: filekit-api-convert, filekit-api-ocr
+FUNCTION_PREFIX ?= filekit-
+
+# Portal (Cloudflare Pages). The API URLs are built into the static site.
+PAGES_PROJECT   ?= filekit
+SITE_URL        ?= https://filekit.tools
+API_OCR_URL     ?=
+API_CONVERT_URL ?=
 
 .PHONY: install dev api-convert api-ocr portal \
-        build $(addprefix build-,$(APIS)) portal-build \
-        ecr-login push $(addprefix push-,$(APIS)) lint check-aws
+        build $(addprefix build-,$(APIS)) portal-build portal-generate portal-deploy check-portal \
+        ecr-login ecr-repos $(addprefix ecr-repo-,$(APIS)) push $(addprefix push-,$(APIS))         deploy $(addprefix deploy-,$(APIS)) lint check-aws
 
 # ---------- Setup ----------
 
@@ -40,11 +50,30 @@ portal:
 
 build: $(addprefix build-,$(APIS))
 
+# Lambda runs linux/amd64 (x86_64) and rejects images with provenance
+# attestations ("image manifest media type not supported")
 $(addprefix build-,$(APIS)): build-%:
-	docker build -f apps/$*/Dockerfile -t $*:$(TAG) .
+	docker build --platform linux/amd64 --provenance=false -f apps/$*/Dockerfile -t $*:$(TAG) .
 
 portal-build:
 	pnpm --filter portal build
+
+# Static site (HTML, JS, sitemap) in apps/portal/.output/public.
+# Recipes here must also work in cmd.exe (make on Windows): pass settings as
+# exported make variables, not "VAR=value command".
+portal-generate: export NUXT_PUBLIC_SITE_URL = $(SITE_URL)
+portal-generate: export NUXT_PUBLIC_API_OCR_URL = $(API_OCR_URL)
+portal-generate: export NUXT_PUBLIC_API_CONVERT_URL = $(API_CONVERT_URL)
+portal-generate: check-portal
+	pnpm --filter portal generate
+
+check-portal:
+ifeq ($(strip $(API_OCR_URL)),)
+	$(error Set API_OCR_URL and API_CONVERT_URL to the Lambda Function URLs, e.g. make portal-deploy API_OCR_URL=https://xxx.lambda-url.ap-southeast-1.on.aws API_CONVERT_URL=https://yyy.lambda-url.ap-southeast-1.on.aws)
+endif
+ifeq ($(strip $(API_CONVERT_URL)),)
+	$(error Set API_CONVERT_URL to the api-convert Lambda Function URL)
+endif
 
 # ---------- Deploy (AWS ECR) ----------
 
@@ -59,11 +88,31 @@ endif
 ecr-login: check-aws
 	aws ecr get-login-password --region $(AWS_REGION) | docker login --username AWS --password-stdin $(REGISTRY)
 
-push: ecr-login $(addprefix push-,$(APIS))
+# One-time: create an ECR repository per API ("already exists" errors are ignored)
+ecr-repos: $(addprefix ecr-repo-,$(APIS))
 
-$(addprefix push-,$(APIS)): push-%: check-aws build-%
+$(addprefix ecr-repo-,$(APIS)): ecr-repo-%: check-aws
+	-aws ecr create-repository --repository-name $* --region $(AWS_REGION) --query repository.repositoryUri --output text
+
+push: $(addprefix push-,$(APIS))
+
+$(addprefix push-,$(APIS)): push-%: check-aws ecr-login build-%
 	docker tag $*:$(TAG) $(REGISTRY)/$*:$(TAG)
 	docker push $(REGISTRY)/$*:$(TAG)
+
+# Push the new image and point the existing Lambda function at it
+deploy: $(addprefix deploy-,$(APIS))
+
+$(addprefix deploy-,$(APIS)): deploy-%: push-%
+	aws lambda update-function-code --function-name $(FUNCTION_PREFIX)$* --image-uri $(REGISTRY)/$*:$(TAG) --region $(AWS_REGION) --query LastUpdateStatus --output text
+	aws lambda wait function-updated-v2 --function-name $(FUNCTION_PREFIX)$* --region $(AWS_REGION)
+	@echo $(FUNCTION_PREFIX)$* updated
+
+# ---------- Deploy the portal (Cloudflare Pages) ----------
+
+# First time: pnpm dlx wrangler login
+portal-deploy: portal-generate
+	pnpm dlx wrangler pages deploy apps/portal/.output/public --project-name $(PAGES_PROJECT) --branch main
 
 # ---------- Quality ----------
 

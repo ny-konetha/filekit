@@ -1,5 +1,5 @@
 {
-  "name": "pdf-utils-monorepo",
+  "name": "filekit",
   "private": true,
   "scripts": {
     "dev:portal": "pnpm --filter portal dev",

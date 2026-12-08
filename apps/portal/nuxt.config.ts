@@ -45,6 +45,10 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       routes: ['/sitemap.xml', '/robots.txt'],
+      // Write pages as image/to-pdf.html, not image/to-pdf/index.html: static
+      // hosts like Cloudflare Pages then serve /image/to-pdf without redirecting
+      // to /image/to-pdf/, which matches the canonical URLs
+      autoSubfolderIndex: false,
     },
   },
   devServer: {

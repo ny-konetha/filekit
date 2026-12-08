@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from app.pdf_ocr import PdfError, ocr_pdf
+from app.pdf_ocr import PdfError, analyze_pdf, ocr_pdf
+from app.table_excel import XLSX_TYPE, build_workbook
 from filekit_common import read_upload
 
 router = APIRouter(prefix="/pdf", tags=["pdf"])
@@ -32,3 +33,31 @@ async def extract_text(file: Annotated[UploadFile, File()]):
       "text": full_text,
       "pages": pages,
   }
+
+
+@router.post(
+    "/to-excel",
+    response_class=Response,
+    responses={200: {"content": {XLSX_TYPE: {}}, "description": "The Excel workbook"}},
+)
+async def to_excel(file: Annotated[UploadFile, File()]):
+  """Rebuild the tables (and other text) of every page as an Excel workbook, one sheet per page.
+
+  Works on scanned PDFs: pages are read with OCR.
+  """
+  data = await read_upload(file, PDF_TYPES, "a PDF file")
+  try:
+    pages = await run_in_threadpool(analyze_pdf, data)
+  except PdfError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(status_code=400, detail=f"Could not process PDF: {exc}") from exc
+
+  if not any(page.lines for _, page in pages):
+    raise HTTPException(status_code=400, detail="No text was found in the PDF")
+  workbook = await run_in_threadpool(build_workbook, pages)
+  return Response(
+      content=workbook,
+      media_type=XLSX_TYPE,
+      headers={"Content-Disposition": 'attachment; filename="tables.xlsx"'},
+  )

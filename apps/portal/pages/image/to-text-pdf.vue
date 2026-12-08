@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FileType } from '@lucide/vue'
-import type { OptionGroup } from '@/components/ImagesToPdfTool.vue'
+import type { OptionGroup } from '@/components/ImageBatchTool.vue'
 
 useToolSeo('/image/to-text-pdf')
 
@@ -41,7 +41,7 @@ const OPTIONS: OptionGroup[] = [
       </p>
     </header>
 
-    <ImagesToPdfTool
+    <ImageBatchTool
       :base-url="config.public.apiOcrUrl"
       endpoint="/image/to-text-pdf"
       :option-groups="OPTIONS"

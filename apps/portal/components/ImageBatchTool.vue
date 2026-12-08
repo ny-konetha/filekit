@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { blobApiErrorMessage, isAbortError } from '@/lib/api'
 
-// Shared UI for tools that upload several images and get one PDF back:
-// pick, reorder and remove images, choose a page size, create and download.
+// Shared UI for tools that upload several images and get one file back (a PDF,
+// an Excel workbook, ...): pick, reorder and remove images, choose options,
+// create and download.
 
 export interface ToolOption {
   value: string
@@ -23,20 +24,29 @@ export interface OptionGroup {
 
 const props = withDefaults(defineProps<{
   baseUrl: string
-  endpoint: string // POST, multipart: `files` (repeated) + one field per option group; returns a PDF
-  optionGroups: OptionGroup[]
+  endpoint: string // POST, multipart: `files` (repeated) + one field per option group; returns the file
+  optionGroups?: OptionGroup[]
   maxImages: number
   accept?: string[]
   maxTotalSize?: number // Lambda caps payloads at ~6 MB after base64 encoding
   fileNameSuffix?: string // e.g. "-text" → "scan-text.pdf"
   defaultFileName?: string // used for more than one image
+  resultExtension?: string // of the returned file, e.g. "xlsx"
+  resultLabel?: string // e.g. "Excel" → "Download Excel"
+  actionLabel?: string
+  preview?: boolean // show the result in the page (PDFs only)
   busyLabel?: string
   busyHint?: string
 }>(), {
+  optionGroups: () => [],
   accept: () => ['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff', 'image/gif'],
   maxTotalSize: 4 * 1024 * 1024,
   fileNameSuffix: '',
   defaultFileName: 'images.pdf',
+  resultExtension: 'pdf',
+  resultLabel: 'PDF',
+  actionLabel: 'Create PDF',
+  preview: true,
   busyLabel: 'Creating PDF…',
 })
 
@@ -52,7 +62,7 @@ const choices = ref<Record<string, string>>(
 )
 const loading = ref(false)
 const error = ref<string | null>(null)
-const pdf = ref<{ url: string, size: number } | null>(null)
+const result = ref<{ url: string, size: number } | null>(null)
 let nextId = 0
 let controller: AbortController | null = null
 
@@ -61,7 +71,7 @@ const overLimit = computed(() => totalSize.value > props.maxTotalSize)
 const fileName = computed(() => {
   const first = images.value[0]?.file.name
   return images.value.length === 1 && first
-    ? `${first.replace(/\.[^.]+$/, '')}${props.fileNameSuffix}.pdf`
+    ? `${first.replace(/\.[^.]+$/, '')}${props.fileNameSuffix}.${props.resultExtension}`
     : props.defaultFileName
 })
 const formatHint = computed(() => {
@@ -73,10 +83,10 @@ function formatSize(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`
 }
 
-function clearPdf() {
-  if (pdf.value)
-    URL.revokeObjectURL(pdf.value.url)
-  pdf.value = null
+function clearResult() {
+  if (result.value)
+    URL.revokeObjectURL(result.value.url)
+  result.value = null
 }
 
 function addImages(files: File[]) {
@@ -101,10 +111,10 @@ function moveImage(index: number, delta: number) {
   ;[list[index], list[target]] = [list[target]!, list[index]!]
 }
 
-// Any change to the inputs makes an existing PDF stale
-watch([images, choices], clearPdf, { deep: true })
+// Any change to the inputs makes an existing result stale
+watch([images, choices], clearResult, { deep: true })
 
-async function createPdf() {
+async function create() {
   if (!images.value.length || overLimit.value)
     return
   controller?.abort()
@@ -112,7 +122,7 @@ async function createPdf() {
 
   loading.value = true
   error.value = null
-  clearPdf()
+  clearResult()
 
   const body = new FormData()
   for (const img of images.value)
@@ -128,7 +138,7 @@ async function createPdf() {
       responseType: 'blob',
       signal: controller.signal,
     })
-    pdf.value = { url: URL.createObjectURL(blob), size: blob.size }
+    result.value = { url: URL.createObjectURL(blob), size: blob.size }
   }
   catch (err: any) {
     if (isAbortError(err))
@@ -145,7 +155,7 @@ function reset() {
   for (const img of images.value)
     URL.revokeObjectURL(img.url)
   images.value = []
-  clearPdf()
+  clearResult()
   error.value = null
   loading.value = false
 }
@@ -256,29 +266,29 @@ onBeforeUnmount(reset)
               </div>
             </div>
 
-            <Button class="w-full" :disabled="loading || overLimit" @click="createPdf">
+            <Button class="w-full" :disabled="loading || overLimit" @click="create">
               <LoaderCircle v-if="loading" class="animate-spin" />
-              {{ loading ? busyLabel : 'Create PDF' }}
+              {{ loading ? busyLabel : actionLabel }}
             </Button>
             <p v-if="loading && busyHint" class="text-muted-foreground text-center text-xs">{{ busyHint }}</p>
           </CardContent>
         </Card>
 
-        <Card v-if="pdf">
+        <Card v-if="result">
           <CardHeader>
             <CardTitle class="truncate">{{ fileName }}</CardTitle>
-            <CardDescription>{{ formatSize(pdf.size) }}</CardDescription>
+            <CardDescription>{{ formatSize(result.size) }}</CardDescription>
           </CardHeader>
           <CardContent class="space-y-3">
-            <object :data="pdf.url" type="application/pdf" class="bg-muted h-64 w-full rounded-md border">
+            <object v-if="preview" :data="result.url" type="application/pdf" class="bg-muted h-64 w-full rounded-md border">
               <div class="text-muted-foreground flex h-full items-center justify-center p-4 text-center text-sm">
                 Preview isn't available in this browser.
               </div>
             </object>
             <Button as-child class="w-full">
-              <a :href="pdf.url" :download="fileName">
+              <a :href="result.url" :download="fileName">
                 <Download />
-                Download PDF
+                Download {{ resultLabel }}
               </a>
             </Button>
           </CardContent>

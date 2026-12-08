@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { FileImage, FileSearch, FileText, FileType, Image, ScanText } from '@lucide/vue'
+import { FileImage, FileSearch, FileSpreadsheet, FileText, FileType, Image, ScanText, Sheet } from '@lucide/vue'
 import { type Tool, type ToolGroup, tools } from '@/lib/tools'
 
 export interface NavItem extends Tool {
@@ -19,7 +19,9 @@ const TOOL_ICONS: Record<string, Component> = {
   '/image/extract-text': ScanText,
   '/image/to-pdf': FileImage,
   '/image/to-text-pdf': FileType,
+  '/image/to-excel': Sheet,
   '/pdf/extract-text': FileSearch,
+  '/pdf/to-excel': FileSpreadsheet,
 }
 
 const GROUPS: { title: ToolGroup, icon: Component }[] = [

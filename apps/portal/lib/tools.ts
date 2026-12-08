@@ -50,6 +50,15 @@ export const tools: Tool[] = [
       'Turn photos and scans into a PDF with real, selectable text. Keep the original layout, tables, font sizes and colours, or get clean paragraphs. Free.',
   },
   {
+    to: '/image/to-excel',
+    group: 'Image',
+    title: 'Image to Excel',
+    description: 'Turn a photo or screenshot of a table into an Excel spreadsheet.',
+    seoTitle: 'Image to Excel: Convert Table Images to XLSX',
+    seoDescription:
+      'Convert photos, scans and screenshots of tables to Excel online for free. Rows, columns and numbers are kept, ready to edit and calculate.',
+  },
+  {
     to: '/pdf/extract-text',
     group: 'PDF',
     title: 'Extract Text from PDF',
@@ -57,6 +66,15 @@ export const tools: Tool[] = [
     seoTitle: 'Extract Text from PDF: Free PDF to Text',
     seoDescription:
       'Copy the text from any PDF online for free, including scanned PDFs with OCR. Upload a PDF and get its text page by page in seconds.',
+  },
+  {
+    to: '/pdf/to-excel',
+    group: 'PDF',
+    title: 'PDF to Excel',
+    description: 'Convert the tables in a PDF, even a scanned one, into Excel.',
+    seoTitle: 'PDF to Excel Converter: Tables to XLSX, Free',
+    seoDescription:
+      'Convert PDF tables to Excel online for free, including scanned PDFs with OCR. Keeps rows, columns, numbers and formatting. One sheet per page.',
   },
 ]
 
