@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { FileImage, FileSearch, FileSpreadsheet, FileText, FileType, Image, ScanText, Sheet } from '@lucide/vue'
+import { ArrowRightLeft, Combine, FileDown, FileImage, FileOutput, FileSearch, FileSpreadsheet, FileText, FileType, Image, ImageDown, Scaling, ScanText, Scissors, Sheet } from '@lucide/vue'
 import { type Tool, type ToolGroup, tools } from '@/lib/tools'
 
 export interface NavItem extends Tool {
@@ -17,9 +17,16 @@ export interface NavGroup {
 // the desktop navbar, the mobile menu and the home page.
 const TOOL_ICONS: Record<string, Component> = {
   '/image/extract-text': ScanText,
+  '/image/compress': ImageDown,
+  '/image/resize': Scaling,
+  '/image/convert': ArrowRightLeft,
   '/image/to-pdf': FileImage,
   '/image/to-text-pdf': FileType,
   '/image/to-excel': Sheet,
+  '/pdf/merge': Combine,
+  '/pdf/split': Scissors,
+  '/pdf/compress': FileDown,
+  '/pdf/to-images': FileOutput,
   '/pdf/extract-text': FileSearch,
   '/pdf/to-excel': FileSpreadsheet,
 }

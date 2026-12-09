@@ -1,36 +1,25 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, Download, LoaderCircle, RotateCcw, Trash2 } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Download, FileText, LoaderCircle, RotateCcw, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { OptionGroup } from '@/components/OptionPicker.vue'
 import { blobApiErrorMessage, isAbortError } from '@/lib/api'
 
-// Shared UI for tools that upload several images and get one file back (a PDF,
-// an Excel workbook, ...): pick, reorder and remove images, choose options,
-// create and download.
-
-export interface ToolOption {
-  value: string
-  label: string
-  hint: string
-}
-
-// A set of choices sent as one form field, e.g. { name: 'page_size', ... }.
-// The first option is the default.
-export interface OptionGroup {
-  name: string
-  label: string
-  options: ToolOption[]
-}
+// Shared UI for tools that upload several files and get one file back (images
+// to a PDF or an Excel workbook, PDFs merged into one, ...): pick, reorder and
+// remove files, choose options, create and download.
 
 const props = withDefaults(defineProps<{
   baseUrl: string
   endpoint: string // POST, multipart: `files` (repeated) + one field per option group; returns the file
   optionGroups?: OptionGroup[]
-  maxImages: number
+  maxFiles: number
+  minFiles?: number
+  itemName?: string // "image" → "3 images", "Add more images"; "PDF" → "PDFs"
   accept?: string[]
   maxTotalSize?: number // Lambda caps payloads at ~6 MB after base64 encoding
   fileNameSuffix?: string // e.g. "-text" → "scan-text.pdf"
-  defaultFileName?: string // used for more than one image
+  defaultFileName?: string // used for more than one file
   resultExtension?: string // of the returned file, e.g. "xlsx"
   resultLabel?: string // e.g. "Excel" → "Download Excel"
   actionLabel?: string
@@ -39,6 +28,8 @@ const props = withDefaults(defineProps<{
   busyHint?: string
 }>(), {
   optionGroups: () => [],
+  minFiles: 1,
+  itemName: 'image',
   accept: () => ['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff', 'image/gif'],
   maxTotalSize: 4 * 1024 * 1024,
   fileNameSuffix: '',
@@ -50,13 +41,13 @@ const props = withDefaults(defineProps<{
   busyLabel: 'Creating PDF…',
 })
 
-interface PickedImage {
+interface PickedFile {
   id: number
   file: File
-  url: string
+  url: string | null // preview, for images only
 }
 
-const images = ref<PickedImage[]>([])
+const picked = ref<PickedFile[]>([])
 const choices = ref<Record<string, string>>(
   Object.fromEntries(props.optionGroups.map(group => [group.name, group.options[0]!.value])),
 )
@@ -66,17 +57,21 @@ const result = ref<{ url: string, size: number } | null>(null)
 let nextId = 0
 let controller: AbortController | null = null
 
-const totalSize = computed(() => images.value.reduce((sum, img) => sum + img.file.size, 0))
+const totalSize = computed(() => picked.value.reduce((sum, img) => sum + img.file.size, 0))
 const overLimit = computed(() => totalSize.value > props.maxTotalSize)
 const fileName = computed(() => {
-  const first = images.value[0]?.file.name
-  return images.value.length === 1 && first
+  const first = picked.value[0]?.file.name
+  return picked.value.length === 1 && first
     ? `${first.replace(/\.[^.]+$/, '')}${props.fileNameSuffix}.${props.resultExtension}`
     : props.defaultFileName
 })
+const plural = computed(() => `${props.itemName}s`)
+const title = computed(() => plural.value[0]!.toUpperCase() + plural.value.slice(1))
+const tooFew = computed(() => picked.value.length < props.minFiles)
 const formatHint = computed(() => {
-  const names = props.accept.map(type => type.replace('image/', '').toUpperCase())
-  return `${names.slice(0, -1).join(', ')} or ${names.at(-1)} · up to ${props.maxImages} images, ${formatSize(props.maxTotalSize)} in total`
+  const names = props.accept.map(type => type.split('/').pop()!.toUpperCase())
+  const formats = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0]
+  return `${formats} · up to ${props.maxFiles} ${plural.value}, ${formatSize(props.maxTotalSize)} in total`
 })
 
 function formatSize(bytes: number) {
@@ -89,33 +84,35 @@ function clearResult() {
   result.value = null
 }
 
-function addImages(files: File[]) {
-  const room = props.maxImages - images.value.length
+function addFiles(files: File[]) {
+  const room = props.maxFiles - picked.value.length
   if (files.length > room)
-    error.value = `You can add up to ${props.maxImages} images; ${files.length - room} ${files.length - room === 1 ? 'was' : 'were'} skipped.`
-  for (const file of files.slice(0, Math.max(room, 0)))
-    images.value.push({ id: nextId++, file, url: URL.createObjectURL(file) })
+    error.value = `You can add up to ${props.maxFiles} ${plural.value}; ${files.length - room} ${files.length - room === 1 ? 'was' : 'were'} skipped.`
+  for (const file of files.slice(0, Math.max(room, 0))) {
+    const url = file.type.startsWith('image/') ? URL.createObjectURL(file) : null
+    picked.value.push({ id: nextId++, file, url })
+  }
 }
 
-function removeImage(index: number) {
-  const [removed] = images.value.splice(index, 1)
-  if (removed)
+function removeFile(index: number) {
+  const [removed] = picked.value.splice(index, 1)
+  if (removed?.url)
     URL.revokeObjectURL(removed.url)
 }
 
-function moveImage(index: number, delta: number) {
+function moveFile(index: number, delta: number) {
   const target = index + delta
-  if (target < 0 || target >= images.value.length)
+  if (target < 0 || target >= picked.value.length)
     return
-  const list = images.value
+  const list = picked.value
   ;[list[index], list[target]] = [list[target]!, list[index]!]
 }
 
 // Any change to the inputs makes an existing result stale
-watch([images, choices], clearResult, { deep: true })
+watch([picked, choices], clearResult, { deep: true })
 
 async function create() {
-  if (!images.value.length || overLimit.value)
+  if (tooFew.value || overLimit.value)
     return
   controller?.abort()
   controller = new AbortController()
@@ -125,7 +122,7 @@ async function create() {
   clearResult()
 
   const body = new FormData()
-  for (const img of images.value)
+  for (const img of picked.value)
     body.append('files', img.file)
   for (const [name, value] of Object.entries(choices.value))
     body.append(name, value)
@@ -152,9 +149,11 @@ async function create() {
 
 function reset() {
   controller?.abort()
-  for (const img of images.value)
-    URL.revokeObjectURL(img.url)
-  images.value = []
+  for (const img of picked.value) {
+    if (img.url)
+      URL.revokeObjectURL(img.url)
+  }
+  picked.value = []
   clearResult()
   error.value = null
   loading.value = false
@@ -168,23 +167,23 @@ onBeforeUnmount(reset)
     <ErrorAlert v-if="error" :message="error" @dismiss="error = null" />
 
     <FileDropzone
-      v-if="!images.length"
+      v-if="!picked.length"
       multiple
       :accept="accept"
       :max-size="maxTotalSize"
       :hint="formatHint"
-      @select-many="addImages"
+      @select-many="addFiles"
       @error="message => (error = message)"
     />
 
     <div v-else class="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <!-- Images, in page order -->
+      <!-- Files, in order -->
       <Card>
         <CardHeader>
-          <CardTitle>Images</CardTitle>
+          <CardTitle>{{ title }}</CardTitle>
           <CardDescription :class="overLimit && 'text-destructive'">
-            {{ images.length }} {{ images.length === 1 ? 'image' : 'images' }} · {{ formatSize(totalSize) }}
-            <template v-if="overLimit"> · over the {{ formatSize(maxTotalSize) }} limit, remove some images</template>
+            {{ picked.length }} {{ picked.length === 1 ? itemName : plural }} · {{ formatSize(totalSize) }}
+            <template v-if="overLimit"> · over the {{ formatSize(maxTotalSize) }} limit, remove some {{ plural }}</template>
           </CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" :disabled="loading" @click="reset">
@@ -195,9 +194,13 @@ onBeforeUnmount(reset)
         </CardHeader>
         <CardContent class="space-y-4">
           <ol class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <li v-for="(img, index) in images" :key="img.id" class="bg-card relative overflow-hidden rounded-lg border">
+            <li v-for="(img, index) in picked" :key="img.id" class="bg-card relative overflow-hidden rounded-lg border">
               <div class="bg-muted aspect-[3/4]">
-                <img :src="img.url" :alt="img.file.name" class="size-full object-contain">
+                <img v-if="img.url" :src="img.url" :alt="img.file.name" class="size-full object-contain">
+                <div v-else class="text-muted-foreground flex size-full flex-col items-center justify-center gap-2">
+                  <FileText class="size-10" />
+                  <span class="text-xs font-medium">{{ formatSize(img.file.size) }}</span>
+                </div>
               </div>
               <span class="bg-background/90 absolute top-2 left-2 rounded-md border px-1.5 text-xs font-medium tabular-nums">
                 {{ index + 1 }}
@@ -208,19 +211,19 @@ onBeforeUnmount(reset)
                 </span>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="loading || index === 0"
-                  :aria-label="`Move ${img.file.name} earlier`" @click="moveImage(index, -1)"
+                  :aria-label="`Move ${img.file.name} earlier`" @click="moveFile(index, -1)"
                 >
                   <ArrowLeft />
                 </Button>
                 <Button
-                  variant="ghost" size="icon-xs" :disabled="loading || index === images.length - 1"
-                  :aria-label="`Move ${img.file.name} later`" @click="moveImage(index, 1)"
+                  variant="ghost" size="icon-xs" :disabled="loading || index === picked.length - 1"
+                  :aria-label="`Move ${img.file.name} later`" @click="moveFile(index, 1)"
                 >
                   <ArrowRight />
                 </Button>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="loading"
-                  :aria-label="`Remove ${img.file.name}`" @click="removeImage(index)"
+                  :aria-label="`Remove ${img.file.name}`" @click="removeFile(index)"
                 >
                   <Trash2 />
                 </Button>
@@ -229,14 +232,14 @@ onBeforeUnmount(reset)
           </ol>
 
           <FileDropzone
-            v-if="images.length < maxImages"
+            v-if="picked.length < maxFiles"
             multiple
             compact
             :disabled="loading"
             :accept="accept"
             :max-size="maxTotalSize"
-            hint="Add more images"
-            @select-many="addImages"
+            :hint="`Add more ${plural}`"
+            @select-many="addFiles"
             @error="message => (error = message)"
           />
         </CardContent>
@@ -246,31 +249,22 @@ onBeforeUnmount(reset)
       <div class="space-y-6">
         <Card>
           <CardContent class="space-y-5">
-            <div v-for="group in optionGroups" :key="group.name" class="space-y-2">
-              <h3 :id="`option-${group.name}`" class="text-sm font-semibold">{{ group.label }}</h3>
-              <div role="radiogroup" :aria-labelledby="`option-${group.name}`" class="space-y-2">
-                <button
-                  v-for="option in group.options"
-                  :key="option.value"
-                  type="button"
-                  role="radio"
-                  :aria-checked="choices[group.name] === option.value"
-                  :disabled="loading"
-                  class="w-full rounded-md border p-3 text-left text-sm transition-colors disabled:opacity-50"
-                  :class="choices[group.name] === option.value ? 'border-primary bg-accent' : 'hover:bg-accent/50'"
-                  @click="choices[group.name] = option.value"
-                >
-                  <div class="font-medium">{{ option.label }}</div>
-                  <div class="text-muted-foreground text-xs">{{ option.hint }}</div>
-                </button>
-              </div>
-            </div>
+            <OptionPicker
+              v-for="group in optionGroups"
+              :key="group.name"
+              v-model="choices[group.name]!"
+              :group="group"
+              :disabled="loading"
+            />
 
-            <Button class="w-full" :disabled="loading || overLimit" @click="create">
+            <Button class="w-full" :disabled="loading || overLimit || tooFew" @click="create">
               <LoaderCircle v-if="loading" class="animate-spin" />
               {{ loading ? busyLabel : actionLabel }}
             </Button>
             <p v-if="loading && busyHint" class="text-muted-foreground text-center text-xs">{{ busyHint }}</p>
+            <p v-else-if="tooFew" class="text-muted-foreground text-center text-xs">
+              Add at least {{ minFiles }} {{ plural }}.
+            </p>
           </CardContent>
         </Card>
 

@@ -5,7 +5,7 @@ import { useDropZone } from '@vueuse/core'
 // Reusable file picker: drag & drop, click to browse, or paste.
 // Single mode emits `select` with one file; `multiple` mode emits `selectMany`.
 const props = withDefaults(defineProps<{
-  accept: string[] // MIME types, e.g. ['image/png', 'image/jpeg']
+  accept: string[] // MIME types or extensions, e.g. ['image/png', 'image/jpeg', '.heic']
   maxSize?: number // bytes, per file
   hint?: string
   disabled?: boolean
@@ -30,7 +30,10 @@ function formatSize(bytes: number) {
 
 // Returns an error message, or null when the file is acceptable
 function validate(file: File): string | null {
-  if (!props.accept.includes(file.type))
+  // Extensions (".heic") match by name, for files the browser gives no MIME type
+  const name = file.name.toLowerCase()
+  const accepted = props.accept.some(type => type.startsWith('.') ? name.endsWith(type) : type === file.type)
+  if (!accepted)
     return `Unsupported file type${file.type ? ` (${file.type})` : ''}.`
   if (file.size > props.maxSize)
     return `File is too large (${formatSize(file.size)}). Maximum is ${formatSize(props.maxSize)}.`

@@ -42,7 +42,7 @@ watch(() => route.path, () => {
               {{ group.title }}
             </NavigationMenuTrigger>
             <NavigationMenuContent>
-              <ul class="grid w-80 gap-1 p-1">
+              <ul class="grid gap-1 p-1" :class="group.items.length > 4 ? 'w-[36rem] grid-cols-2' : 'w-80'">
                 <li v-for="item in group.items" :key="item.to">
                   <NavigationMenuLink as-child :active="route.path === item.to">
                     <NuxtLink :to="item.to" class="flex-row items-start gap-3">

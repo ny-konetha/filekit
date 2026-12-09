@@ -1,4 +1,17 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+
+// pdf.js (PDF to Images) loads character maps, standard fonts, colour profiles
+// and image decoders on demand. They're served from /pdfjs/<version>/, so they
+// can be cached for good (see public/_headers).
+const pdfjsDir = fileURLToPath(new URL('./node_modules/pdfjs-dist/', import.meta.url))
+const pdfjsVersion: string = JSON.parse(readFileSync(`${pdfjsDir}package.json`, 'utf8')).version
+const pdfjsAssets = ['cmaps', 'standard_fonts', 'wasm', 'iccs'].map(dir => ({
+  dir: `${pdfjsDir}${dir}`,
+  baseURL: `/pdfjs/${pdfjsVersion}/${dir}`,
+  maxAge: 60 * 60 * 24 * 365,
+}))
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
@@ -40,9 +53,11 @@ export default defineNuxtConfig({
       // NUXT_PUBLIC_API_OCR_URL and NUXT_PUBLIC_API_CONVERT_URL.
       apiOcrUrl: 'http://localhost:3001',
       apiConvertUrl: 'http://localhost:3000',
+      pdfjsVersion,
     },
   },
   nitro: {
+    publicAssets: pdfjsAssets,
     prerender: {
       routes: ['/sitemap.xml', '/robots.txt'],
       // Write pages as image/to-pdf.html, not image/to-pdf/index.html: static

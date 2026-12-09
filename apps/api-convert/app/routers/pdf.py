@@ -2,13 +2,70 @@ import io
 from typing import Annotated
 
 import pdfplumber
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
+from app.pdf_compress import CompressLevel, compress_pdf
+from app.pdf_tools import (
+  MAX_MERGE_FILES,
+  PDF_TYPE,
+  PdfToolError,
+  SplitMode,
+  merge_pdfs,
+  split_pdf,
+)
 from filekit_common import read_upload
 
 router = APIRouter(prefix="/pdf", tags=["pdf"])
 
 PDF_TYPES = {"application/pdf", "application/octet-stream"}
+
+
+def _download(data: bytes, media_type: str, filename: str) -> Response:
+  return Response(
+      content=data,
+      media_type=media_type,
+      headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+  )
+
+
+@router.post(
+    "/merge",
+    response_class=Response,
+    responses={200: {"content": {PDF_TYPE: {}}, "description": "The merged PDF"}},
+)
+async def merge(files: Annotated[list[UploadFile], File(description="PDFs, in order")]):
+  """Join several PDFs into one, in the order given."""
+  if len(files) > MAX_MERGE_FILES:
+    raise HTTPException(status_code=400, detail=f"Too many files; the maximum is {MAX_MERGE_FILES}")
+  pdfs = [(file.filename or "file.pdf", await read_upload(file, PDF_TYPES, "PDF files")) for file in files]
+  try:
+    merged = await run_in_threadpool(merge_pdfs, pdfs)
+  except PdfToolError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  return _download(merged, PDF_TYPE, "merged.pdf")
+
+
+@router.post(
+    "/split",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}, PDF_TYPE: {}}, "description": "A ZIP of PDFs, or one PDF"}},
+)
+async def split(
+    file: Annotated[UploadFile, File()],
+    mode: Annotated[SplitMode, Form()] = SplitMode.EACH,
+    ranges: Annotated[str, Form(description="Pages, e.g. '1-3, 5, 8-' (for ranges and extract)")] = "",
+):
+  """Split a PDF: every page into its own PDF (each), every range into its own
+  PDF (ranges), both returned as a ZIP; or the chosen pages as one PDF (extract)."""
+  data = await read_upload(file, PDF_TYPES, "a PDF file")
+  name = file.filename or "document.pdf"
+  try:
+    result = await run_in_threadpool(split_pdf, data, name, mode, ranges)
+  except PdfToolError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  extension = "pdf" if result.media_type == PDF_TYPE else "zip"
+  return _download(result.data, result.media_type, f"split.{extension}")
 
 
 @router.post("/extract-text")
@@ -28,3 +85,22 @@ async def extract_text(file: Annotated[UploadFile, File()]):
       "text": full_text,
       "pages": pages,
   }
+
+
+@router.post(
+    "/compress",
+    response_class=Response,
+    responses={200: {"content": {PDF_TYPE: {}}, "description": "The smaller PDF (or the original, if it can't be made smaller)"}},
+)
+async def compress(
+    file: Annotated[UploadFile, File()],
+    level: Annotated[CompressLevel, Form()] = CompressLevel.RECOMMENDED,
+):
+  """Make a PDF smaller. `lossless` only rewrites the file structure; `recommended`
+  (150 DPI) and `strong` (96 DPI) also shrink and re-encode images as JPEG."""
+  data = await read_upload(file, PDF_TYPES, "a PDF file")
+  try:
+    result = await run_in_threadpool(compress_pdf, data, level)
+  except PdfToolError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  return _download(result.data, PDF_TYPE, "compressed.pdf")

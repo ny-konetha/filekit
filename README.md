@@ -6,7 +6,7 @@ Simple tools for your files. Monorepo with Python APIs (FastAPI, deployed to AWS
 apps/
   portal/        Nuxt frontend (menus: Image, later PDF / Video / Audio)
   api-ocr/       OCR workloads (image → text, image → text PDF, scanned PDF → text, image/PDF → Excel)
-  api-convert/   Lightweight conversions (PDF → text, images → PDF)
+  api-convert/   Lightweight conversions (PDF → text, images → PDF, merge, split and compress PDFs)
 packages/
   common/        Shared Python code for the APIs (filekit-common)
 ```
@@ -26,6 +26,7 @@ APIs are split by **what they need to run**, not by file type. The portal's menu
 
 | If the tool needs… | Put it in | Examples |
 | --- | --- | --- |
+| Nothing a browser can't do (canvas, small JS libraries) | the portal only, no API | image compress, resize, convert (incl. HEIC), PDF → images |
 | OCR models (ONNX Runtime, OpenCV) | `api-ocr` | image → text, scanned PDF → text |
 | Only light libraries (Pillow, pypdf, pdfplumber) | `api-convert` | PDF → text, image → PDF, merge, split, compress |
 | A heavy new dependency (ffmpeg, a speech model) | a new `apps/api-<name>` | `api-media` (video/audio), `api-transcribe` (speech → text) |
@@ -76,6 +77,9 @@ Lightweight conversions that need no ML models.
 | GET | `/health` | Health check |
 | POST | `/pdf/extract-text` | Upload a digital PDF in the `file` form field; returns text per page |
 | POST | `/image/to-pdf` | Upload images in `files` (repeat the field; order = page order) and optional `page_size` (`fit`, `a4`, `letter`); returns the PDF file |
+| POST | `/pdf/merge` | Upload 2–20 PDFs in `files` (repeat the field, in order); returns `merged.pdf`. Bookmarks are kept; password-protected PDFs are rejected |
+| POST | `/pdf/split` | Upload a PDF in `file`, with `mode`: `each` (every page, as a ZIP of PDFs), `ranges` (each range in `ranges`, e.g. `1-3, 5, 8-`, as a ZIP of PDFs) or `extract` (the pages in `ranges` as one PDF) |
+| POST | `/pdf/compress` | Upload a PDF in `file`, with `level`: `recommended` (images to 150 DPI, JPEG quality 70), `strong` (96 DPI, quality 50) or `lossless` (no image changes). Returns the original if it can't be made smaller |
 
 ### Run locally
 
@@ -172,6 +176,10 @@ All OCR routes restore word spaces the recogniser drops (e.g. "JaneDoe" → "Jan
 ## portal
 
 Nuxt 3 frontend with Tailwind and shadcn-vue.
+
+The image compress, resize and convert tools run entirely in the browser (`lib/imageProcess.ts`, `components/ImageBrowserTool.vue`): images are never uploaded and no API is called. HEIC is decoded with `heic-to` (~3 MB, loaded only when a HEIC file is processed); "Download all" zips with `fflate`.
+
+PDF → images renders pages with pdf.js (`lib/pdfRender.ts`), loaded on use. Its data files (character maps, standard fonts, wasm decoders, colour profiles) are copied from `pdfjs-dist` at build time and served from `/pdfjs/<version>/` (see `nuxt.config.ts`).
 
 ### Run locally
 

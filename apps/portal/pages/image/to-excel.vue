@@ -21,10 +21,10 @@ const config = useRuntimeConfig()
       </p>
     </header>
 
-    <ImageBatchTool
+    <FileBatchTool
       :base-url="config.public.apiOcrUrl"
       endpoint="/image/to-excel"
-      :max-images="10"
+      :max-files="10"
       :accept="['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff']"
       result-extension="xlsx"
       result-label="Excel"

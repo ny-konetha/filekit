@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FileImage } from '@lucide/vue'
-import type { OptionGroup } from '@/components/ImageBatchTool.vue'
+import type { OptionGroup } from '@/components/OptionPicker.vue'
 
 useToolSeo('/image/to-pdf')
 
@@ -32,11 +32,11 @@ const OPTIONS: OptionGroup[] = [
       </p>
     </header>
 
-    <ImageBatchTool
+    <FileBatchTool
       :base-url="config.public.apiConvertUrl"
       endpoint="/image/to-pdf"
       :option-groups="OPTIONS"
-      :max-images="30"
+      :max-files="30"
     />
   </div>
 </template>

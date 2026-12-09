@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FileType } from '@lucide/vue'
-import type { OptionGroup } from '@/components/ImageBatchTool.vue'
+import type { OptionGroup } from '@/components/OptionPicker.vue'
 
 useToolSeo('/image/to-text-pdf')
 
@@ -41,11 +41,11 @@ const OPTIONS: OptionGroup[] = [
       </p>
     </header>
 
-    <ImageBatchTool
+    <FileBatchTool
       :base-url="config.public.apiOcrUrl"
       endpoint="/image/to-text-pdf"
       :option-groups="OPTIONS"
-      :max-images="10"
+      :max-files="10"
       :accept="['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff']"
       file-name-suffix="-text"
       default-file-name="text.pdf"

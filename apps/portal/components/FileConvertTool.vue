@@ -5,7 +5,8 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { blobApiErrorMessage, isAbortError } from '@/lib/api'
 
 // Shared UI for tools that upload one file and get one file back,
-// e.g. a PDF in, an Excel workbook out.
+// e.g. a PDF in, an Excel workbook out. Options go in the default slot, and
+// their values in `fields`.
 
 const props = withDefaults(defineProps<{
   baseUrl: string
@@ -13,14 +14,21 @@ const props = withDefaults(defineProps<{
   accept: string[]
   hint: string // shown in the drop zone, e.g. "PDF · up to 4 MB"
   maxSize?: number // Lambda caps payloads at ~6 MB after base64 encoding
+  fields?: Record<string, string> // extra form fields, e.g. { mode: 'each' }
+  canConvert?: boolean // false while the options are incomplete
   resultExtension: string // e.g. "xlsx"
   resultLabel: string // e.g. "Excel" → "Download Excel"
   actionLabel: string // e.g. "Convert to Excel"
+  fileNameSuffix?: string // e.g. "-pages" → "report-pages.zip"
+  showSaving?: boolean // compare the result's size with the original's (compress tools)
   newFileLabel?: string
   busyLabel?: string
   busyHint?: string
 }>(), {
   maxSize: 4 * 1024 * 1024,
+  fields: () => ({}),
+  canConvert: true,
+  fileNameSuffix: '',
   newFileLabel: 'New file',
   busyLabel: 'Converting…',
 })
@@ -31,8 +39,15 @@ const error = ref<string | null>(null)
 const result = ref<{ url: string, size: number } | null>(null)
 let controller: AbortController | null = null
 
+const saving = computed(() => {
+  if (!file.value || !result.value)
+    return null
+  const percent = Math.round((1 - result.value.size / file.value.size) * 100)
+  return percent > 0 ? `${percent}% smaller` : null
+})
+
 const fileName = computed(() =>
-  file.value ? `${file.value.name.replace(/\.[^.]+$/, '')}.${props.resultExtension}` : `result.${props.resultExtension}`,
+  `${file.value ? file.value.name.replace(/\.[^.]+$/, '') : 'result'}${props.fileNameSuffix}.${props.resultExtension}`,
 )
 
 function formatSize(bytes: number) {
@@ -51,8 +66,11 @@ function onSelect(selected: File) {
   file.value = selected
 }
 
+// Changing an option makes an existing result stale
+watch(() => props.fields, clearResult, { deep: true })
+
 async function convert() {
-  if (!file.value)
+  if (!file.value || !props.canConvert)
     return
   controller?.abort()
   controller = new AbortController()
@@ -62,6 +80,8 @@ async function convert() {
 
   const body = new FormData()
   body.append('file', file.value)
+  for (const [name, value] of Object.entries(props.fields))
+    body.append(name, value)
   try {
     const blob = await $fetch<Blob>(props.endpoint, {
       baseURL: props.baseUrl,
@@ -121,7 +141,8 @@ onBeforeUnmount(reset)
         </CardAction>
       </CardHeader>
       <CardContent class="space-y-3">
-        <Button v-if="!result" class="w-full" :disabled="loading" @click="convert">
+        <slot :disabled="loading" />
+        <Button v-if="!result" class="w-full" :disabled="loading || !canConvert" @click="convert">
           <LoaderCircle v-if="loading" class="animate-spin" />
           {{ loading ? busyLabel : actionLabel }}
         </Button>
@@ -129,7 +150,12 @@ onBeforeUnmount(reset)
 
         <template v-if="result">
           <p class="text-muted-foreground text-sm">
-            <span class="text-foreground font-medium">{{ fileName }}</span> · {{ formatSize(result.size) }}
+            <span class="text-foreground font-medium">{{ fileName }}</span> ·
+            <template v-if="showSaving">{{ formatSize(file.size) }} → </template>{{ formatSize(result.size) }}
+            <span v-if="showSaving && saving" class="text-foreground font-medium"> · {{ saving }}</span>
+          </p>
+          <p v-if="showSaving && !saving" class="text-muted-foreground text-sm">
+            This file is already well compressed, so it couldn't be made smaller. Try a stronger level, or download it as it is.
           </p>
           <Button as-child class="w-full">
             <a :href="result.url" :download="fileName">
