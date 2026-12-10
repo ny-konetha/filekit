@@ -90,3 +90,29 @@ export function useHomeSeo() {
     ],
   })
 }
+
+/** SEO for a page about the site (About, Contact, Privacy Policy). */
+export function useInfoPageSeo(path: string, title: string, description: string, type: 'AboutPage' | 'ContactPage' | 'WebPage') {
+  const base = siteUrl()
+  usePageSeo({
+    path,
+    title,
+    description,
+    jsonLd: [
+      {
+        '@type': type,
+        'name': title,
+        'url': `${base}${path}`,
+        'description': description,
+        'isPartOf': { '@type': 'WebSite', 'name': SITE_NAME, 'url': `${base}/` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+          { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}/` },
+          { '@type': 'ListItem', 'position': 2, 'name': title, 'item': `${base}${path}` },
+        ],
+      },
+    ],
+  })
+}

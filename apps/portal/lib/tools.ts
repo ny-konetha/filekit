@@ -6,11 +6,26 @@ export const SITE_TAGLINE = 'Free Online Image & PDF Tools'
 export const SITE_DESCRIPTION
   = 'Free online tools for your files: extract text from images and PDFs with OCR, compress, resize and convert images, merge, split and compress PDFs and more. Nothing to install: it all works in your browser.'
 
+/** Forwarded to the owner's inbox by Cloudflare Email Routing */
+export const SITE_EMAIL = 'contact@filekit.tools'
+
+/** Pages about the site itself: in the footer and the sitemap */
+export const sitePages = [
+  { to: '/about', title: 'About' },
+  { to: '/contact', title: 'Contact' },
+  { to: '/privacy', title: 'Privacy Policy' },
+]
+
 export type ToolGroup = 'Image' | 'PDF'
 
 export interface Tool {
   to: string
   group: ToolGroup
+  /**
+   * Where files are processed: 'browser' tools never upload anything,
+   * 'server' tools send the file to our API. Shown on the privacy page: keep it true.
+   */
+  runs: 'browser' | 'server'
   /** Short name: navbar, cards and the page heading */
   title: string
   /** One line for the navbar and the home page cards */
@@ -25,6 +40,7 @@ export const tools: Tool[] = [
   {
     to: '/image/extract-text',
     group: 'Image',
+    runs: 'server',
     title: 'Extract Text from an Image',
     description: 'Pull text out of photos, screenshots and scans with OCR.',
     seoTitle: 'Image to Text Converter: Free Online OCR',
@@ -34,6 +50,7 @@ export const tools: Tool[] = [
   {
     to: '/image/compress',
     group: 'Image',
+    runs: 'browser',
     title: 'Compress Images',
     description: 'Make JPG, PNG, WebP and HEIC images smaller, right in your browser.',
     seoTitle: 'Compress Images: Reduce JPG & PNG Size, Free',
@@ -43,6 +60,7 @@ export const tools: Tool[] = [
   {
     to: '/image/resize',
     group: 'Image',
+    runs: 'browser',
     title: 'Resize Images',
     description: 'Change image size by percentage or to an exact width and height.',
     seoTitle: 'Resize Image: Change Image Size Online, Free',
@@ -52,6 +70,7 @@ export const tools: Tool[] = [
   {
     to: '/image/convert',
     group: 'Image',
+    runs: 'browser',
     title: 'Convert Images',
     description: 'Convert HEIC to JPG, PNG to WebP, WebP to JPG and more.',
     seoTitle: 'Image Converter: HEIC to JPG, PNG to WebP, Free',
@@ -61,6 +80,7 @@ export const tools: Tool[] = [
   {
     to: '/image/to-pdf',
     group: 'Image',
+    runs: 'server',
     title: 'Convert Images to PDF',
     description: 'Combine photos, scans or screenshots into a single PDF.',
     seoTitle: 'Image to PDF Converter: JPG & PNG to PDF',
@@ -70,6 +90,7 @@ export const tools: Tool[] = [
   {
     to: '/image/to-text-pdf',
     group: 'Image',
+    runs: 'server',
     title: 'Image to Text PDF',
     description: 'Read the text in images with OCR and save it as a clean PDF document.',
     seoTitle: 'Image to Text PDF: Scans to Searchable PDF',
@@ -79,6 +100,7 @@ export const tools: Tool[] = [
   {
     to: '/image/to-excel',
     group: 'Image',
+    runs: 'server',
     title: 'Image to Excel',
     description: 'Turn a photo or screenshot of a table into an Excel spreadsheet.',
     seoTitle: 'Image to Excel: Convert Table Images to XLSX',
@@ -88,6 +110,7 @@ export const tools: Tool[] = [
   {
     to: '/pdf/merge',
     group: 'PDF',
+    runs: 'server',
     title: 'Merge PDF',
     description: 'Combine several PDFs into one file, in the order you choose.',
     seoTitle: 'Merge PDF: Combine PDF Files Online, Free',
@@ -97,6 +120,7 @@ export const tools: Tool[] = [
   {
     to: '/pdf/split',
     group: 'PDF',
+    runs: 'server',
     title: 'Split PDF',
     description: 'Split a PDF into pages or ranges, or extract just the pages you need.',
     seoTitle: 'Split PDF: Extract Pages from a PDF, Free',
@@ -106,6 +130,7 @@ export const tools: Tool[] = [
   {
     to: '/pdf/compress',
     group: 'PDF',
+    runs: 'server',
     title: 'Compress PDF',
     description: 'Make a PDF smaller for email and uploads, with sharp text.',
     seoTitle: 'Compress PDF: Reduce PDF File Size Online, Free',
@@ -115,6 +140,7 @@ export const tools: Tool[] = [
   {
     to: '/pdf/to-images',
     group: 'PDF',
+    runs: 'browser',
     title: 'PDF to Images',
     description: 'Save PDF pages as JPG or PNG images, right in your browser.',
     seoTitle: 'PDF to JPG & PNG: Convert PDF Pages to Images',
@@ -124,6 +150,7 @@ export const tools: Tool[] = [
   {
     to: '/pdf/extract-text',
     group: 'PDF',
+    runs: 'server',
     title: 'Extract Text from PDF',
     description: 'Get the text out of any PDF, including scanned documents.',
     seoTitle: 'Extract Text from PDF: Free PDF to Text',
@@ -133,6 +160,7 @@ export const tools: Tool[] = [
   {
     to: '/pdf/to-excel',
     group: 'PDF',
+    runs: 'server',
     title: 'PDF to Excel',
     description: 'Convert the tables in a PDF, even a scanned one, into Excel.',
     seoTitle: 'PDF to Excel Converter: Tables to XLSX, Free',
