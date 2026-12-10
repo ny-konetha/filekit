@@ -22,8 +22,9 @@ Do the parts in order. Part 1 starts DNS propagation early, which can take a few
 3. [AWS: api-ocr.filekit.tools and api-convert.filekit.tools](#3-aws-custom-api-domains)
 4. [Cloudflare Pages: the portal on filekit.tools](#4-cloudflare-pages-the-portal)
 5. [Final checks](#5-final-checks)
-6. [Deploying updates](#6-deploying-updates)
-7. [Troubleshooting](#7-troubleshooting)
+6. [Protect the APIs](#6-protect-the-apis)
+7. [Deploying updates](#7-deploying-updates)
+8. [Troubleshooting](#8-troubleshooting)
 
 ---
 
@@ -296,7 +297,94 @@ Cloudflare → **Workers & Pages** → **filekit** → **Custom domains** → Se
 
 ---
 
-## 6. Deploying updates
+## 6. Protect the APIs
+
+Two protections, both in the shared code (`packages/common/src/filekit_common/protection.py`) and both off until you configure them:
+
+- **Only CloudFront may call the functions.** CloudFront adds a secret header to every request; the APIs reject requests without it (403). This closes the back door of calling the Lambda Function URL directly, which would skip everything else.
+- **Each visitor gets a limited number of requests** per minute and per hour (429 "Please wait a minute" when over). Visitors are counted in a small DynamoDB table by a hash of their IP address; counters delete themselves after an hour. At Filekit's traffic this costs a fraction of a cent a month.
+
+Do the steps **in this order**: the header must reach the functions before they start requiring it.
+
+### 6.1 Rate limit table (DynamoDB)
+
+```bash
+aws dynamodb create-table --table-name filekit-rate-limits --region $AWS_REGION \
+  --attribute-definitions AttributeName=pk,AttributeType=S --key-schema AttributeName=pk,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST
+aws dynamodb wait table-exists --table-name filekit-rate-limits --region $AWS_REGION
+aws dynamodb update-time-to-live --table-name filekit-rate-limits --region $AWS_REGION \
+  --time-to-live-specification Enabled=true,AttributeName=expires
+```
+
+### 6.2 Let the functions use the table
+
+Add an inline policy to the `filekit-lambda` role:
+
+```bash
+aws iam put-role-policy --role-name filekit-lambda --policy-name filekit-rate-limits \
+  --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"dynamodb:UpdateItem\",\"Resource\":\"arn:aws:dynamodb:$AWS_REGION:$AWS_ACCOUNT_ID:table/filekit-rate-limits\"}]}"
+```
+
+If your user isn't allowed to (`AccessDenied`), do it in the console as root or an admin: IAM → Roles → `filekit-lambda` → Add permissions → Create inline policy → JSON, with the policy above (put in your region and account ID), named `filekit-rate-limits`.
+
+### 6.3 Make a secret
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Keep it somewhere safe (a password manager). Never commit it.
+
+### 6.4 CloudFront sends the secret
+
+For **each** of the two distributions (api-ocr and api-convert): CloudFront → the distribution → **Origins** → select the origin → **Edit** → **Add custom header**:
+
+| Header name | Value |
+| --- | --- |
+| `X-Origin-Verify` | the secret from 6.3 |
+
+Save, and wait until **Last modified** shows a date instead of *Deploying* (a few minutes).
+
+### 6.5 Deploy the new code, then switch the protections on
+
+```bash
+make deploy AWS_ACCOUNT_ID=$AWS_ACCOUNT_ID AWS_REGION=$AWS_REGION
+```
+
+Then set the variables. This **replaces all** of a function's variables, so the full set is shown, existing ones included. Put your secret in place of `<SECRET>`:
+
+```bash
+aws lambda update-function-configuration --function-name filekit-api-ocr --region $AWS_REGION \
+  --environment '{"Variables":{"CORS_ALLOW_ORIGINS":"https://filekit.tools,https://filekit.pages.dev,http://localhost:8000","OCR_PDF_MAX_PAGES":"10","ORIGIN_SECRET":"<SECRET>","RATE_LIMIT_TABLE":"filekit-rate-limits","RATE_LIMIT_PER_MINUTE":"15","RATE_LIMIT_PER_HOUR":"200"}}'
+aws lambda update-function-configuration --function-name filekit-api-convert --region $AWS_REGION \
+  --environment '{"Variables":{"CORS_ALLOW_ORIGINS":"https://filekit.tools,https://filekit.pages.dev,http://localhost:8000","ORIGIN_SECRET":"<SECRET>","RATE_LIMIT_TABLE":"filekit-rate-limits","RATE_LIMIT_PER_MINUTE":"30","RATE_LIMIT_PER_HOUR":"500"}}'
+```
+
+The limits count tool requests (POST) only. One "Image to Text PDF" with 10 images is one request. OCR gets lower limits because each request costs more.
+
+### 6.6 Test
+
+```bash
+# Through CloudFront: works
+curl https://api-ocr.filekit.tools/health
+# The Function URL directly: now refused with {"detail":"Forbidden"}
+curl https://<id>.lambda-url.<region>.on.aws/health
+```
+
+Then use a few tools on filekit.tools as usual. To see the rate limit, send 16 requests within a minute:
+
+```bash
+for i in $(seq 16); do curl -s -o /dev/null -w "%{http_code} " -X POST https://api-ocr.filekit.tools/image/extract-text; done
+```
+
+The first 15 return `422` (no file sent) and the last `429`.
+
+**If something goes wrong**, remove `ORIGIN_SECRET` and `RATE_LIMIT_TABLE` from the variables (send the set without them): the APIs work as before. If DynamoDB has a problem, the APIs don't fail: they log it and let requests through.
+
+---
+
+## 7. Deploying updates
 
 ```bash
 make deploy                 # rebuild and update both Lambda functions
@@ -319,7 +407,7 @@ Or edit them in the console: Lambda → function → Configuration → Environme
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
@@ -330,6 +418,8 @@ Or edit them in the console: Lambda → function → Configuration → Environme
 | `'NUXT_PUBLIC_SITE_URL' is not recognized ...` | An old Makefile; update it. Current targets work in cmd, PowerShell and bash. |
 | Browser console: *blocked by CORS policy* | The site's address is missing from `CORS_ALLOW_ORIGINS` (exact match, with `https://`, no trailing `/`), or CORS is *also* enabled on the Function URL; turn that off. |
 | `403 Forbidden` from api-ocr.filekit.tools | The CloudFront origin request policy isn't **AllViewerExceptHostHeader**. |
+| `429` "You've made a lot of requests" while testing | The rate limit. Wait a minute, or raise `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_HOUR` (Part 6.5). |
+| Every tool fails with `Forbidden` | `ORIGIN_SECRET` on the function doesn't match the `X-Origin-Verify` header on the CloudFront origin (Part 6.4): check both for typos or spaces. |
 | `504 Gateway Timeout` on large PDFs | CloudFront waits 60 s at most. Lower `OCR_PDF_MAX_PAGES`, or ask AWS Support for a longer origin timeout (up to 180 s). |
 | *includes an incorrectly configured DNS record that points to another CloudFront distribution* | The api-* CNAME points to a different distribution (e.g. an example value). Delete the record, save the distribution, then add the CNAME with your distribution's own domain. |
 | Certificate isn't offered in CloudFront | It was requested outside **us-east-1**, or isn't *Issued* yet. |

@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
 
+from filekit_common.protection import add_protection
+
 
 def _cors_origins() -> list[str]:
   # Comma-separated, e.g. "https://filekit.tools,http://localhost:8000". Defaults to all.
@@ -15,6 +17,9 @@ def create_app(service_name: str, title: str) -> FastAPI:
   """FastAPI app with the CORS policy and /health route every service shares."""
   app = FastAPI(title=title)
 
+  # Middleware added later wraps what's added earlier: CORS goes last so that
+  # it's outermost, and the browser can read the 403 / 429 errors from inside
+  add_protection(app, service_name)
   app.add_middleware(
       CORSMiddleware,
       allow_origins=_cors_origins(),

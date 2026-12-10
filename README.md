@@ -266,6 +266,11 @@ filekit-common = { workspace = true }
 | Variable | Default | Description |
 | --- | --- | --- |
 | `CORS_ALLOW_ORIGINS` | `*` | Comma-separated allowed origins, e.g. `https://filekit.tools` |
+| `ORIGIN_SECRET` | none | If set, requests must carry it in the `X-Origin-Verify` header (CloudFront adds it); others get 403 |
+| `RATE_LIMIT_TABLE` | none | If set, the DynamoDB table counting requests per visitor; over the limit gets 429 |
+| `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_HOUR` | `20` / `300` | Tool requests (POST) allowed per visitor |
+
+Setup: [docs/DEPLOYMENT.md, Part 6](docs/DEPLOYMENT.md#6-protect-the-apis).
 
 ---
 

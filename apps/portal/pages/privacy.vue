@@ -86,6 +86,12 @@ const serverTools = tools.filter(tool => tool.runs === 'server')
         reports from our servers contain technical details about the failure, not the contents of your files. These
         logs are kept only as long as needed for security and to keep the service working.
       </p>
+      <h3>Usage limits</h3>
+      <p>
+        To keep the service fast and free for everyone, the tools that use our servers limit how many requests one
+        visitor can make per minute and per hour. To count them, we store a one-way hash of your IP address (not the
+        address itself) with a request count. These counts expire after an hour and are then deleted automatically.
+      </p>
 
       <h2>Cookies</h2>
       <p>
