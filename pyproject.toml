@@ -13,3 +13,11 @@ members = [
 [tool.ruff.lint.isort]
 # Each API's own code lives in an `app` package
 known-first-party = ["app", "filekit_common"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "moto[dynamodb,s3]>=5.2.7",
+    "pytest>=9.2.0",
+    "requests>=2.34.2",
+]

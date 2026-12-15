@@ -38,7 +38,7 @@ const fields = computed(() => ({ level: level.value }))
       :base-url="config.public.apiConvertUrl"
       endpoint="/pdf/compress"
       :accept="['application/pdf']"
-      hint="PDF · up to 4 MB"
+      hint="PDF · up to 50 MB"
       :fields="fields"
       result-extension="pdf"
       result-label="PDF"

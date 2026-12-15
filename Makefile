@@ -6,6 +6,7 @@
 #   make push AWS_ACCOUNT_ID=... AWS_REGION=...   log in to ECR and push
 #   make deploy AWS_ACCOUNT_ID=... AWS_REGION=... build, push and update the Lambda functions
 #   make portal-deploy API_OCR_URL=... API_CONVERT_URL=...  build the portal and upload it to Cloudflare Pages
+#   make check                         lint, tests and type check (what CI runs)
 
 APIS := api-convert api-ocr
 TAG  ?= latest
@@ -24,7 +25,7 @@ API_CONVERT_URL ?=
 
 .PHONY: install dev api-convert api-ocr portal \
         build $(addprefix build-,$(APIS)) portal-build portal-generate portal-deploy check-portal \
-        ecr-login ecr-repos $(addprefix ecr-repo-,$(APIS)) push $(addprefix push-,$(APIS))         deploy $(addprefix deploy-,$(APIS)) lint check-aws
+        ecr-login ecr-repos $(addprefix ecr-repo-,$(APIS)) push $(addprefix push-,$(APIS))         deploy $(addprefix deploy-,$(APIS)) lint test typecheck check check-aws
 
 # ---------- Setup ----------
 
@@ -118,3 +119,14 @@ portal-deploy: portal-generate
 
 lint:
 	uvx ruff check apps packages
+
+# Each API has its own `app` package, so each gets its own pytest run
+test:
+	uv run pytest packages/common
+	uv run pytest apps/api-convert
+	uv run pytest apps/api-ocr
+
+typecheck:
+	pnpm --filter portal typecheck
+
+check: lint test typecheck

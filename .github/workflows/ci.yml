@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: APIs (lint and tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --all-packages --locked --python 3.12
+      - name: Lint
+        run: uvx ruff check apps packages
+      - name: Test shared code
+        run: uv run pytest packages/common
+      - name: Test api-convert
+        run: uv run pytest apps/api-convert
+      - name: Test api-ocr
+        run: uv run pytest apps/api-ocr
+
+  portal:
+    name: Portal (build and type check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm --filter portal typecheck
+      - name: Build
+        run: pnpm --filter portal generate

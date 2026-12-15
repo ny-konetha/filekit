@@ -43,7 +43,7 @@ const suffix = computed(() => ({ each: '-pages', ranges: '-split', extract: '-ex
       :base-url="config.public.apiConvertUrl"
       endpoint="/pdf/split"
       :accept="['application/pdf']"
-      hint="PDF · up to 4 MB"
+      hint="PDF · up to 50 MB"
       :fields="fields"
       :can-convert="!needsRanges || !!ranges.trim()"
       :result-extension="isPdf ? 'pdf' : 'zip'"

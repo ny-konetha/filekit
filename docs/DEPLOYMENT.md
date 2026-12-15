@@ -23,8 +23,9 @@ Do the parts in order. Part 1 starts DNS propagation early, which can take a few
 4. [Cloudflare Pages: the portal on filekit.tools](#4-cloudflare-pages-the-portal)
 5. [Final checks](#5-final-checks)
 6. [Protect the APIs](#6-protect-the-apis)
-7. [Deploying updates](#7-deploying-updates)
-8. [Troubleshooting](#8-troubleshooting)
+7. [Large files (S3)](#7-large-files-s3)
+8. [Deploying updates](#8-deploying-updates)
+9. [Troubleshooting](#9-troubleshooting)
 
 ---
 
@@ -384,7 +385,103 @@ The first 15 return `422` (no file sent) and the last `429`.
 
 ---
 
-## 7. Deploying updates
+## 7. Large files (S3)
+
+Lambda takes and returns at most 6 MB per request, which leaves about 4 MB of file. For anything bigger, the APIs use a private S3 bucket (`packages/common/src/filekit_common/storage.py`):
+
+- **Uploads:** the browser asks the API for a one-time upload form (`POST /uploads`), sends the file straight to S3, then calls the tool with a short reference instead of the file. The API reads the file from S3 and deletes it there.
+- **Results:** a result over 4 MB is put in S3, and the browser downloads it through a private link that expires after 15 minutes.
+- A lifecycle rule deletes anything left in the bucket after a day.
+
+Without the bucket (`UPLOAD_BUCKET` not set), everything works as before, with the 4 MB limit. Do the steps in order: the portal raises its limit to 50 MB, so deploy it last.
+
+### 7.1 Bucket
+
+Bucket names are global, so add something random:
+
+```bash
+export UPLOAD_BUCKET=filekit-uploads-$(python -c "import secrets; print(secrets.token_hex(4))")
+echo $UPLOAD_BUCKET   # note it next to your other values
+aws s3api create-bucket --bucket $UPLOAD_BUCKET --region $AWS_REGION \
+  --create-bucket-configuration LocationConstraint=$AWS_REGION
+```
+
+New buckets block all public access and encrypt everything by default; leave both as they are.
+
+### 7.2 Delete everything after a day
+
+```bash
+aws s3api put-bucket-lifecycle-configuration --bucket $UPLOAD_BUCKET --lifecycle-configuration \
+  '{"Rules":[{"ID":"delete-after-a-day","Status":"Enabled","Filter":{},"Expiration":{"Days":1},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}}]}'
+```
+
+### 7.3 Let the portal upload and download (CORS)
+
+```bash
+aws s3api put-bucket-cors --bucket $UPLOAD_BUCKET --cors-configuration \
+  '{"CORSRules":[{"AllowedOrigins":["https://filekit.tools","https://filekit.pages.dev","http://localhost:8000"],"AllowedMethods":["GET","POST"],"AllowedHeaders":["*"],"MaxAgeSeconds":3600}]}'
+```
+
+### 7.4 Let the functions use the bucket
+
+```bash
+aws iam put-role-policy --role-name filekit-lambda --policy-name filekit-uploads \
+  --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:PutObject\",\"s3:GetObject\",\"s3:DeleteObject\"],\"Resource\":\"arn:aws:s3:::$UPLOAD_BUCKET/*\"}]}"
+```
+
+As in 6.2: if you get `AccessDenied`, add it in the console as an inline policy named `filekit-uploads` (put in your bucket name).
+
+### 7.5 More time and memory for api-convert
+
+Compressing or merging 50 MB of PDFs needs more than 30 seconds and 512 MB:
+
+```bash
+aws lambda update-function-configuration --function-name filekit-api-convert --region $AWS_REGION \
+  --memory-size 1024 --timeout 60
+```
+
+And in CloudFront → the api-convert distribution → **Origins** → Edit → **Response timeout**: **60**.
+
+### 7.6 Deploy the new code, then switch it on
+
+```bash
+make deploy AWS_ACCOUNT_ID=$AWS_ACCOUNT_ID AWS_REGION=$AWS_REGION
+aws lambda wait function-updated --function-name filekit-api-convert --region $AWS_REGION
+```
+
+Add `UPLOAD_BUCKET` to the full sets of variables from 6.5 (put in your secret and bucket name):
+
+```bash
+aws lambda update-function-configuration --function-name filekit-api-ocr --region $AWS_REGION \
+  --environment '{"Variables":{"CORS_ALLOW_ORIGINS":"https://filekit.tools,https://filekit.pages.dev,http://localhost:8000","OCR_PDF_MAX_PAGES":"10","ORIGIN_SECRET":"<SECRET>","RATE_LIMIT_TABLE":"filekit-rate-limits","RATE_LIMIT_PER_MINUTE":"15","RATE_LIMIT_PER_HOUR":"200","UPLOAD_BUCKET":"<BUCKET>"}}'
+aws lambda update-function-configuration --function-name filekit-api-convert --region $AWS_REGION \
+  --environment '{"Variables":{"CORS_ALLOW_ORIGINS":"https://filekit.tools,https://filekit.pages.dev,http://localhost:8000","ORIGIN_SECRET":"<SECRET>","RATE_LIMIT_TABLE":"filekit-rate-limits","RATE_LIMIT_PER_MINUTE":"30","RATE_LIMIT_PER_HOUR":"500","UPLOAD_BUCKET":"<BUCKET>"}}'
+```
+
+`MAX_UPLOAD_MB` (default `50`) sets the most one tool call takes in total. If you change it, change `MAX_UPLOAD_SIZE` in `apps/portal/lib/api.ts` to match. A call with large files makes two requests (`/uploads`, then the tool), and both count towards the rate limits.
+
+Then deploy the portal:
+
+```bash
+make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=https://api-convert.filekit.tools
+```
+
+### 7.7 Test
+
+```bash
+curl -s -X POST https://api-convert.filekit.tools/uploads -H 'Content-Type: application/json' \
+  -d '{"files":[{"name":"test.pdf","size":10000000}]}' | head -c 200
+```
+
+This returns `{"uploads":[{"key":"uploads/...","url":"https://filekit-uploads-....s3.ap-southeast-1.amazonaws.com/",...`. A `404` with *"Files over 4 MB aren't supported here"* means `UPLOAD_BUCKET` isn't set.
+
+Then on filekit.tools, merge two PDFs that are bigger than 4 MB together. In the browser's developer tools (Network), you see the uploads go to `s3.ap-southeast-1.amazonaws.com`. After a minute, the bucket is empty again apart from the result (`aws s3 ls s3://$UPLOAD_BUCKET --recursive`), and the next day that is gone too.
+
+**If something goes wrong**, remove `UPLOAD_BUCKET` from the variables: the APIs go back to the 4 MB limit, and the portal shows the API's message for bigger files.
+
+---
+
+## 8. Deploying updates
 
 ```bash
 make deploy                 # rebuild and update both Lambda functions
@@ -396,18 +493,13 @@ make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=htt
 
 ### Changing environment variables
 
-`update-function-configuration --environment` **replaces all** of a function's variables, so always send the complete set:
-
-```bash
-aws lambda update-function-configuration --function-name filekit-api-ocr --region $AWS_REGION \
-  --environment '{"Variables":{"CORS_ALLOW_ORIGINS":"https://filekit.tools,https://filekit.pages.dev","OCR_PDF_MAX_PAGES":"10"}}'
-```
+`update-function-configuration --environment` **replaces all** of a function's variables, so always send the complete set: start from the commands in 7.6, which list them all.
 
 Or edit them in the console: Lambda → function → Configuration → Environment variables.
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |

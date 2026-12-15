@@ -8,8 +8,10 @@ from fastapi.concurrency import run_in_threadpool
 from app.layout_pdf import PageLayout, analyze_page, build_layout_pdf, straighten
 from app.ocr import crop_to_paper, lines_to_text, load_image, run_ocr, upscale_small
 from app.pdf_fonts import PageSize
+from app.pdf_word import WordPage
 from app.table_excel import XLSX_TYPE, build_workbook
 from app.text_pdf import build_text_pdf
+from app.word_docx import DOCX_TYPE, build_docx
 from filekit_common import read_upload
 
 router = APIRouter(prefix="/image", tags=["image"])
@@ -132,4 +134,40 @@ async def to_excel(files: Annotated[list[UploadFile], File(description="Images; 
       content=workbook,
       media_type=XLSX_TYPE,
       headers={"Content-Disposition": 'attachment; filename="tables.xlsx"'},
+  )
+
+
+A4_PT = (595.28, 841.89)
+
+
+@router.post(
+    "/to-word",
+    response_class=Response,
+    responses={200: {"content": {DOCX_TYPE: {}}, "description": "The Word document"}},
+)
+async def to_word(files: Annotated[list[UploadFile], File(description="Images, in page order")]):
+  """Read the text in images with OCR and rebuild it as an editable Word
+  document: paragraphs, headings and tables. Each image starts a new page.
+  """
+  if len(files) > MAX_TEXT_PDF_IMAGES:
+    raise HTTPException(status_code=400, detail=f"Too many images; the maximum is {MAX_TEXT_PDF_IMAGES}")
+
+  images = [(file.filename or "image", await read_upload(file, IMAGE_TYPES, "image files")) for file in files]
+
+  pages = []
+  for name, data in images:
+    try:
+      layout = await run_in_threadpool(_ocr_page, data, Layout.ORIGINAL)
+    except Exception as exc:
+      raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
+    # Images have no page size: fit the image's width to an A4 page; the text flows onto more pages if needed
+    pages.append(WordPage(layout, A4_PT[0] / layout.width, *A4_PT))
+
+  if not any(page.layout.lines for page in pages):
+    raise HTTPException(status_code=400, detail="No text was found in the images")
+  document = await run_in_threadpool(build_docx, pages)
+  return Response(
+      content=document,
+      media_type=DOCX_TYPE,
+      headers={"Content-Disposition": 'attachment; filename="document.docx"'},
   )

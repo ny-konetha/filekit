@@ -6,7 +6,7 @@ Simple tools for your files. Monorepo with Python APIs (FastAPI, deployed to AWS
 apps/
   portal/        Nuxt frontend (menus: Image, later PDF / Video / Audio)
   api-ocr/       OCR workloads (image → text, image → text PDF, scanned PDF → text, image/PDF → Excel)
-  api-convert/   Lightweight conversions (PDF → text, images → PDF, merge, split and compress PDFs)
+  api-convert/   Lightweight conversions (PDF → text, images → PDF, merge, split, compress, protect and unlock PDFs)
 packages/
   common/        Shared Python code for the APIs (filekit-common)
 ```
@@ -26,7 +26,7 @@ APIs are split by **what they need to run**, not by file type. The portal's menu
 
 | If the tool needs… | Put it in | Examples |
 | --- | --- | --- |
-| Nothing a browser can't do (canvas, small JS libraries) | the portal only, no API | image compress, resize, convert (incl. HEIC), PDF → images |
+| Nothing a browser can't do (canvas, small JS libraries) | the portal only, no API | image compress, resize, convert (incl. HEIC), PDF → images, organize / rotate / delete PDF pages |
 | OCR models (ONNX Runtime, OpenCV) | `api-ocr` | image → text, scanned PDF → text |
 | Only light libraries (Pillow, pypdf, pdfplumber) | `api-convert` | PDF → text, image → PDF, merge, split, compress |
 | A heavy new dependency (ffmpeg, a speech model) | a new `apps/api-<name>` | `api-media` (video/audio), `api-transcribe` (speech → text) |
@@ -80,6 +80,8 @@ Lightweight conversions that need no ML models.
 | POST | `/pdf/merge` | Upload 2–20 PDFs in `files` (repeat the field, in order); returns `merged.pdf`. Bookmarks are kept; password-protected PDFs are rejected |
 | POST | `/pdf/split` | Upload a PDF in `file`, with `mode`: `each` (every page, as a ZIP of PDFs), `ranges` (each range in `ranges`, e.g. `1-3, 5, 8-`, as a ZIP of PDFs) or `extract` (the pages in `ranges` as one PDF) |
 | POST | `/pdf/compress` | Upload a PDF in `file`, with `level`: `recommended` (images to 150 DPI, JPEG quality 70), `strong` (96 DPI, quality 50) or `lossless` (no image changes). Returns the original if it can't be made smaller |
+| POST | `/pdf/protect` | Upload a PDF in `file` with `password`, and optional `allow_print`, `allow_copy`, `allow_edit` (default `true`); returns the PDF encrypted with AES-256 |
+| POST | `/pdf/unlock` | Upload a PDF in `file`, with `password` if it needs one to open; returns the PDF without password or restrictions |
 
 ### Run locally
 
@@ -120,8 +122,10 @@ Text recognition with [RapidOCR](https://github.com/RapidAI/RapidOCR) (ONNX Runt
 | POST | `/image/extract-text` | Upload an image (PNG, JPEG, BMP, TIFF, WebP) in the `file` form field; returns full text plus each line with confidence and bounding box |
 | POST | `/image/to-text-pdf` | Upload images in `files` (repeat the field; order = page order), optional `layout` (`original`, `flow`) and `page_size` (`a4`, `letter`); OCRs them and returns a PDF of real, selectable text (no images) |
 | POST | `/image/to-excel` | Upload images in `files` (repeat the field); returns an Excel workbook (`.xlsx`) of their tables, one sheet per image |
+| POST | `/image/to-word` | Upload images in `files` (repeat the field, up to 10); returns an editable Word document (`.docx`), one page per image |
 | POST | `/pdf/extract-text` | Upload a PDF in the `file` form field; OCRs every page (works on scanned PDFs) and returns full text plus per-page text and lines |
 | POST | `/pdf/to-excel` | Upload a PDF in the `file` form field; returns an Excel workbook of its tables, one sheet per page (works on scanned PDFs) |
+| POST | `/pdf/to-word` | Upload a PDF in the `file` form field; returns an editable Word document (`.docx`) with its text, formatting and tables (up to 50 text pages, or 10 scanned pages) |
 
 ### Run locally
 
@@ -180,6 +184,8 @@ Nuxt 3 frontend with Tailwind and shadcn-vue.
 The image compress, resize and convert tools run entirely in the browser (`lib/imageProcess.ts`, `components/ImageBrowserTool.vue`): images are never uploaded and no API is called. HEIC is decoded with `heic-to` (~3 MB, loaded only when a HEIC file is processed); "Download all" zips with `fflate`.
 
 PDF → images renders pages with pdf.js (`lib/pdfRender.ts`), loaded on use. Its data files (character maps, standard fonts, wasm decoders, colour profiles) are copied from `pdfjs-dist` at build time and served from `/pdfjs/<version>/` (see `nuxt.config.ts`).
+
+Organize PDF, Rotate PDF and Delete PDF Pages share `components/PdfOrganizer.vue`: pdf.js draws the thumbnails, SortableJS handles drag and drop (touch included), and `pdf-lib` copies the pages into the new PDF (`lib/pdfOrganize.ts`).
 
 ### Run locally
 
@@ -248,9 +254,9 @@ Both APIs must allow the site's origin: set `CORS_ALLOW_ORIGINS=https://filekit.
 
 `filekit-common`, the shared code every API uses:
 
-- `create_app(service_name, title)`: FastAPI app with CORS and `GET /health`
+- `create_app(service_name, title)`: FastAPI app with CORS, the protections, large-file support, `GET /health` and `POST /uploads`
 - `create_handler(app)`: AWS Lambda handler (Mangum)
-- `read_upload(file, allowed_types, kind)`: reads an upload, returning 400 for wrong types or empty files
+- `read_upload(file, allowed_types, kind)`: reads an upload (from S3 too, for large files), returning 400 for wrong types or empty files
 
 A service depends on it in its `pyproject.toml`:
 
@@ -269,8 +275,20 @@ filekit-common = { workspace = true }
 | `ORIGIN_SECRET` | none | If set, requests must carry it in the `X-Origin-Verify` header (CloudFront adds it); others get 403 |
 | `RATE_LIMIT_TABLE` | none | If set, the DynamoDB table counting requests per visitor; over the limit gets 429 |
 | `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_HOUR` | `20` / `300` | Tool requests (POST) allowed per visitor |
+| `UPLOAD_BUCKET` | none | If set, the S3 bucket for files and results over 4 MB; otherwise 4 MB is the limit |
+| `MAX_UPLOAD_MB` | `50` | With `UPLOAD_BUCKET`: the most one tool call takes, all files together |
 
-Setup: [docs/DEPLOYMENT.md, Part 6](docs/DEPLOYMENT.md#6-protect-the-apis).
+Setup: [docs/DEPLOYMENT.md, Parts 6 and 7](docs/DEPLOYMENT.md#6-protect-the-apis).
+
+### Large files
+
+Files over 4 MB don't fit in a Lambda request, so the portal uploads them to S3 first:
+
+1. `POST /uploads` with `{"files": [{"name": "a.pdf", "size": 5000000}]}` returns a presigned S3 form (`url`, `fields`) and a `key` per file.
+2. The browser posts each file to its form.
+3. The tool call sends, in place of each file, a part with content type `application/x-filekit-upload` and body `{"key": "uploads/...", "type": "application/pdf"}`.
+
+A result over 4 MB comes back as `{"url", "filename", "size"}` with content type `application/vnd.filekit.result+json`; the browser downloads the file from `url`, which works for 15 minutes. `postFiles()` in `apps/portal/lib/api.ts` does all of this.
 
 ---
 
@@ -297,3 +315,17 @@ Each API needs its own ECR repository (`api-convert`, `api-ocr`). The Lambda han
 ```bash
 make lint    # ruff on apps/ and packages/
 ```
+
+## Tests
+
+```bash
+make test       # pytest: packages/common, then each API (they each have an `app` package, so separate runs)
+make typecheck  # vue-tsc on the portal
+make check      # lint + test + typecheck
+```
+
+- `packages/common/tests`: the protections (origin secret, rate limits) and large files through S3, against [moto](https://github.com/getmoto/moto) in place of AWS
+- `apps/api-convert/tests`: merge, split, text, compress, protect and unlock, on PDFs made in the tests
+- `apps/api-ocr/tests`: OCR, PDF/Image to Word and to Excel, on a report PDF made with reportlab (and its scan); about 20 seconds
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same checks, and builds the portal, on every push to `main` and every pull request.

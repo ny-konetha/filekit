@@ -10,10 +10,11 @@ from enum import StrEnum
 from pypdf import PdfReader, PdfWriter
 from pypdf.errors import PdfReadError
 
+import filekit_common
+
 MAX_MERGE_FILES = 20
-# Lambda Function URLs return at most 6 MB, and binary bodies grow by a third
-# when base64-encoded on the way out.
-MAX_RESULT_BYTES = 4 * 1024 * 1024
+# Under 4 MB, unless large results can go through S3 (filekit_common.storage)
+MAX_RESULT_BYTES = filekit_common.MAX_RESULT_BYTES
 
 ZIP_TYPE = "application/zip"
 PDF_TYPE = "application/pdf"

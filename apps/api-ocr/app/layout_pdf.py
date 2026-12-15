@@ -71,6 +71,10 @@ class Word:
   x1: float  # ink right edge, pixels
   stroke: float = 0.0  # stroke width relative to font size; used to detect bold
   bold: bool = False
+  italic: bool = False  # known for digital PDFs only
+  font: str = ""  # font family, when known (digital PDFs)
+  size: float = 0.0  # font size when it differs from the line's (digital PDFs); 0 = the line's
+  color: tuple[float, float, float] | None = None  # 0–1 RGB, when known (digital PDFs); None = the line's
 
 
 @dataclass

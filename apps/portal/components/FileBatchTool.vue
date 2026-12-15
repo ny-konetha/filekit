@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Download, FileText, LoaderCircle, RotateCcw, Tra
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { OptionGroup } from '@/components/OptionPicker.vue'
-import { blobApiErrorMessage, isAbortError } from '@/lib/api'
+import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFiles } from '@/lib/api'
 
 // Shared UI for tools that upload several files and get one file back (images
 // to a PDF or an Excel workbook, PDFs merged into one, ...): pick, reorder and
@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<{
   minFiles?: number
   itemName?: string // "image" → "3 images", "Add more images"; "PDF" → "PDFs"
   accept?: string[]
-  maxTotalSize?: number // Lambda caps payloads at ~6 MB after base64 encoding
+  maxTotalSize?: number // files over 4 MB in total go through S3 (lib/api.ts)
   fileNameSuffix?: string // e.g. "-text" → "scan-text.pdf"
   defaultFileName?: string // used for more than one file
   resultExtension?: string // of the returned file, e.g. "xlsx"
@@ -31,7 +31,7 @@ const props = withDefaults(defineProps<{
   minFiles: 1,
   itemName: 'image',
   accept: () => ['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff', 'image/gif'],
-  maxTotalSize: 4 * 1024 * 1024,
+  maxTotalSize: MAX_UPLOAD_SIZE,
   fileNameSuffix: '',
   defaultFileName: 'images.pdf',
   resultExtension: 'pdf',
@@ -75,7 +75,7 @@ const formatHint = computed(() => {
 })
 
 function formatSize(bytes: number) {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`
+  return bytes >= 1024 * 1024 ? `${Number((bytes / 1024 / 1024).toFixed(1))} MB` : `${Math.ceil(bytes / 1024)} KB`
 }
 
 function clearResult() {
@@ -121,18 +121,12 @@ async function create() {
   error.value = null
   clearResult()
 
-  const body = new FormData()
-  for (const img of picked.value)
-    body.append('files', img.file)
-  for (const [name, value] of Object.entries(choices.value))
-    body.append(name, value)
-
   try {
-    const blob = await $fetch<Blob>(props.endpoint, {
-      baseURL: props.baseUrl,
-      method: 'POST',
-      body,
-      responseType: 'blob',
+    const blob = await postFiles({
+      baseUrl: props.baseUrl,
+      endpoint: props.endpoint,
+      files: picked.value.map((img): [string, File] => ['files', img.file]),
+      fields: choices.value,
       signal: controller.signal,
     })
     result.value = { url: URL.createObjectURL(blob), size: blob.size }

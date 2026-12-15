@@ -21,7 +21,7 @@ const PRINCIPLES = [
   {
     icon: ShieldCheck,
     title: 'Private by design',
-    text: 'Files are never stored. Tools that need our servers process files in memory and discard them right away.',
+    text: 'Files are never kept. Tools that need our servers delete your files as soon as they have been processed.',
   },
   {
     icon: MonitorSmartphone,
@@ -57,7 +57,7 @@ const PRINCIPLES = [
         Wherever possible, tools run <strong>directly in your browser</strong>: {{ browserCount }} of our tools, including
         image compression, resizing and conversion, never upload your files at all. Tools that need more computing
         power, like text recognition (OCR) and PDF compression, send your file over an encrypted connection to our
-        servers. There it is processed in memory and discarded as soon as the result is sent back. Read the
+        servers. There it is processed and deleted as soon as the result is ready. Read the
         <NuxtLink to="/privacy">Privacy Policy</NuxtLink> for the details.
       </p>
     </ProseContent>

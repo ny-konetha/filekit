@@ -2,7 +2,7 @@
 import { LoaderCircle, RotateCcw, ScanText } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { apiErrorMessage, isAbortError } from '@/lib/api'
+import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFilesForJson } from '@/lib/api'
 
 useToolSeo('/image/extract-text')
 
@@ -20,8 +20,6 @@ interface OcrResponse {
 }
 
 const ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff']
-// Lambda caps request payloads at ~6 MB after base64 encoding
-const MAX_SIZE = 4 * 1024 * 1024
 
 const config = useRuntimeConfig()
 
@@ -65,21 +63,18 @@ async function extract() {
   error.value = null
   result.value = null
 
-  const body = new FormData()
-  body.append('file', file.value)
-
   try {
-    result.value = await $fetch<OcrResponse>('/image/extract-text', {
-      baseURL: config.public.apiOcrUrl,
-      method: 'POST',
-      body,
+    result.value = await postFilesForJson<OcrResponse>({
+      baseUrl: config.public.apiOcrUrl,
+      endpoint: '/image/extract-text',
+      files: [['file', file.value]],
       signal: controller.signal,
     })
   }
   catch (err: any) {
     if (isAbortError(err))
       return
-    error.value = apiErrorMessage(err)
+    error.value = await blobApiErrorMessage(err)
   }
   finally {
     loading.value = false
@@ -116,8 +111,8 @@ onBeforeUnmount(reset)
     <FileDropzone
       v-if="!file"
       :accept="ACCEPT"
-      :max-size="MAX_SIZE"
-      hint="PNG, JPEG, WebP, BMP or TIFF · up to 4 MB"
+      :max-size="MAX_UPLOAD_SIZE"
+      hint="PNG, JPEG, WebP, BMP or TIFF · up to 50 MB"
       @select="onSelect"
       @error="onError"
     />

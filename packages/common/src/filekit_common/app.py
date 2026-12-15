@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
 
 from filekit_common.protection import add_protection
+from filekit_common.storage import ResultLinkMiddleware
+from filekit_common.storage import router as uploads_router
 
 
 def _cors_origins() -> list[str]:
@@ -17,8 +19,10 @@ def create_app(service_name: str, title: str) -> FastAPI:
   """FastAPI app with the CORS policy and /health route every service shares."""
   app = FastAPI(title=title)
 
-  # Middleware added later wraps what's added earlier: CORS goes last so that
-  # it's outermost, and the browser can read the 403 / 429 errors from inside
+  # Middleware added later wraps what's added earlier. Results too big for Lambda
+  # go through S3 (innermost); CORS goes last so that it's outermost, and the
+  # browser can read the 403 / 429 errors from inside
+  app.add_middleware(ResultLinkMiddleware)
   add_protection(app, service_name)
   app.add_middleware(
       CORSMiddleware,
@@ -26,6 +30,8 @@ def create_app(service_name: str, title: str) -> FastAPI:
       allow_methods=["*"],
       allow_headers=["*"],
   )
+
+  app.include_router(uploads_router)
 
   @app.get("/health")
   async def health():

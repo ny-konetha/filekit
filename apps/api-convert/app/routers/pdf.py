@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
 from app.pdf_compress import CompressLevel, compress_pdf
+from app.pdf_security import Restrictions, protect_pdf, unlock_pdf
 from app.pdf_tools import (
   MAX_MERGE_FILES,
   PDF_TYPE,
@@ -104,3 +105,45 @@ async def compress(
   except PdfToolError as exc:
     raise HTTPException(status_code=400, detail=str(exc)) from exc
   return _download(result.data, PDF_TYPE, "compressed.pdf")
+
+
+@router.post(
+    "/protect",
+    response_class=Response,
+    responses={200: {"content": {PDF_TYPE: {}}, "description": "The password-protected PDF"}},
+)
+async def protect(
+    file: Annotated[UploadFile, File()],
+    password: Annotated[str, Form(description="Needed to open the PDF")],
+    allow_print: Annotated[bool, Form()] = True,
+    allow_copy: Annotated[bool, Form()] = True,
+    allow_edit: Annotated[bool, Form()] = True,
+):
+  """Encrypt a PDF (AES-256) with a password, optionally restricting printing,
+  copying and editing."""
+  data = await read_upload(file, PDF_TYPES, "a PDF file")
+  allow = Restrictions(print=allow_print, copy=allow_copy, edit=allow_edit)
+  try:
+    result = await run_in_threadpool(protect_pdf, data, password, allow)
+  except PdfToolError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  return _download(result, PDF_TYPE, "protected.pdf")
+
+
+@router.post(
+    "/unlock",
+    response_class=Response,
+    responses={200: {"content": {PDF_TYPE: {}}, "description": "The PDF without password or restrictions"}},
+)
+async def unlock(
+    file: Annotated[UploadFile, File()],
+    password: Annotated[str, Form(description="The password to open the PDF, if it has one")] = "",
+):
+  """Remove a PDF's password and restrictions. The password is needed if the
+  PDF asks for one when opened."""
+  data = await read_upload(file, PDF_TYPES, "a PDF file")
+  try:
+    result = await run_in_threadpool(unlock_pdf, data, password)
+  except PdfToolError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  return _download(result, PDF_TYPE, "unlocked.pdf")

@@ -2,7 +2,7 @@
 import { Download, FileText, LoaderCircle, RotateCcw } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { blobApiErrorMessage, isAbortError } from '@/lib/api'
+import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFiles } from '@/lib/api'
 
 // Shared UI for tools that upload one file and get one file back,
 // e.g. a PDF in, an Excel workbook out. Options go in the default slot, and
@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<{
   endpoint: string // POST, multipart: `file`; returns the converted file
   accept: string[]
   hint: string // shown in the drop zone, e.g. "PDF · up to 4 MB"
-  maxSize?: number // Lambda caps payloads at ~6 MB after base64 encoding
+  maxSize?: number // files over 4 MB go through S3 (lib/api.ts)
   fields?: Record<string, string> // extra form fields, e.g. { mode: 'each' }
   canConvert?: boolean // false while the options are incomplete
   resultExtension: string // e.g. "xlsx"
@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<{
   busyLabel?: string
   busyHint?: string
 }>(), {
-  maxSize: 4 * 1024 * 1024,
+  maxSize: MAX_UPLOAD_SIZE,
   fields: () => ({}),
   canConvert: true,
   fileNameSuffix: '',
@@ -51,7 +51,7 @@ const fileName = computed(() =>
 )
 
 function formatSize(bytes: number) {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`
+  return bytes >= 1024 * 1024 ? `${Number((bytes / 1024 / 1024).toFixed(1))} MB` : `${Math.ceil(bytes / 1024)} KB`
 }
 
 function clearResult() {
@@ -78,16 +78,12 @@ async function convert() {
   error.value = null
   clearResult()
 
-  const body = new FormData()
-  body.append('file', file.value)
-  for (const [name, value] of Object.entries(props.fields))
-    body.append(name, value)
   try {
-    const blob = await $fetch<Blob>(props.endpoint, {
-      baseURL: props.baseUrl,
-      method: 'POST',
-      body,
-      responseType: 'blob',
+    const blob = await postFiles({
+      baseUrl: props.baseUrl,
+      endpoint: props.endpoint,
+      files: [['file', file.value]],
+      fields: props.fields,
       signal: controller.signal,
     })
     result.value = { url: URL.createObjectURL(blob), size: blob.size }

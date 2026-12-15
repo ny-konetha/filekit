@@ -4,7 +4,7 @@
 export const SITE_NAME = 'Filekit'
 export const SITE_TAGLINE = 'Free Online Image & PDF Tools'
 export const SITE_DESCRIPTION
-  = 'Free online tools for your files: extract text from images and PDFs with OCR, compress, resize and convert images, merge, split and compress PDFs and more. Nothing to install: it all works in your browser.'
+  = 'Free online tools for your files: extract text from images and PDFs with OCR, compress, resize and convert images, merge, split, organize and compress PDFs and more. Nothing to install: it all works in your browser.'
 
 /** Forwarded to the owner's inbox by Cloudflare Email Routing */
 export const SITE_EMAIL = 'contact@filekit.tools'
@@ -108,6 +108,16 @@ export const tools: Tool[] = [
       'Convert photos, scans and screenshots of tables to Excel online for free. Rows, columns and numbers are kept, ready to edit and calculate.',
   },
   {
+    to: '/image/to-word',
+    group: 'Image',
+    runs: 'server',
+    title: 'Image to Word',
+    description: 'Turn a photo or scan of a document into an editable Word file.',
+    seoTitle: 'Image to Word: Convert Photos and Scans to DOCX',
+    seoDescription:
+      'Convert photos, scans and screenshots of documents to editable Word files online for free. OCR keeps headings, bold text, alignment and tables.',
+  },
+  {
     to: '/pdf/merge',
     group: 'PDF',
     runs: 'server',
@@ -128,6 +138,36 @@ export const tools: Tool[] = [
       'Split a PDF online for free: save every page as its own PDF, split by page ranges, or extract selected pages into a new PDF. No quality loss.',
   },
   {
+    to: '/pdf/organize',
+    group: 'PDF',
+    runs: 'browser',
+    title: 'Organize PDF',
+    description: 'Reorder, rotate and delete PDF pages with a visual page view.',
+    seoTitle: 'Organize PDF: Reorder, Rotate & Delete Pages',
+    seoDescription:
+      'Organize PDF pages online for free: drag pages into a new order, rotate and delete them, then save. Works in your browser, so your PDF is never uploaded.',
+  },
+  {
+    to: '/pdf/rotate',
+    group: 'PDF',
+    runs: 'browser',
+    title: 'Rotate PDF',
+    description: 'Turn PDF pages the right way up, one page or all of them.',
+    seoTitle: 'Rotate PDF: Rotate PDF Pages Online, Free',
+    seoDescription:
+      'Rotate PDF pages online for free. Turn all pages or only the sideways ones, and save the rotation permanently. No upload: it runs in your browser.',
+  },
+  {
+    to: '/pdf/delete-pages',
+    group: 'PDF',
+    runs: 'browser',
+    title: 'Delete PDF Pages',
+    description: 'Remove unwanted pages from a PDF in a few clicks.',
+    seoTitle: 'Delete PDF Pages: Remove Pages from a PDF, Free',
+    seoDescription:
+      'Delete pages from a PDF online for free. See every page, select the ones to remove and save a new PDF. Your file never leaves your device.',
+  },
+  {
     to: '/pdf/compress',
     group: 'PDF',
     runs: 'server',
@@ -136,6 +176,26 @@ export const tools: Tool[] = [
     seoTitle: 'Compress PDF: Reduce PDF File Size Online, Free',
     seoDescription:
       'Compress PDF files online for free. Shrink scanned and image-heavy PDFs by up to 90% for email and uploads. Text stays sharp and selectable.',
+  },
+  {
+    to: '/pdf/protect',
+    group: 'PDF',
+    runs: 'server',
+    title: 'Protect PDF',
+    description: 'Add a password to a PDF and restrict printing or copying.',
+    seoTitle: 'Protect PDF: Add a Password to a PDF, Free',
+    seoDescription:
+      'Password protect a PDF online for free with AES-256 encryption. Optionally block printing, copying and editing. Files are deleted right after.',
+  },
+  {
+    to: '/pdf/unlock',
+    group: 'PDF',
+    runs: 'server',
+    title: 'Unlock PDF',
+    description: 'Remove the password and restrictions from a PDF you can open.',
+    seoTitle: 'Unlock PDF: Remove a PDF Password, Free',
+    seoDescription:
+      'Remove the password and printing or copying restrictions from a PDF online for free. Enter the password once and get a PDF that opens freely.',
   },
   {
     to: '/pdf/to-images',
@@ -166,6 +226,16 @@ export const tools: Tool[] = [
     seoTitle: 'PDF to Excel Converter: Tables to XLSX, Free',
     seoDescription:
       'Convert PDF tables to Excel online for free, including scanned PDFs with OCR. Keeps rows, columns, numbers and formatting. One sheet per page.',
+  },
+  {
+    to: '/pdf/to-word',
+    group: 'PDF',
+    runs: 'server',
+    title: 'PDF to Word',
+    description: 'Convert a PDF, even a scanned one, into an editable Word document.',
+    seoTitle: 'PDF to Word Converter: Editable DOCX, Free',
+    seoDescription:
+      'Convert PDF to Word online for free. Keeps paragraphs, headings, fonts, colours and tables, and reads scanned PDFs with OCR.',
   },
 ]
 

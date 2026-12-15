@@ -3,7 +3,7 @@ import { FileSearch, LoaderCircle, RotateCcw, ScanText } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { apiErrorMessage, isAbortError } from '@/lib/api'
+import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFilesForJson } from '@/lib/api'
 
 useToolSeo('/pdf/extract-text')
 
@@ -34,8 +34,6 @@ interface Result {
 type Stage = 'idle' | 'reading' | 'ocr'
 
 const ACCEPT = ['application/pdf']
-// Lambda caps request payloads at ~6 MB after base64 encoding
-const MAX_SIZE = 4 * 1024 * 1024
 
 const config = useRuntimeConfig()
 
@@ -56,27 +54,21 @@ function setPreview(next: File | null) {
   previewUrl.value = next ? URL.createObjectURL(next) : null
 }
 
-function formData() {
-  const body = new FormData()
-  body.append('file', file.value!)
-  return body
-}
-
 async function readTextLayer(signal: AbortSignal): Promise<Result> {
-  const res = await $fetch<ConvertResponse>('/pdf/extract-text', {
-    baseURL: config.public.apiConvertUrl,
-    method: 'POST',
-    body: formData(),
+  const res = await postFilesForJson<ConvertResponse>({
+    baseUrl: config.public.apiConvertUrl,
+    endpoint: '/pdf/extract-text',
+    files: [['file', file.value!]],
     signal,
   })
   return { method: 'text', text: res.text, pages: res.pages, avgConfidence: null }
 }
 
 async function runOcr(signal: AbortSignal): Promise<Result> {
-  const res = await $fetch<OcrResponse>('/pdf/extract-text', {
-    baseURL: config.public.apiOcrUrl,
-    method: 'POST',
-    body: formData(),
+  const res = await postFilesForJson<OcrResponse>({
+    baseUrl: config.public.apiOcrUrl,
+    endpoint: '/pdf/extract-text',
+    files: [['file', file.value!]],
     signal,
   })
   const lines = res.pages.flatMap(p => p.lines)
@@ -117,7 +109,7 @@ async function extract(forceOcr = false) {
   catch (err: any) {
     if (isAbortError(err))
       return
-    error.value = apiErrorMessage(err)
+    error.value = await blobApiErrorMessage(err)
   }
   finally {
     if (!signal.aborted)
@@ -161,8 +153,8 @@ onBeforeUnmount(reset)
     <FileDropzone
       v-if="!file"
       :accept="ACCEPT"
-      :max-size="MAX_SIZE"
-      hint="PDF · up to 4 MB"
+      :max-size="MAX_UPLOAD_SIZE"
+      hint="PDF · up to 50 MB"
       @select="onSelect"
       @error="message => (error = message)"
     />

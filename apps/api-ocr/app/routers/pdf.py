@@ -4,7 +4,9 @@ from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
 from app.pdf_ocr import PdfError, analyze_pdf, ocr_pdf
+from app.pdf_word import read_pdf_pages
 from app.table_excel import XLSX_TYPE, build_workbook
+from app.word_docx import DOCX_TYPE, build_docx
 from filekit_common import read_upload
 
 router = APIRouter(prefix="/pdf", tags=["pdf"])
@@ -60,4 +62,32 @@ async def to_excel(file: Annotated[UploadFile, File()]):
       content=workbook,
       media_type=XLSX_TYPE,
       headers={"Content-Disposition": 'attachment; filename="tables.xlsx"'},
+  )
+
+
+@router.post(
+    "/to-word",
+    response_class=Response,
+    responses={200: {"content": {DOCX_TYPE: {}}, "description": "The Word document"}},
+)
+async def to_word(file: Annotated[UploadFile, File()]):
+  """Convert a PDF to an editable Word document: paragraphs, headings, tables,
+  fonts and colours. Pages with real text are read directly; scanned pages
+  are read with OCR.
+  """
+  data = await read_upload(file, PDF_TYPES, "a PDF file")
+  try:
+    pages = await run_in_threadpool(read_pdf_pages, data)
+  except PdfError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(status_code=400, detail="Could not process this PDF") from exc
+
+  if not any(page.layout.lines for page in pages):
+    raise HTTPException(status_code=400, detail="No text was found in the PDF")
+  document = await run_in_threadpool(build_docx, pages)
+  return Response(
+      content=document,
+      media_type=DOCX_TYPE,
+      headers={"Content-Disposition": 'attachment; filename="document.docx"'},
   )

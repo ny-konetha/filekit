@@ -17,3 +17,8 @@ dependencies = [
 
 [tool.uv.sources]
 filekit-common = { workspace = true }
+
+[tool.pytest.ini_options]
+# Tests import the service as `app`, like the Lambda handler does
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -74,3 +74,11 @@ export async function renderPage(pdf: PDFDocumentProxy, number: number, dpi: num
     page.cleanup()
   }
 }
+
+/** A small preview of a page, at most `maxSide` pixels on its longer side (page rotation included). */
+export async function renderThumbnail(pdf: PDFDocumentProxy, number: number, maxSide = 240): Promise<PageImage> {
+  const page = await pdf.getPage(number)
+  const { width, height } = page.getViewport({ scale: 1 })
+  page.cleanup()
+  return renderPage(pdf, number, (72 * maxSide) / Math.max(width, height), 'image/jpeg', 0.75)
+}
