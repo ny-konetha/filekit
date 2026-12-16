@@ -71,7 +71,8 @@ export function outputType(file: File, type: ProcessOptions['type']): OutputType
   return isHeic(file) ? 'image/jpeg' : 'image/png'
 }
 
-async function decode(file: File): Promise<ImageBitmap> {
+/** Decode any supported image, with its EXIF rotation applied. */
+export async function decodeImage(file: File): Promise<ImageBitmap> {
   try {
     if (isHeic(file)) {
       const { heicTo } = await import('heic-to')
@@ -84,7 +85,7 @@ async function decode(file: File): Promise<ImageBitmap> {
   }
 }
 
-function canvasOf(width: number, height: number) {
+export function canvasOf(width: number, height: number) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -121,7 +122,7 @@ function draw(source: ImageBitmap, width: number, height: number, opaque: boolea
   return canvas
 }
 
-function encode(canvas: HTMLCanvasElement, type: OutputType, quality: number): Promise<Blob> {
+export function encodeImage(canvas: HTMLCanvasElement, type: OutputType, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (!blob)
@@ -141,7 +142,7 @@ export function outputName(file: File, type: OutputType, suffix = ''): string {
 
 export async function processImage(file: File, options: ProcessOptions): Promise<ProcessedImage> {
   const type = outputType(file, options.type)
-  const bitmap = await decode(file)
+  const bitmap = await decodeImage(file)
   try {
     const original = { width: bitmap.width, height: bitmap.height }
     const target = options.size ? options.size(original.width, original.height) : original
@@ -150,7 +151,7 @@ export async function processImage(file: File, options: ProcessOptions): Promise
     if (width * height > 100_000_000)
       throw new ImageProcessError(`${width} × ${height} pixels is too large. Choose a smaller size.`)
 
-    const blob = await encode(draw(bitmap, width, height, type === 'image/jpeg'), type, options.quality)
+    const blob = await encodeImage(draw(bitmap, width, height, type === 'image/jpeg'), type, options.quality)
     const name = outputName(file, type, options.suffix)
     const sameFile = type === file.type && width === original.width && height === original.height
     if (options.keepSmaller && sameFile && blob.size >= file.size)

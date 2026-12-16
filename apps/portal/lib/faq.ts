@@ -56,6 +56,23 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/image/crop': {
+    limits: 'One image at a time, up to 50 MB. JPG, PNG, WebP, HEIC (iPhone), GIF, BMP and AVIF all work.',
+    extra: [
+      {
+        question: 'How do I crop an image to a square?',
+        answer: 'Choose "Square 1:1" under Shape. The box keeps that shape while you move and resize it, so you only choose which part to keep.',
+      },
+      {
+        question: 'Can I crop to an exact size in pixels?',
+        answer: 'Yes. Type the width and height under "Size in pixels". With a shape chosen, the other side follows automatically.',
+      },
+      {
+        question: 'Does cropping lower the quality?',
+        answer: 'The pixels you keep stay at full resolution, nothing is shrunk. JPG and WebP are saved again at high quality, and PNG is saved without any loss.',
+      },
+    ],
+  },
   '/image/convert': {
     limits: 'Up to 50 images at a time, 50 MB each.',
     extra: [

@@ -68,6 +68,16 @@ export const tools: Tool[] = [
       'Resize JPG, PNG, WebP and HEIC images online for free, by percentage or in pixels. Resize many images at once in your browser. Nothing is uploaded.',
   },
   {
+    to: '/image/crop',
+    group: 'Image',
+    runs: 'browser',
+    title: 'Crop Image',
+    description: 'Cut an image to the part you want, in any shape or exact size.',
+    seoTitle: 'Crop Image Online: Square, 16:9 or Any Size, Free',
+    seoDescription:
+      'Crop images online for free: drag to select, pick square, 4:3, 16:9 or story shapes, or type an exact size. Rotate and flip too. Nothing is uploaded.',
+  },
+  {
     to: '/image/convert',
     group: 'Image',
     runs: 'browser',
