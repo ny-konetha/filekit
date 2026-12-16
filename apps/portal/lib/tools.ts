@@ -168,6 +168,16 @@ export const tools: Tool[] = [
       'Delete pages from a PDF online for free. See every page, select the ones to remove and save a new PDF. Your file never leaves your device.',
   },
   {
+    to: '/pdf/page-numbers',
+    group: 'PDF',
+    runs: 'browser',
+    title: 'Add Page Numbers',
+    description: 'Number the pages of a PDF, with the position and style you choose.',
+    seoTitle: 'Add Page Numbers to PDF Online, Free',
+    seoDescription:
+      'Add page numbers to a PDF for free. Choose the position, format and size, skip the cover page or start at any number. Runs in your browser: nothing is uploaded.',
+  },
+  {
     to: '/pdf/compress',
     group: 'PDF',
     runs: 'server',

@@ -177,6 +177,19 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/page-numbers': {
+    limits: 'PDFs up to 200 MB.',
+    extra: [
+      {
+        question: 'Can I leave the cover page without a number?',
+        answer: 'Yes. Choose "Skip the first page", or "Choose pages" to number only some pages, for example 3- for page 3 to the end. Use "Start at" to choose the first number.',
+      },
+      {
+        question: 'Can the numbers be removed or changed later?',
+        answer: 'The numbers become part of the pages, like the rest of the text. Keep your original PDF if you might want a different style later: it is never changed.',
+      },
+    ],
+  },
   '/pdf/compress': {
     limits: 'One PDF at a time, up to 50 MB.',
     extra: [
