@@ -129,6 +129,23 @@ const toolFaqs: Record<string, ToolFaq> = {
       { question: 'Which languages can it read?', answer: OCR_LANGUAGES },
     ],
   },
+  '/image/qr-code': {
+    limits: 'A QR code holds up to about 2,900 letters or numbers at Low error correction. Shorter content makes a simpler code that scans more easily.',
+    extra: [
+      {
+        question: 'Do the QR codes expire?',
+        answer: 'No. The link, text or Wi-Fi details are stored in the code itself, not on our servers, so it keeps working forever and nobody can track who scans it. To change where it points, make a new code.',
+      },
+      {
+        question: 'How do I share my Wi-Fi with a QR code?',
+        answer: 'Choose Wi-Fi, enter the network name and password, and print or show the code. Guests point their phone camera at it and tap to join, without typing the password.',
+      },
+      {
+        question: 'PNG or SVG?',
+        answer: 'PNG works everywhere, from documents to social media. SVG stays perfectly sharp at any size, so it is best for print, like posters, menus and business cards.',
+      },
+    ],
+  },
   '/pdf/merge': {
     limits: 'Up to 20 PDFs at a time, 50 MB in total.',
     extra: [

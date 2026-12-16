@@ -128,6 +128,16 @@ export const tools: Tool[] = [
       'Convert photos, scans and screenshots of documents to editable Word files online for free. OCR keeps headings, bold text, alignment and tables.',
   },
   {
+    to: '/image/qr-code',
+    group: 'Image',
+    runs: 'browser',
+    title: 'QR Code Generator',
+    description: 'Make a QR code for a link, Wi-Fi, contact and more.',
+    seoTitle: 'Free QR Code Generator: Links, Wi-Fi, Contacts',
+    seoDescription:
+      'Create QR codes for free: links, text, Wi-Fi, email, phone and contact cards. Custom colours, PNG and SVG download. No sign-up, never expires.',
+  },
+  {
     to: '/pdf/merge',
     group: 'PDF',
     runs: 'server',
