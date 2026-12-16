@@ -13,8 +13,8 @@ import {
   numberLabel,
   pageLabels,
   pageMargin,
-  PdfPageNumberError,
 } from '@/lib/pdfPageNumbers'
+import { PdfEditError } from '@/lib/pdfEdit'
 import { openPdf, PdfRenderError, renderThumbnail } from '@/lib/pdfRender'
 
 useToolSeo('/pdf/page-numbers')
@@ -152,7 +152,7 @@ async function save() {
     result.value = { url: URL.createObjectURL(blob), size: blob.size }
   }
   catch (err: any) {
-    error.value = err instanceof PdfPageNumberError ? err.message : 'Could not add page numbers to this PDF.'
+    error.value = err instanceof PdfEditError ? err.message : 'Could not add page numbers to this PDF.'
   }
   finally {
     saving.value = false

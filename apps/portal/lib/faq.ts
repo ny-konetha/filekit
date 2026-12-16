@@ -190,6 +190,23 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/watermark': {
+    limits: 'PDFs up to 200 MB. Watermark images (PNG or JPG) up to 10 MB.',
+    extra: [
+      {
+        question: 'Can I use my logo as a watermark?',
+        answer: 'Yes. Choose Image and pick a PNG or JPG. A PNG with a transparent background looks best, and you can make it as see-through as you like.',
+      },
+      {
+        question: 'Can the watermark be removed?',
+        answer: 'The watermark becomes part of the pages, so it can\'t be switched off in a PDF reader. Someone with PDF editing software could still remove it, so for sensitive documents add a password with Protect PDF as well.',
+      },
+      {
+        question: 'Can I write the watermark in another language?',
+        answer: 'Text watermarks use English letters, numbers and common symbols. For other languages, save your text as an image and use an image watermark.',
+      },
+    ],
+  },
   '/pdf/compress': {
     limits: 'One PDF at a time, up to 50 MB.',
     extra: [

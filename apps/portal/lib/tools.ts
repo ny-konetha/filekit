@@ -178,6 +178,16 @@ export const tools: Tool[] = [
       'Add page numbers to a PDF for free. Choose the position, format and size, skip the cover page or start at any number. Runs in your browser: nothing is uploaded.',
   },
   {
+    to: '/pdf/watermark',
+    group: 'PDF',
+    runs: 'browser',
+    title: 'Watermark PDF',
+    description: 'Stamp text or your logo across the pages of a PDF.',
+    seoTitle: 'Watermark PDF Online: Add Text or Logo, Free',
+    seoDescription:
+      'Add a watermark to a PDF for free: text like CONFIDENTIAL or DRAFT, or your logo. Choose size, angle, colour and transparency. Nothing is uploaded.',
+  },
+  {
     to: '/pdf/compress',
     group: 'PDF',
     runs: 'server',

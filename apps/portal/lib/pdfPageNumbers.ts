@@ -1,6 +1,8 @@
 // Add page numbers to a PDF, in the browser (pdf-lib). The numbers are real text
 // drawn on top of each page; everything else is left as it is.
 
+import { loadEditablePdf, PdfEditError, pageView, savePdf } from '@/lib/pdfEdit'
+
 export type NumberPosition = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'
 export type NumberFormat = 'n' | 'page-n' | 'n-of-total' | 'page-n-of-total'
 
@@ -14,8 +16,6 @@ export interface PageNumberOptions {
   /** The number shown on the first numbered page */
   start: number
 }
-
-export class PdfPageNumberError extends Error {}
 
 const COLOR = 0.15 // dark grey: reads as black, but softer next to the page's own text
 
@@ -53,54 +53,27 @@ export function labelPosition(position: NumberPosition, width: number, height: n
 
 export async function addPageNumbers(file: File, options: PageNumberOptions): Promise<Blob> {
   if (!options.pages.length)
-    throw new PdfPageNumberError('Choose at least one page to number.')
-  const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib')
-
-  let pdf
-  try {
-    pdf = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false })
-  }
-  catch (err: any) {
-    if (err?.name === 'EncryptedPDFError' || /encrypt/i.test(err?.message ?? ''))
-      throw new PdfPageNumberError('This PDF has editing restrictions (a password), so page numbers can\'t be added. Remove it with the Unlock PDF tool first, then try again.')
-    throw new PdfPageNumberError('Could not read this PDF. Is it a valid PDF?')
-  }
+    throw new PdfEditError('Choose at least one page to number.')
+  const { StandardFonts, degrees, rgb } = await import('pdf-lib')
+  const pdf = await loadEditablePdf(file, 'page numbers can\'t be added')
 
   const font = await pdf.embedFont(StandardFonts.Helvetica)
-  const labels = pageLabels(options)
   const pages = pdf.getPages()
-  for (const [number, label] of labels) {
+  for (const [number, label] of pageLabels(options)) {
     const page = pages[number - 1]
     if (!page)
       continue
-    // The visible area, which can be smaller than the page and not start at 0, 0
-    const box = page.getCropBox()
-    const rotation = ((page.getRotation().angle % 360) + 360) % 360
-    const sideways = rotation === 90 || rotation === 270
-    const width = sideways ? box.height : box.width
-    const height = sideways ? box.width : box.height
+    // Placed on the page as it is seen, so the number is upright however it's rotated
+    const view = pageView(page)
     const textWidth = font.widthOfTextAtSize(label, options.size)
-    const { x: vx, y: vy } = labelPosition(options.position, width, height, textWidth, options.size)
-
-    // From the page as seen back to the page's own coordinates, so the number
-    // is upright however the page is rotated
-    const [ux, uy] = rotation === 90
-      ? [box.width - vy, vx]
-      : rotation === 180
-        ? [box.width - vx, box.height - vy]
-        : rotation === 270
-          ? [vy, box.height - vx]
-          : [vx, vy]
+    const spot = labelPosition(options.position, view.width, view.height, textWidth, options.size)
     page.drawText(label, {
-      x: box.x + ux,
-      y: box.y + uy,
+      ...view.toPdf(spot.x, spot.y),
       size: options.size,
       font,
       color: rgb(COLOR, COLOR, COLOR),
-      rotate: degrees(rotation),
+      rotate: degrees(view.rotation),
     })
   }
-
-  const bytes = await pdf.save()
-  return new Blob([bytes as BlobPart], { type: 'application/pdf' })
+  return savePdf(pdf)
 }
