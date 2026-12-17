@@ -224,6 +224,27 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/sign': {
+    limits: 'PDFs up to 200 MB. Signature photos up to 20 MB.',
+    extra: [
+      {
+        question: 'Is my signature saved anywhere?',
+        answer: 'No. Your signature is made in your browser and is gone when you close or reload the page. It is never uploaded or stored by us.',
+      },
+      {
+        question: 'Is a signature added this way legally valid?',
+        answer: 'In many countries an electronic signature like this is accepted for everyday agreements, but the rules depend on the country and the type of document. Some documents need a certified digital signature or a signature on paper, so check with the person asking you to sign if you are unsure.',
+      },
+      {
+        question: 'Is this the same as a digital signature with a certificate?',
+        answer: 'No. This adds an image of your signature to the pages. A certificate-based digital signature also locks the file against changes and needs an ID issued to you. If your PDF already has one, signing it here will make that signature show as no longer valid.',
+      },
+      {
+        question: 'Can I use a photo of my signature?',
+        answer: 'Yes. Sign a white sheet of paper with a dark pen, take a photo, and choose Upload. The paper is made transparent so only the ink appears on the page.',
+      },
+    ],
+  },
   '/pdf/watermark': {
     limits: 'PDFs up to 200 MB. Watermark images (PNG or JPG) up to 10 MB.',
     extra: [

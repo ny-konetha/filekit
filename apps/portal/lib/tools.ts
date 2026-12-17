@@ -208,6 +208,16 @@ export const tools: Tool[] = [
       'Add a watermark to a PDF for free: text like CONFIDENTIAL or DRAFT, or your logo. Choose size, angle, colour and transparency. Nothing is uploaded.',
   },
   {
+    to: '/pdf/sign',
+    group: 'PDF',
+    runs: 'browser',
+    title: 'Sign PDF',
+    description: 'Draw, type or upload your signature and place it on a PDF.',
+    seoTitle: 'Sign PDF Online: Add Your Signature, Free',
+    seoDescription:
+      'Sign a PDF for free without printing: draw, type or upload your signature, place it on any page and add the date. Nothing is uploaded.',
+  },
+  {
     to: '/pdf/compress',
     group: 'PDF',
     runs: 'server',
