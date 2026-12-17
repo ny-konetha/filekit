@@ -208,6 +208,16 @@ export const tools: Tool[] = [
       'Add a watermark to a PDF for free: text like CONFIDENTIAL or DRAFT, or your logo. Choose size, angle, colour and transparency. Nothing is uploaded.',
   },
   {
+    to: '/pdf/edit',
+    group: 'PDF',
+    runs: 'browser',
+    title: 'Edit PDF',
+    description: 'Add text, pictures and signatures, white-out, highlights and boxes.',
+    seoTitle: 'Edit PDF Online: Add Text, White-out & Images, Free',
+    seoDescription:
+      'Edit a PDF for free in your browser: add text, pictures and your signature, cover mistakes with white-out, highlight and draw boxes. Nothing is uploaded.',
+  },
+  {
     to: '/pdf/sign',
     group: 'PDF',
     runs: 'browser',

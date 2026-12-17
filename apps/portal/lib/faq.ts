@@ -224,6 +224,27 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/edit': {
+    limits: 'PDFs up to 200 MB. Pictures up to 20 MB.',
+    extra: [
+      {
+        question: 'Can I change the text that is already in the PDF?',
+        answer: 'Not directly. Cover the old words with white-out, then add your new text on top. On a white page the result looks like the text was changed.',
+      },
+      {
+        question: 'Does white-out remove the text underneath?',
+        answer: 'No. It hides it on the page, but the text is still in the file and can be copied or found by searching. Don\'t use white-out to hide private information.',
+      },
+      {
+        question: 'Which languages can I type?',
+        answer: 'Text can use English letters, numbers and common symbols, in a sans-serif, serif or typewriter font. Characters from other languages, such as Thai or Chinese, can\'t be added as text yet.',
+      },
+      {
+        question: 'Can I add text on every page at once?',
+        answer: 'Yes. Select the text, or anything else you placed, and choose Copy to all pages. It\'s added at the same spot on each page.',
+      },
+    ],
+  },
   '/pdf/sign': {
     limits: 'PDFs up to 200 MB. Signature photos up to 20 MB.',
     extra: [

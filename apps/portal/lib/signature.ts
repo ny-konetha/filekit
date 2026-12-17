@@ -6,15 +6,10 @@ import caveatUrl from '@fontsource/caveat/files/caveat-latin-400-normal.woff2?ur
 import dancingScriptUrl from '@fontsource/dancing-script/files/dancing-script-latin-400-normal.woff2?url'
 import greatVibesUrl from '@fontsource/great-vibes/files/great-vibes-latin-400-normal.woff2?url'
 import { decodeImage, ImageProcessError } from '@/lib/imageProcess'
+import { nextImageId, type OverlayImage } from '@/lib/pdfOverlay'
 
-export interface Signature {
-  id: number
-  url: string
-  png: Blob
-  /** Pixels */
-  width: number
-  height: number
-}
+/** A transparent PNG, placed on pages like any picture */
+export type Signature = OverlayImage
 
 export const INK_COLORS = [
   { label: 'Black', css: '#111111' },
@@ -28,7 +23,6 @@ export const SIGNATURE_FONTS = [
   { family: 'Caveat', url: caveatUrl },
 ]
 
-let nextId = 1
 const loaded = new Map<string, Promise<void>>()
 
 /** Load a signature font once, so canvases can draw with it. */
@@ -84,9 +78,9 @@ export async function signatureFromCanvas(source: HTMLCanvasElement): Promise<Si
   canvas.width = width
   canvas.height = height
   canvas.getContext('2d')!.drawImage(source, left, top, width, height, 0, 0, width, height)
-  const png = await new Promise<Blob>((resolve, reject) =>
+  const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new ImageProcessError('Could not create the signature.')), 'image/png'))
-  return { id: nextId++, url: URL.createObjectURL(png), png, width, height }
+  return { id: nextImageId(), url: URL.createObjectURL(blob), blob, width, height }
 }
 
 /** A typed name in a handwriting font. */

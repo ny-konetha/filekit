@@ -1,35 +1,42 @@
 <script setup lang="ts">
+import type { Box } from '@/lib/pdfOverlay'
 import { X } from '@lucide/vue'
-import type { PlacedItem } from '@/lib/pdfSign'
-import { TEXT_SIZE_RATIO } from '@/lib/pdfSign'
 
-// A signature or text box on a page: drag to move, drag the corner to resize
-// (keeping its shape), arrow keys to nudge, Delete to remove. Positions are in
-// PDF points; `scale` is screen pixels per point.
+// Something placed on a page (its look comes from the slot): drag to move,
+// drag a corner to resize, arrow keys to nudge, Delete to remove. Positions are
+// in PDF points; `scale` is screen pixels per point.
 
-const props = defineProps<{
-  item: PlacedItem
+const props = withDefaults(defineProps<{
+  item: Box
   pageWidth: number
   pageHeight: number
   scale: number
   selected: boolean
-  imageUrl?: string
-}>()
+  /** Read out by screen readers, e.g. "Signature" */
+  label: string
+  /** Resizing keeps the shape (pictures, text); shapes can be stretched freely */
+  keepAspect?: boolean
+}>(), { keepAspect: true })
 
 const emit = defineEmits<{
-  update: [change: Partial<Pick<PlacedItem, 'x' | 'y' | 'width' | 'height'>>]
+  update: [change: Partial<Box>]
   select: []
   remove: []
+  /** Double-clicked: edit what's in it */
+  edit: []
 }>()
 
-const MIN_HEIGHT = 6 // points
+const MIN_SIZE = 6 // points
 const box = ref<HTMLElement | null>(null)
 type Corner = 'nw' | 'ne' | 'sw' | 'se'
-const CORNERS: { corner: Corner, place: string, cursor: string }[] = [
-  { corner: 'nw', place: '-top-3 -left-3', cursor: 'cursor-nwse-resize' },
-  { corner: 'ne', place: '-top-3 -right-3', cursor: 'cursor-nesw-resize' },
-  { corner: 'sw', place: '-bottom-3 -left-3', cursor: 'cursor-nesw-resize' },
-  { corner: 'se', place: '-bottom-3 -right-3', cursor: 'cursor-nwse-resize' },
+// Each handle's grab area sits mostly outside the box, overlapping it by only
+// a few pixels, so even a small text box can still be grabbed to move it. The
+// dot is centred on the corner.
+const CORNERS: { corner: Corner, place: string, dot: string, cursor: string }[] = [
+  { corner: 'nw', place: '-top-4 -left-4 pointer-coarse:-top-6 pointer-coarse:-left-6', dot: 'top-2.5 left-2.5 pointer-coarse:top-4.5 pointer-coarse:left-4.5', cursor: 'cursor-nwse-resize' },
+  { corner: 'ne', place: '-top-4 -right-4 pointer-coarse:-top-6 pointer-coarse:-right-6', dot: 'top-2.5 right-2.5 pointer-coarse:top-4.5 pointer-coarse:right-4.5', cursor: 'cursor-nesw-resize' },
+  { corner: 'sw', place: '-bottom-4 -left-4 pointer-coarse:-bottom-6 pointer-coarse:-left-6', dot: 'bottom-2.5 left-2.5 pointer-coarse:bottom-4.5 pointer-coarse:left-4.5', cursor: 'cursor-nesw-resize' },
+  { corner: 'se', place: '-bottom-4 -right-4 pointer-coarse:-bottom-6 pointer-coarse:-right-6', dot: 'bottom-2.5 right-2.5 pointer-coarse:bottom-4.5 pointer-coarse:right-4.5', cursor: 'cursor-nwse-resize' },
 ]
 let drag: { mode: 'move' | Corner, startX: number, startY: number, x: number, y: number, width: number, height: number } | null = null
 
@@ -69,14 +76,22 @@ function onPointerMove(event: PointerEvent) {
     })
     return
   }
-  // Resize from a corner, keeping the shape, the opposite corner fixed, and staying on the page
+  // Resize from a corner, with the opposite corner fixed, staying on the page
   const sx = drag.mode.includes('e') ? 1 : -1
   const sy = drag.mode.includes('s') ? 1 : -1
   const anchorX = sx > 0 ? drag.x : drag.x + drag.width
   const anchorY = sy > 0 ? drag.y : drag.y + drag.height
+  const roomX = sx > 0 ? props.pageWidth - anchorX : anchorX
+  const roomY = sy > 0 ? props.pageHeight - anchorY : anchorY
+  if (!props.keepAspect) {
+    const width = clamp(drag.width + sx * dx, MIN_SIZE, roomX)
+    const height = clamp(drag.height + sy * dy, MIN_SIZE, roomY)
+    emit('update', { x: sx > 0 ? anchorX : anchorX - width, y: sy > 0 ? anchorY : anchorY - height, width, height })
+    return
+  }
   const aspect = drag.width / drag.height
-  let width = Math.max(drag.width + sx * dx, (drag.height + sy * dy) * aspect, MIN_HEIGHT * aspect)
-  width = Math.min(width, sx > 0 ? props.pageWidth - anchorX : anchorX, (sy > 0 ? props.pageHeight - anchorY : anchorY) * aspect)
+  let width = Math.max(drag.width + sx * dx, (drag.height + sy * dy) * aspect, MIN_SIZE * aspect)
+  width = Math.min(width, roomX, roomY * aspect)
   const height = width / aspect
   emit('update', { x: sx > 0 ? anchorX : anchorX - width, y: sy > 0 ? anchorY : anchorY - height, width, height })
 }
@@ -112,7 +127,7 @@ function onKeydown(event: KeyboardEvent) {
     :style="style"
     tabindex="0"
     role="button"
-    :aria-label="item.kind === 'signature' ? 'Signature. Drag or use the arrow keys to move it, Delete to remove it.' : `Text: ${item.text}. Drag or use the arrow keys to move it, Delete to remove it.`"
+    :aria-label="`${label}. Drag or use the arrow keys to move it, Delete to remove it.`"
     :aria-pressed="selected"
     @pointerdown="onPointerDown($event, 'move')"
     @pointermove="onPointerMove"
@@ -120,18 +135,9 @@ function onKeydown(event: KeyboardEvent) {
     @pointercancel="onPointerUp"
     @keydown="onKeydown"
     @focus="emit('select')"
+    @dblclick="emit('edit')"
   >
-    <img v-if="item.kind === 'signature'" :src="imageUrl" alt="" draggable="false" class="pointer-events-none size-full">
-    <span
-      v-else
-      class="pointer-events-none absolute inset-x-0 bottom-0 overflow-visible leading-none whitespace-nowrap"
-      :style="{
-        fontSize: `${item.height * TEXT_SIZE_RATIO * scale}px`,
-        color: item.color,
-        fontFamily: 'Helvetica, Arial, sans-serif',
-        paddingBottom: `${item.height * 0.22 * scale - item.height * TEXT_SIZE_RATIO * scale * 0.2}px`,
-      }"
-    >{{ item.text }}</span>
+    <slot />
 
     <template v-if="selected">
       <button
@@ -146,7 +152,7 @@ function onKeydown(event: KeyboardEvent) {
       <div
         v-for="handle in CORNERS"
         :key="handle.corner"
-        class="absolute flex size-6 items-center justify-center pointer-coarse:size-9 pointer-coarse:-m-1.5"
+        class="absolute size-5 pointer-coarse:size-8"
         :class="[handle.place, handle.cursor]"
         aria-hidden="true"
         @pointerdown="onPointerDown($event, handle.corner)"
@@ -154,7 +160,7 @@ function onKeydown(event: KeyboardEvent) {
         @pointerup="onPointerUp"
         @pointercancel="onPointerUp"
       >
-        <span class="bg-primary size-3 rounded-sm border-2 border-white shadow" />
+        <span class="bg-primary absolute size-3 rounded-sm border-2 border-white shadow" :class="handle.dot" />
       </div>
     </template>
   </div>
