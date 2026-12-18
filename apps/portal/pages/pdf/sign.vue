@@ -2,6 +2,7 @@
 import { PenLine, Type } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { locale, t } from '@/lib/i18n'
 import { fontSize, type TextItem } from '@/lib/pdfOverlay'
 import { INK_COLORS, type Signature } from '@/lib/signature'
 
@@ -9,7 +10,7 @@ useToolSeo('/pdf/sign')
 
 const TEXT_SIZE = 12.8 // points
 
-const editor = usePageOverlay({ action: 'it can\'t be signed', suffix: 'signed' })
+const editor = usePageOverlay({ action: t('it can\'t be signed'), suffix: 'signed' })
 const signatures = ref<Signature[]>([])
 const textInput = ref<HTMLInputElement | null>(null)
 
@@ -29,7 +30,7 @@ function forgetSignature(signature: Signature) {
 function addText() {
   if (!editor.shown)
     return
-  const text = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', numberingSystem: 'latn' } as Intl.DateTimeFormatOptions)
+  const text = new Date().toLocaleDateString(locale() === 'en' ? undefined : locale(), { day: 'numeric', month: 'long', year: 'numeric', numberingSystem: 'latn' } as Intl.DateTimeFormatOptions)
   const item = editor.place({ kind: 'text', text: '', font: 'sans', bold: false, color: INK_COLORS[0]!.css, ...editor.centred(120, TEXT_SIZE * 1.25, 40) }) as TextItem
   editor.setText(item, { text }, TEXT_SIZE)
   item.x = Math.max(0, (editor.shown.width - item.width) / 2)
@@ -57,24 +58,22 @@ onBeforeUnmount(() => {
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <PenLine class="size-7" />
-        Sign PDF
+        {{ t('Sign PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        Sign a PDF without printing it: draw your signature, type it, or use a photo of it, then place it anywhere on
-        the pages. Add the date or initials too. It all happens in your browser, so your PDF and signature are never
-        uploaded.
+        {{ t('Sign a PDF without printing it: draw your signature, type it, or use a photo of it, then place it anywhere on the pages. Add the date or initials too. It all happens in your browser, so your PDF and signature are never uploaded.') }}
       </p>
     </header>
 
     <PageOverlayView
       :editor="editor"
       :images="signatures"
-      image-label="Signature"
-      privacy-note="Your PDF and signature stay on your device and are never uploaded."
-      save-label="Sign and save PDF"
-      saving-label="Signing…"
-      empty-hint="Make your signature above, then place it on the page."
-      @save="editor.save(signatures, 'Could not sign this PDF.')"
+      :image-label="t('Signature')"
+      :privacy-note="t('Your PDF and signature stay on your device and are never uploaded.')"
+      :save-label="t('Sign and save PDF')"
+      :saving-label="t('Signing…')"
+      :empty-hint="t('Make your signature above, then place it on the page.')"
+      @save="editor.save(signatures, t('Could not sign this PDF.'))"
       @edit="onEdit"
     >
       <Card>
@@ -84,32 +83,32 @@ onBeforeUnmount(() => {
           <OverlayImageShelf
             :images="signatures"
             :page-number="editor.pageNumber"
-            title="Your signatures"
-            noun="signature"
+            :title="t('Your signatures')"
+            :noun="t('signature')"
             @place="editor.placeImage"
             @delete="forgetSignature"
           />
 
           <Button variant="outline" class="w-full" @click="addText">
             <Type />
-            Add date or text
+            {{ t('Add date or text') }}
           </Button>
         </CardContent>
       </Card>
 
-      <SelectedItemPanel :editor="editor" :title="selectedText ? 'Selected text' : 'Selected signature'" sizable>
+      <SelectedItemPanel :editor="editor" :title="selectedText ? t('Selected text') : t('Selected signature')" sizable>
         <template v-if="selectedText">
           <input
             ref="textInput"
             :value="selectedText.text"
             type="text"
             maxlength="80"
-            aria-label="Text"
+            :aria-label="t('Text')"
             class="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
             @input="editText(($event.target as HTMLInputElement).value)"
           >
           <div class="flex items-center gap-2">
-            <span class="text-sm">Colour</span>
+            <span class="text-sm">{{ t('Colour') }}</span>
             <button
               v-for="color in INK_COLORS"
               :key="color.css"
@@ -117,7 +116,7 @@ onBeforeUnmount(() => {
               class="size-6 rounded-full border-2 transition-shadow"
               :class="selectedText.color === color.css ? 'border-background ring-primary ring-2' : 'border-transparent'"
               :style="{ backgroundColor: color.css }"
-              :aria-label="color.label"
+              :aria-label="t(color.label)"
               :aria-pressed="selectedText.color === color.css"
               @click="selectedText.color = color.css"
             />

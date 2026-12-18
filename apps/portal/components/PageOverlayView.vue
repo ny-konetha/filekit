@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PageOverlay } from '@/composables/usePageOverlay'
+import { t } from '@/lib/i18n'
 import type { OverlayImage, OverlayItem } from '@/lib/pdfOverlay'
 import { ChevronLeft, ChevronRight, Download, FileText, LoaderCircle, Maximize2, Minimize2, RotateCcw, ShieldCheck, SlidersHorizontal, ZoomIn, ZoomOut } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
@@ -38,7 +39,7 @@ const ZOOM_STEP = 1.25
 const NORMAL_HEIGHT = 672
 /** The viewport's padding (p-4) */
 const PAD = 16
-const KIND_LABELS: Record<OverlayItem['kind'], string> = { text: 'Text', image: 'Picture', whiteout: 'White-out', highlight: 'Highlight', rect: 'Rectangle' }
+const KIND_LABELS: Record<OverlayItem['kind'], string> = { text: t('Text'), image: t('Picture'), whiteout: t('White-out'), highlight: t('Highlight'), rect: t('Rectangle') }
 
 const pageFrame = ref<HTMLElement | null>(null)
 const viewport = ref<HTMLElement | null>(null)
@@ -52,7 +53,7 @@ const layered = computed(() => byLayer(props.editor.pageItems))
 
 function label(item: OverlayItem): string {
   if (item.kind === 'text')
-    return `Text: ${item.text}`
+    return `${t('Text')}: ${item.text}`
   return item.kind === 'image' ? props.imageLabel : KIND_LABELS[item.kind]
 }
 
@@ -199,13 +200,13 @@ onBeforeUnmount(() => {
   <template v-if="!editor.pdf">
     <div v-if="editor.opening" class="text-muted-foreground flex items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-sm">
       <LoaderCircle class="size-4 animate-spin" />
-      Opening {{ editor.file?.name }}…
+      {{ t('Opening {name}…', { name: editor.file?.name }) }}
     </div>
     <FileDropzone
       v-else
       :accept="['application/pdf']"
       :max-size="MAX_FILE_SIZE"
-      :hint="`PDF · up to ${formatSize(MAX_FILE_SIZE)}`"
+      :hint="t('PDF · up to {size}', { size: formatSize(MAX_FILE_SIZE) })"
       @select="editor.open"
       @error="message => (editor.error = message)"
     />
@@ -219,7 +220,7 @@ onBeforeUnmount(() => {
     v-else
     :class="fullscreen ? 'bg-background fixed inset-0 z-[60] flex flex-col lg:grid lg:grid-cols-[1fr_22rem] lg:grid-rows-[minmax(0,1fr)]' : 'grid gap-6 lg:grid-cols-[1fr_20rem]'"
     :role="fullscreen ? 'dialog' : undefined"
-    :aria-label="fullscreen ? 'Full screen editor' : undefined"
+    :aria-label="fullscreen ? t('Full screen editor') : undefined"
   >
     <!-- The page, with what's placed on it -->
     <Card
@@ -232,25 +233,25 @@ onBeforeUnmount(() => {
           <span class="truncate">{{ editor.file?.name }}</span>
         </CardTitle>
         <CardDescription>
-          {{ editor.pageCount }} {{ editor.pageCount === 1 ? 'page' : 'pages' }} · {{ formatSize(editor.file?.size ?? 0) }}
+          {{ editor.pageCount }} {{ editor.pageCount === 1 ? t('page') : t('pages') }} · {{ formatSize(editor.file?.size ?? 0) }}
         </CardDescription>
         <CardAction>
           <Button variant="ghost" size="sm" @click="editor.reset">
             <RotateCcw />
-            New PDF
+            {{ t('New PDF') }}
           </Button>
         </CardAction>
       </CardHeader>
       <CardContent class="space-y-3" :class="fullscreen ? 'flex min-h-0 flex-1 flex-col space-y-0 gap-2 px-2' : ''">
         <!-- Zoom and full screen -->
         <div class="flex items-center gap-1.5">
-          <Button variant="outline" size="icon-sm" aria-label="Zoom out" :disabled="zoom <= MIN_ZOOM" @click="setZoom(zoom / ZOOM_STEP)">
+          <Button variant="outline" size="icon-sm" :aria-label="t('Zoom out')" :disabled="zoom <= MIN_ZOOM" @click="setZoom(zoom / ZOOM_STEP)">
             <ZoomOut />
           </Button>
-          <Button variant="ghost" size="sm" class="w-16 tabular-nums" :aria-label="`Zoom ${Math.round(zoom * 100)}%. Fit the page`" @click="setZoom(1)">
+          <Button variant="ghost" size="sm" class="w-16 tabular-nums" :aria-label="t('Zoom {zoom}%. Fit the page', { zoom: Math.round(zoom * 100) })" @click="setZoom(1)">
             {{ Math.round(zoom * 100) }}%
           </Button>
-          <Button variant="outline" size="icon-sm" aria-label="Zoom in" :disabled="zoom >= MAX_ZOOM" @click="setZoom(zoom * ZOOM_STEP)">
+          <Button variant="outline" size="icon-sm" :aria-label="t('Zoom in')" :disabled="zoom >= MAX_ZOOM" @click="setZoom(zoom * ZOOM_STEP)">
             <ZoomIn />
           </Button>
           <Button
@@ -263,15 +264,15 @@ onBeforeUnmount(() => {
             @click="toolsOpen = !toolsOpen"
           >
             <SlidersHorizontal />
-            Tools
+            {{ t('Tools') }}
           </Button>
           <Button v-if="fullscreen" class="max-lg:ml-0 lg:ml-auto" size="sm" @click="fullscreen = false">
             <Minimize2 />
-            Done
+            {{ t('Done') }}
           </Button>
           <Button v-else variant="outline" size="sm" class="ml-auto" @click="fullscreen = true">
             <Maximize2 />
-            Full screen
+            {{ t('Full screen') }}
           </Button>
         </div>
 
@@ -294,7 +295,7 @@ onBeforeUnmount(() => {
             :style="{ width: `${frameWidth}px`, aspectRatio: `${editor.shown.width} / ${editor.shown.height}` }"
             @pointerdown.self="editor.selectedId = null"
           >
-            <img :src="editor.shown.url" :alt="`Page ${editor.shown.page}`" draggable="false" class="pointer-events-none size-full select-none">
+            <img :src="editor.shown.url" :alt="t('Page {page}', { page: editor.shown.page })" draggable="false" class="pointer-events-none size-full select-none">
             <PlacedItemBox
               v-for="item in layered"
               :key="item.id"
@@ -325,19 +326,19 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="editor.pageCount > 1" class="flex items-center justify-center gap-2">
-          <Button variant="outline" size="icon-sm" :disabled="editor.pageNumber <= 1" aria-label="Previous page" @click="editor.pageNumber--">
+          <Button variant="outline" size="icon-sm" :disabled="editor.pageNumber <= 1" :aria-label="t('Previous page')" @click="editor.pageNumber--">
             <ChevronLeft />
           </Button>
-          <span class="text-sm tabular-nums">Page {{ editor.pageNumber }} of {{ editor.pageCount }}</span>
-          <Button variant="outline" size="icon-sm" :disabled="editor.pageNumber >= editor.pageCount" aria-label="Next page" @click="editor.pageNumber++">
+          <span class="text-sm tabular-nums">{{ t('Page {pageNumber} of {pageCount}', { pageNumber: editor.pageNumber, pageCount: editor.pageCount }) }}</span>
+          <Button variant="outline" size="icon-sm" :disabled="editor.pageNumber >= editor.pageCount" :aria-label="t('Next page')" @click="editor.pageNumber++">
             <ChevronRight />
           </Button>
         </div>
         <p v-if="editor.itemsOnOtherPages && !fullscreen" class="text-muted-foreground text-center text-xs">
-          {{ editor.itemsOnOtherPages }} more {{ editor.itemsOnOtherPages === 1 ? 'item' : 'items' }} on other pages.
+          {{ editor.itemsOnOtherPages === 1 ? t('1 more item on other pages.') : t('{count} more items on other pages.', { count: editor.itemsOnOtherPages }) }}
         </p>
         <p v-if="!fullscreen" class="text-muted-foreground text-center text-xs pointer-fine:hidden">
-          Pinch the page to zoom in. Drag with one finger to move around.
+          {{ t('Pinch the page to zoom in. Drag with one finger to move around.') }}
         </p>
       </CardContent>
     </Card>
@@ -361,7 +362,7 @@ onBeforeUnmount(() => {
             <Button as-child class="w-full">
               <a :href="editor.result.url" :download="editor.fileName">
                 <Download />
-                Download PDF
+                {{ t('Download PDF') }}
               </a>
             </Button>
           </template>

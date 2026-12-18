@@ -3,6 +3,7 @@ import { LoaderCircle, RotateCcw, ScanText } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFilesForJson } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 useToolSeo('/image/extract-text')
 
@@ -96,13 +97,13 @@ onBeforeUnmount(reset)
 <template>
   <div class="mx-auto max-w-5xl space-y-6">
     <header class="space-y-2">
-      <p class="text-muted-foreground text-sm">Image</p>
+      <p class="text-muted-foreground text-sm">{{ t('Image') }}</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <ScanText class="size-7" />
-        Extract Text from an Image
+        {{ t('Extract Text from an Image') }}
       </h1>
       <p class="text-muted-foreground">
-        Upload a photo, screenshot or scan to pull out its text. English and Chinese are supported.
+        {{ t('Upload a photo, screenshot or scan to pull out its text. English and Chinese are supported.') }}
       </p>
     </header>
 
@@ -112,7 +113,7 @@ onBeforeUnmount(reset)
       v-if="!file"
       :accept="ACCEPT"
       :max-size="MAX_UPLOAD_SIZE"
-      hint="PNG, JPEG, WebP, BMP or TIFF · up to 50 MB"
+      :hint="t('PNG, JPEG, WebP, BMP or TIFF · up to 50 MB')"
       @select="onSelect"
       @error="onError"
     />
@@ -126,7 +127,7 @@ onBeforeUnmount(reset)
           <CardAction>
             <Button variant="ghost" size="sm" :disabled="loading" @click="reset">
               <RotateCcw />
-              New image
+              {{ t('New image') }}
             </Button>
           </CardAction>
         </CardHeader>
@@ -143,19 +144,19 @@ onBeforeUnmount(reset)
       <!-- Extracted text -->
       <Card>
         <CardHeader>
-          <CardTitle>Extracted text</CardTitle>
+          <CardTitle>{{ t('Extracted text') }}</CardTitle>
           <CardDescription>
-            <template v-if="loading">Reading your image…</template>
+            <template v-if="loading">{{ t('Reading your image…') }}</template>
             <template v-else-if="result?.has_text">
-              {{ result.line_count }} {{ result.line_count === 1 ? 'line' : 'lines' }}
-              <template v-if="avgConfidence !== null"> · {{ avgConfidence }}% avg. confidence</template>
+              {{ result.line_count }} {{ result.line_count === 1 ? t('line') : t('lines') }}
+              <template v-if="avgConfidence !== null"> {{ t('· {avgConfidence}% avg. confidence', { avgConfidence }) }}</template>
             </template>
-            <template v-else-if="result">No text found</template>
-            <template v-else-if="error">Extraction failed</template>
+            <template v-else-if="result">{{ t('No text found') }}</template>
+            <template v-else-if="error">{{ t('Extraction failed') }}</template>
           </CardDescription>
           <CardAction class="flex gap-2">
             <Button v-if="error && !loading" variant="outline" size="sm" @click="extract">
-              Retry
+              {{ t('Retry') }}
             </Button>
             <CopyButton :text="result?.text ?? ''" />
           </CardAction>
@@ -163,17 +164,17 @@ onBeforeUnmount(reset)
         <CardContent>
           <div v-if="loading" class="text-muted-foreground flex h-48 items-center justify-center gap-2 text-sm">
             <LoaderCircle class="size-4 animate-spin" />
-            Extracting text…
+            {{ t('Extracting text…') }}
           </div>
           <pre
             v-else-if="result?.has_text"
             class="bg-muted/50 max-h-[28rem] overflow-auto rounded-md border p-4 font-sans text-sm leading-relaxed whitespace-pre-wrap"
           >{{ result.text }}</pre>
           <div v-else-if="result" class="text-muted-foreground flex h-48 items-center justify-center text-center text-sm">
-            We couldn't find any text in this image.<br>Try a sharper or higher-contrast image.
+            {{ t('We couldn\'t find any text in this image.') }}<br>{{ t('Try a sharper or higher-contrast image.') }}
           </div>
           <div v-else class="text-muted-foreground flex h-48 items-center justify-center text-sm">
-            Nothing to show yet.
+            {{ t('Nothing to show yet.') }}
           </div>
         </CardContent>
       </Card>

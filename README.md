@@ -219,6 +219,12 @@ After deploying, submit `https://filekit.tools/sitemap.xml` in [Google Search Co
 2. Give it an icon in `TOOL_ICONS` in `apps/portal/lib/navigation.ts`. A new menu (e.g. Video) also goes in `GROUPS` there and in `ToolGroup` in `tools.ts`.
 3. Create the page under `apps/portal/pages/`, e.g. `pages/pdf/extract-text.vue`, and call `useToolSeo('/pdf/extract-text')` in it.
 
+### Languages
+
+English pages are at `/pdf/merge`, Spanish ones at `/es/pdf/merge`, both from the same page files. Text is written in English where it's used, as `t('Merge PDFs')`, or `msg('…')` for text defined outside a component (see `apps/portal/lib/i18n.ts`). The Spanish is in `apps/portal/locales/es/`, looked up by the English text, so changing English text means changing its key there too. `pnpm --filter portal test` fails for any text that isn't marked or translated.
+
+To add a language: add it to `LOCALES` in `lib/i18n.ts`, create its folder in `locales/`, and list it in `locales/index.ts`. The pages, sitemap and language links follow.
+
 ### Build
 
 ```bash

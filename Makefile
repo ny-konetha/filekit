@@ -125,6 +125,7 @@ test:
 	uv run pytest packages/common
 	uv run pytest apps/api-convert
 	uv run pytest apps/api-ocr
+	pnpm --filter portal test
 
 typecheck:
 	pnpm --filter portal typecheck

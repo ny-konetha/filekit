@@ -4,6 +4,7 @@
 // pages work.
 
 import type { PDFFont, PDFImage, StandardFonts } from 'pdf-lib'
+import { msg, t } from '@/lib/i18n'
 import { canvasOf, decodeImage, encodeImage } from '@/lib/imageProcess'
 import { loadEditablePdf, PdfEditError, pageView, savePdf } from '@/lib/pdfEdit'
 
@@ -99,7 +100,7 @@ export const CSS_FONTS: Record<TextFont, string> = {
   mono: '"Courier New", Courier, monospace',
 }
 
-export const TEXT_CHARSET_ERROR = 'Text can use English letters, numbers and common symbols. Characters from other languages can\'t be added as text yet.'
+export const TEXT_CHARSET_ERROR = msg('Text can use English letters, numbers and common symbols. Characters from other languages can\'t be added as text yet.')
 
 export function textLines(text: string): string[] {
   return text.split(/\r?\n/)
@@ -235,7 +236,7 @@ export async function drawOverlay(file: File, items: OverlayItem[], images: Over
           page.drawText(line, { ...at(0, (i + BASELINE) * size * LINE_HEIGHT), size, font, color, rotate })
         }
         catch {
-          throw new PdfEditError(TEXT_CHARSET_ERROR)
+          throw new PdfEditError(t(TEXT_CHARSET_ERROR))
         }
       }
     }

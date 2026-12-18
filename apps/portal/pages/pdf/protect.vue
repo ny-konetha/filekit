@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Lock } from '@lucide/vue'
+import { t } from '@/lib/i18n'
 
 useToolSeo('/pdf/protect')
 
@@ -21,9 +22,9 @@ const fields = computed(() => ({
 }))
 
 const PERMISSIONS = [
-  { model: allowPrint, label: 'Allow printing' },
-  { model: allowCopy, label: 'Allow copying text and images' },
-  { model: allowEdit, label: 'Allow editing, comments and form filling' },
+  { model: allowPrint, label: t('Allow printing') },
+  { model: allowCopy, label: t('Allow copying text and images') },
+  { model: allowEdit, label: t('Allow editing, comments and form filling') },
 ]
 </script>
 
@@ -33,11 +34,10 @@ const PERMISSIONS = [
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <Lock class="size-7" />
-        Protect PDF
+        {{ t('Protect PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        Add a password to a PDF with strong AES-256 encryption, so only people who know it can open the file. You can also
-        stop printing, copying or editing.
+        {{ t('Add a password to a PDF with strong AES-256 encryption, so only people who know it can open the file. You can also stop printing, copying or editing.') }}
       </p>
     </header>
 
@@ -45,33 +45,33 @@ const PERMISSIONS = [
       :base-url="config.public.apiConvertUrl"
       endpoint="/pdf/protect"
       :accept="['application/pdf']"
-      hint="PDF · up to 50 MB"
+      :hint="t('PDF · up to 50 MB')"
       :fields="fields"
       :can-convert="canConvert"
       result-extension="pdf"
       result-label="PDF"
       file-name-suffix="-protected"
-      action-label="Protect PDF"
-      new-file-label="New PDF"
-      busy-label="Encrypting…"
+      :action-label="t('Protect PDF')"
+      :new-file-label="t('New PDF')"
+      :busy-label="t('Encrypting…')"
     >
       <template #default="{ disabled }">
-        <PasswordField id="password" v-model="password" label="Password" :disabled="disabled" />
+        <PasswordField id="password" v-model="password" :label="t('Password')" :disabled="disabled" />
         <PasswordField
-          id="confirm" v-model="confirm" label="Repeat the password" :disabled="disabled" :invalid="mismatch"
+          id="confirm" v-model="confirm" :label="t('Repeat the password')" :disabled="disabled" :invalid="mismatch"
         />
-        <p v-if="mismatch" class="text-destructive text-xs">The passwords don't match.</p>
+        <p v-if="mismatch" class="text-destructive text-xs">{{ t('The passwords don\'t match.') }}</p>
         <p class="text-muted-foreground text-xs">
-          Keep the password safe: if it's lost, the PDF can't be opened, by us or anyone else.
+          {{ t('Keep the password safe: if it\'s lost, the PDF can\'t be opened, by us or anyone else.') }}
         </p>
         <fieldset class="space-y-2 pt-1">
-          <legend class="text-sm font-semibold">Permissions</legend>
+          <legend class="text-sm font-semibold">{{ t('Permissions') }}</legend>
           <label v-for="permission in PERMISSIONS" :key="permission.label" class="flex items-center gap-2 text-sm">
             <input v-model="permission.model.value" type="checkbox" :disabled="disabled" class="accent-primary size-4">
             {{ permission.label }}
           </label>
           <p class="text-muted-foreground text-xs">
-            Most PDF apps respect these limits once the file is opened, but they can't stop someone from taking a screenshot.
+            {{ t('Most PDF apps respect these limits once the file is opened, but they can\'t stop someone from taking a screenshot.') }}
           </p>
         </fieldset>
       </template>

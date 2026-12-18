@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
+
 // JPG / WebP quality, as a percentage
 
 withDefaults(defineProps<{
   disabled?: boolean
   hint?: string
 }>(), {
-  hint: 'Lower quality makes smaller files.',
+  hint: () => t('Lower quality makes smaller files.'),
 })
 
 const model = defineModel<number>({ required: true })
@@ -14,7 +16,7 @@ const model = defineModel<number>({ required: true })
 <template>
   <div class="space-y-2">
     <div class="flex items-center justify-between">
-      <label for="quality" class="text-sm font-semibold">Quality</label>
+      <label for="quality" class="text-sm font-semibold">{{ t('Quality') }}</label>
       <span class="text-sm tabular-nums">{{ model }}%</span>
     </div>
     <input

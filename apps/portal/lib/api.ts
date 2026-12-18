@@ -1,16 +1,76 @@
 // Helpers for calling the Filekit APIs with $fetch.
 
+import { msg, t, translateMessage } from '@/lib/i18n'
+
+// What the APIs answer when something is wrong, for translating (English is shown
+// as it arrives). More specific ones first.
+export const API_MESSAGES = [
+  msg('This PDF is password-protected. Remove the password and try again.'),
+  msg('This PDF is password-protected. Remove the password (Unlock PDF) and try again.'),
+  msg('PDF is password-protected'),
+  msg('\'{name}\' is password-protected. Remove the password and try again.'),
+  msg('Could not read this PDF. Is it a valid PDF?'),
+  msg('Could not read the PDF file'),
+  msg('Could not read image \'{name}\''),
+  msg('Could not read \'{name}\'. Is it a valid PDF?'),
+  msg('Could not create the PDF'),
+  msg('Could not compress this PDF'),
+  msg('Could not merge \'{name}\''),
+  msg('Could not process this PDF'),
+  msg('Could not process image: {error}'),
+  msg('Could not process PDF: {error}'),
+  msg('The compressed PDF is still too large to download ({size} MB). Split the PDF first.'),
+  msg('The compressed PDF is still too large to download ({size} MB). Try the Strong level.'),
+  msg('The result is too large to download ({size} MB). Try merging fewer files at a time.'),
+  msg('The result is too large to download ({size} MB). Try extracting fewer pages.'),
+  msg('The result is too large to download ({size} MB). Try splitting fewer pages at a time.'),
+  msg('The result is too large to download. Try compressing the PDF first.'),
+  msg('That password isn\'t right. Check it and try again.'),
+  msg('This PDF needs a password to open. Enter it to unlock the file.'),
+  msg('Enter a password'),
+  msg('The password is too long (at most {max} characters)'),
+  msg('This PDF already has a password. Unlock it first, then protect it again.'),
+  msg('This PDF isn\'t protected: it has no password or restrictions to remove.'),
+  msg('\'{name}\' has no pages'),
+  msg('PDF has no pages'),
+  msg('PDF has {count} pages; the maximum is {max}'),
+  msg('This PDF has {count} scanned pages, which need text recognition; the maximum is {max}. Split it into smaller parts first.'),
+  msg('This PDF has only one page, so there is nothing to split'),
+  msg('Add at least two PDFs to merge'),
+  msg('Too many files; the maximum is {max}'),
+  msg('Too many images; the maximum is {max}'),
+  msg('\'{part}\' is not a page range. Use page numbers like 1-3, 5, 8-'),
+  msg('\'{part}\' is not a valid range'),
+  msg('\'{part}\' is out of range: the PDF has {count} page'),
+  msg('\'{part}\' is out of range: the PDF has {count} pages'),
+  msg('Enter the pages to use, e.g. 1-3, 5'),
+  msg('No text was found in the images'),
+  msg('No text was found in the PDF'),
+  msg('The files are too large; the limit is {max} MB'),
+  msg('The file is too large; the limit is {max} MB'),
+  msg('The uploaded file has expired. Please upload it again.'),
+  msg('Uploaded file is empty'),
+  msg('Files over {max} MB aren\'t supported here'),
+  msg('Invalid upload reference'),
+  msg('Expected an image file'),
+  msg('Expected image files'),
+  msg('Expected a PDF file'),
+  msg('Expected PDF files'),
+  msg('You\'ve made a lot of requests. Please wait a minute and try again.'),
+  msg('You\'ve made a lot of requests. Please wait {count} minutes and try again.'),
+]
+
 export function isAbortError(err: any): boolean {
   return err?.name === 'AbortError' || err?.cause?.name === 'AbortError'
 }
 
 // FastAPI returns { detail: "..." } for 4xx errors; fall back to a generic message.
-export function apiErrorMessage(err: any, fallback = 'Could not reach the service. Please try again.'): string {
+export function apiErrorMessage(err: any, fallback = t('Could not reach the service. Please try again.')): string {
   const detail = err?.data?.detail
   if (typeof detail === 'string')
-    return detail
+    return translateMessage(detail, API_MESSAGES)
   if (err?.response)
-    return `Request failed (${err.response.status}).`
+    return t('Request failed ({status}).', { status: err.response.status })
   return fallback
 }
 
@@ -20,7 +80,7 @@ export async function blobApiErrorMessage(err: any, fallback?: string): Promise<
     try {
       const detail = JSON.parse(await err.data.text())?.detail
       if (typeof detail === 'string')
-        return detail
+        return translateMessage(detail, API_MESSAGES)
     }
     catch {}
   }
@@ -64,7 +124,7 @@ async function uploadToStorage(baseUrl: string, files: [string, File][], signal?
     form.append('file', file) // S3 wants the file last
     const res = await fetch(upload.url, { method: 'POST', body: form, signal })
     if (!res.ok)
-      throw serviceError('Uploading the file failed. Please try again.')
+      throw serviceError(t('Uploading the file failed. Please try again.'))
   }))
   return files.map(([field, file], i): [string, File] => [
     field,
@@ -85,7 +145,7 @@ export async function postFiles(options: {
   let files = options.files
   const total = files.reduce((sum, [, file]) => sum + file.size, 0)
   if (total > MAX_UPLOAD_SIZE)
-    throw serviceError(`The files are too large; the limit is ${MAX_UPLOAD_SIZE / 1024 / 1024} MB.`)
+    throw serviceError(t('The files are too large; the limit is {max} MB.', { max: MAX_UPLOAD_SIZE / 1024 / 1024 }))
   if (total > DIRECT_LIMIT)
     files = await uploadToStorage(baseUrl, files, signal)
 
@@ -102,7 +162,7 @@ export async function postFiles(options: {
   const { url } = JSON.parse(await blob.text()) as { url: string }
   const res = await fetch(url, { signal })
   if (!res.ok)
-    throw serviceError('Downloading the result failed. Please try again.')
+    throw serviceError(t('Downloading the result failed. Please try again.'))
   return await res.blob()
 }
 

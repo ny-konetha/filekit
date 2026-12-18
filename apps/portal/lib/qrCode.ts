@@ -2,6 +2,7 @@
 // and drawing them as SVG or PNG. Encoding is done by uqr (MIT).
 
 import { encode } from 'uqr'
+import { t } from '@/lib/i18n'
 
 export type QrKind = 'link' | 'text' | 'wifi' | 'email' | 'phone' | 'contact'
 export type Ecc = 'L' | 'M' | 'Q' | 'H'
@@ -103,7 +104,7 @@ export function makeQr(text: string, ecc: Ecc, margin: number): QrMatrix {
     return { size: qr.size, modules: qr.data }
   }
   catch {
-    throw new QrError('That\'s too much for one QR code. Shorten the text, or choose a lower error correction.')
+    throw new QrError(t('That\'s too much for one QR code. Shorten the text, or choose a lower error correction.'))
   }
 }
 
@@ -145,7 +146,7 @@ export async function qrPng(qr: QrMatrix, dark: string, light: string, pixels: n
     if (on)
       context.fillRect(x * scale, y * scale, scale, scale)
   }))
-  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new QrError('Could not create the image.')), 'image/png'))
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new QrError(t('Could not create the image.'))), 'image/png'))
 }
 
 // ---------- Will it scan? ----------
@@ -161,8 +162,8 @@ export function colorWarning(dark: string, light: string): string | null {
   const d = luminance(dark)
   const l = luminance(light)
   if (d > l)
-    return 'The code is lighter than its background. Many phones can\'t read that: make the code the darker colour.'
+    return t('The code is lighter than its background. Many phones can\'t read that: make the code the darker colour.')
   if ((l + 0.05) / (d + 0.05) < 4)
-    return 'These colours are close together, so some phones may not read the code. Choose more contrast.'
+    return t('These colours are close together, so some phones may not read the code. Choose more contrast.')
   return null
 }

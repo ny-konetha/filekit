@@ -2,6 +2,7 @@
 // uploaded. pdf.js (~1 MB) is loaded the first time it's needed.
 
 import type { PDFDocumentProxy } from 'pdfjs-dist'
+import { t } from '@/lib/i18n'
 
 export type PageImageType = 'image/jpeg' | 'image/png'
 
@@ -34,8 +35,8 @@ export async function openPdf(file: File, assets: string): Promise<PDFDocumentPr
   }
   catch (err: any) {
     if (err?.name === 'PasswordException')
-      throw new PdfRenderError('This PDF is password-protected. Remove the password and try again.')
-    throw new PdfRenderError('Could not read this PDF. Is it a valid PDF?')
+      throw new PdfRenderError(t('This PDF is password-protected. Remove the password and try again.'))
+    throw new PdfRenderError(t('Could not read this PDF. Is it a valid PDF?'))
   }
 }
 
@@ -67,7 +68,7 @@ export async function renderPage(pdf: PDFDocumentProxy, number: number, dpi: num
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality))
     canvas.width = canvas.height = 0 // free the memory now, not at the next GC
     if (!blob)
-      throw new PdfRenderError(`Page ${number} is too large for your browser. Choose a lower resolution.`)
+      throw new PdfRenderError(t('Page {number} is too large for your browser. Choose a lower resolution.', { number }))
     return { page: number, blob, width: Math.floor(viewport.width), height: Math.floor(viewport.height), reduced }
   }
   finally {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import type { CropRect } from '@/lib/imageCrop'
 
 // A crop box over an image: drag it to move, drag its edges or corners to
@@ -181,8 +182,8 @@ function handleStyle(handle: Handle) {
       :style="boxStyle"
       tabindex="0"
       role="slider"
-      aria-label="Crop area. Arrow keys move it; Alt and arrow keys resize it."
-      :aria-valuetext="`${Math.round(rect.width)} by ${Math.round(rect.height)} pixels, at ${Math.round(rect.x)}, ${Math.round(rect.y)}`"
+      :aria-label="t('Crop area. Arrow keys move it; Alt and arrow keys resize it.')"
+      :aria-valuetext="t('{width} by {height} pixels, at {x}, {y}', { width: Math.round(rect.width), height: Math.round(rect.height), x: Math.round(rect.x), y: Math.round(rect.y) })"
       @pointerdown="onPointerDown($event, 'move')"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"

@@ -1,6 +1,7 @@
 // Add page numbers to a PDF, in the browser (pdf-lib). The numbers are real text
 // drawn on top of each page; everything else is left as it is.
 
+import { t } from '@/lib/i18n'
 import { loadEditablePdf, PdfEditError, pageView, savePdf } from '@/lib/pdfEdit'
 
 export type NumberPosition = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'
@@ -21,9 +22,9 @@ const COLOR = 0.15 // dark grey: reads as black, but softer next to the page's o
 
 export function numberLabel(format: NumberFormat, n: number, total: number): string {
   switch (format) {
-    case 'page-n': return `Page ${n}`
+    case 'page-n': return t('Page {n}', { n })
     case 'n-of-total': return `${n} / ${total}`
-    case 'page-n-of-total': return `Page ${n} of ${total}`
+    case 'page-n-of-total': return t('Page {n} of {total}', { n, total })
     default: return String(n)
   }
 }
@@ -53,9 +54,9 @@ export function labelPosition(position: NumberPosition, width: number, height: n
 
 export async function addPageNumbers(file: File, options: PageNumberOptions): Promise<Blob> {
   if (!options.pages.length)
-    throw new PdfEditError('Choose at least one page to number.')
+    throw new PdfEditError(t('Choose at least one page to number.'))
   const { StandardFonts, degrees, rgb } = await import('pdf-lib')
-  const pdf = await loadEditablePdf(file, 'page numbers can\'t be added')
+  const pdf = await loadEditablePdf(file, t('page numbers can\'t be added'))
 
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const pages = pdf.getPages()

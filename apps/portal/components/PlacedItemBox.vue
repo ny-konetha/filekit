@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import type { Box } from '@/lib/pdfOverlay'
 import { X } from '@lucide/vue'
 
@@ -127,7 +128,7 @@ function onKeydown(event: KeyboardEvent) {
     :style="style"
     tabindex="0"
     role="button"
-    :aria-label="`${label}. Drag or use the arrow keys to move it, Delete to remove it.`"
+    :aria-label="t('{label}. Drag or use the arrow keys to move it, Delete to remove it.', { label })"
     :aria-pressed="selected"
     @pointerdown="onPointerDown($event, 'move')"
     @pointermove="onPointerMove"
@@ -143,7 +144,7 @@ function onKeydown(event: KeyboardEvent) {
       <button
         type="button"
         class="bg-background absolute -top-9 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full border shadow"
-        aria-label="Remove"
+        :aria-label="t('Remove')"
         @pointerdown.stop
         @click.stop="emit('remove')"
       >

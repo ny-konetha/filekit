@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CircleExclamationPoint, X } from '@lucide/vue'
+import { t } from '@/lib/i18n'
 
 defineProps<{ message: string }>()
 defineEmits<{ dismiss: [] }>()
@@ -12,7 +13,7 @@ defineEmits<{ dismiss: [] }>()
   >
     <CircleExclamationPoint class="mt-0.5 size-4 shrink-0" />
     <span class="flex-1">{{ message }}</span>
-    <button class="opacity-70 hover:opacity-100" aria-label="Dismiss" @click="$emit('dismiss')">
+    <button class="opacity-70 hover:opacity-100" :aria-label="t('Dismiss')" @click="$emit('dismiss')">
       <X class="size-4" />
     </button>
   </div>

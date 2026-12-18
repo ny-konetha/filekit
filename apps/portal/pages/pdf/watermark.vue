@@ -3,6 +3,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { Download, FileText, ImagePlus, LoaderCircle, RotateCcw, ShieldCheck, Stamp, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { t } from '@/lib/i18n'
 import { formatSize } from '@/lib/imageProcess'
 import { parsePageRanges } from '@/lib/pageRanges'
 import { PdfEditError } from '@/lib/pdfEdit'
@@ -29,15 +30,15 @@ const MAX_IMAGE_SIZE = 10 * 1024 * 1024
 
 type Kind = 'text' | 'image'
 const COLORS: { label: string, value: Rgb, css: string }[] = [
-  { label: 'Grey', value: [0.5, 0.5, 0.5], css: '#808080' },
-  { label: 'Red', value: [0.8, 0.1, 0.1], css: '#cc1a1a' },
-  { label: 'Blue', value: [0.1, 0.3, 0.75], css: '#1a4dbf' },
-  { label: 'Black', value: [0, 0, 0], css: '#000000' },
+  { label: t('Grey'), value: [0.5, 0.5, 0.5], css: '#808080' },
+  { label: t('Red'), value: [0.8, 0.1, 0.1], css: '#cc1a1a' },
+  { label: t('Blue'), value: [0.1, 0.3, 0.75], css: '#1a4dbf' },
+  { label: t('Black'), value: [0, 0, 0], css: '#000000' },
 ]
 const SIZES: { value: WatermarkSize, label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
+  { value: 'small', label: t('Small') },
+  { value: 'medium', label: t('Medium|size') },
+  { value: 'large', label: t('Large') },
 ]
 
 const file = ref<File | null>(null)
@@ -143,7 +144,7 @@ async function onSelect(selected: File) {
     await updatePreview()
   }
   catch (err: any) {
-    error.value = err instanceof PdfRenderError ? err.message : 'Could not open this PDF.'
+    error.value = err instanceof PdfRenderError ? err.message : t('Could not open this PDF.')
     file.value = null
   }
   finally {
@@ -164,11 +165,11 @@ async function onImage(event: Event) {
   if (!picked)
     return
   if (picked.type !== 'image/png' && picked.type !== 'image/jpeg') {
-    error.value = 'Use a PNG or JPG image. A PNG with a transparent background looks best.'
+    error.value = t('Use a PNG or JPG image. A PNG with a transparent background looks best.')
     return
   }
   if (picked.size > MAX_IMAGE_SIZE) {
-    error.value = `The image is too large; the limit is ${formatSize(MAX_IMAGE_SIZE)}.`
+    error.value = t('The image is too large; the limit is {size}.', { size: formatSize(MAX_IMAGE_SIZE) })
     return
   }
   try {
@@ -180,7 +181,7 @@ async function onImage(event: Event) {
     error.value = null
   }
   catch {
-    error.value = 'Could not read this image.'
+    error.value = t('Could not read this image.')
   }
 }
 
@@ -204,7 +205,7 @@ async function save() {
     result.value = { url: URL.createObjectURL(blob), size: blob.size }
   }
   catch (err: any) {
-    error.value = err instanceof PdfEditError ? err.message : 'Could not add the watermark to this PDF.'
+    error.value = err instanceof PdfEditError ? err.message : t('Could not add the watermark to this PDF.')
   }
   finally {
     saving.value = false
@@ -237,12 +238,10 @@ onBeforeUnmount(() => {
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <Stamp class="size-7" />
-        Watermark PDF
+        {{ t('Watermark PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        Stamp text like "CONFIDENTIAL" or "DRAFT", or your logo, across the pages of a PDF. Choose the size, angle,
-        colour and transparency, once in the middle or repeated over the page. It all happens in your browser, so your PDF
-        is never uploaded.
+        {{ t('Stamp text like "CONFIDENTIAL" or "DRAFT", or your logo, across the pages of a PDF. Choose the size, angle, colour and transparency, once in the middle or repeated over the page. It all happens in your browser, so your PDF is never uploaded.') }}
       </p>
     </header>
 
@@ -251,19 +250,19 @@ onBeforeUnmount(() => {
     <template v-if="!pdf">
       <div v-if="opening" class="text-muted-foreground flex items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-sm">
         <LoaderCircle class="size-4 animate-spin" />
-        Opening {{ file?.name }}…
+        {{ t('Opening {name}…', { name: file?.name }) }}
       </div>
       <FileDropzone
         v-else
         :accept="['application/pdf']"
         :max-size="MAX_FILE_SIZE"
-        :hint="`PDF · up to ${formatSize(MAX_FILE_SIZE)}`"
+        :hint="t('PDF · up to {size}', { size: formatSize(MAX_FILE_SIZE) })"
         @select="onSelect"
         @error="message => (error = message)"
       />
       <p class="text-muted-foreground flex items-center justify-center gap-1.5 text-sm">
         <ShieldCheck class="size-4" />
-        Your PDF is changed on your device and never uploaded.
+        {{ t('Your PDF is changed on your device and never uploaded.') }}
       </p>
     </template>
 
@@ -276,12 +275,12 @@ onBeforeUnmount(() => {
             <span class="truncate">{{ file?.name }}</span>
           </CardTitle>
           <CardDescription>
-            {{ pageCount }} {{ pageCount === 1 ? 'page' : 'pages' }} · {{ formatSize(file?.size ?? 0) }}
+            {{ pageCount }} {{ pageCount === 1 ? t('page') : t('pages') }} · {{ formatSize(file?.size ?? 0) }}
           </CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" @click="reset">
               <RotateCcw />
-              New PDF
+              {{ t('New PDF') }}
             </Button>
           </CardAction>
         </CardHeader>
@@ -292,7 +291,7 @@ onBeforeUnmount(() => {
               class="h-auto max-h-[32rem] w-auto max-w-full overflow-hidden bg-white shadow-sm"
               :style="{ aspectRatio: `${preview.width} / ${preview.height}` }"
               role="img"
-              :aria-label="`Preview of page ${preview.page} with the watermark`"
+              :aria-label="t('Preview of page {page} with the watermark', { page: preview.page })"
             >
               <image :href="preview.url" x="0" y="0" :width="preview.width" :height="preview.height" />
               <template v-if="previewPlan">
@@ -326,7 +325,7 @@ onBeforeUnmount(() => {
             </svg>
           </div>
           <p v-if="preview" class="text-muted-foreground text-center text-xs">
-            Preview of page {{ preview.page }}.
+            {{ t('Preview of page {page}.', { page: preview.page }) }}
           </p>
         </CardContent>
       </Card>
@@ -334,7 +333,7 @@ onBeforeUnmount(() => {
       <!-- Options -->
       <Card class="self-start">
         <CardContent class="space-y-5">
-          <div role="radiogroup" aria-label="Watermark type" class="bg-muted grid grid-cols-2 gap-1 rounded-md p-1">
+          <div role="radiogroup" :aria-label="t('Watermark type')" class="bg-muted grid grid-cols-2 gap-1 rounded-md p-1">
             <button
               v-for="option in (['text', 'image'] as const)"
               :key="option"
@@ -345,29 +344,29 @@ onBeforeUnmount(() => {
               :class="kind === option ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'"
               @click="kind = option"
             >
-              {{ option === 'text' ? 'Text' : 'Image' }}
+              {{ option === 'text' ? t('Text') : t('Image') }}
             </button>
           </div>
 
           <div v-if="kind === 'text'" class="space-y-2">
-            <label for="watermark-text" class="text-sm font-semibold">Text</label>
+            <label for="watermark-text" class="text-sm font-semibold">{{ t('Text') }}</label>
             <input
               id="watermark-text"
               v-model="text"
               type="text"
               :maxlength="TEXT_MAX_LENGTH"
-              placeholder="e.g. CONFIDENTIAL"
+              :placeholder="t('e.g. CONFIDENTIAL')"
               class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
             >
             <p v-if="textError" class="text-destructive text-xs">{{ textError }}</p>
           </div>
 
           <div v-else class="space-y-2">
-            <h3 class="text-sm font-semibold">Image</h3>
+            <h3 class="text-sm font-semibold">{{ t('Image') }}</h3>
             <div v-if="image" class="flex items-center gap-2 rounded-md border p-2">
               <img :src="image.url" alt="" class="bg-muted size-10 rounded object-contain">
               <span class="min-w-0 flex-1 truncate text-sm">{{ image.name }}</span>
-              <Button variant="ghost" size="icon-xs" aria-label="Remove image" @click="clearImage">
+              <Button variant="ghost" size="icon-xs" :aria-label="t('Remove image')" @click="clearImage">
                 <X />
               </Button>
             </div>
@@ -376,14 +375,14 @@ onBeforeUnmount(() => {
               class="hover:bg-accent/50 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed p-3 text-sm"
             >
               <ImagePlus class="size-4" />
-              Choose a PNG or JPG
+              {{ t('Choose a PNG or JPG') }}
               <input type="file" accept="image/png,image/jpeg" class="sr-only" @change="onImage">
             </label>
-            <p class="text-muted-foreground text-xs">A PNG with a transparent background looks best.</p>
+            <p class="text-muted-foreground text-xs">{{ t('A PNG with a transparent background looks best.') }}</p>
           </div>
 
           <div class="space-y-2">
-            <h3 id="layout-label" class="text-sm font-semibold">Placement</h3>
+            <h3 id="layout-label" class="text-sm font-semibold">{{ t('Placement') }}</h3>
             <div role="radiogroup" aria-labelledby="layout-label" class="grid grid-cols-2 gap-1.5">
               <button
                 v-for="option in ([['center', 'Once, in the middle'], ['tile', 'Repeated']] as const)"
@@ -402,7 +401,7 @@ onBeforeUnmount(() => {
 
           <div class="grid grid-cols-2 gap-3">
             <div class="space-y-2">
-              <h3 id="angle-label" class="text-sm font-semibold">Angle</h3>
+              <h3 id="angle-label" class="text-sm font-semibold">{{ t('Angle') }}</h3>
               <div role="radiogroup" aria-labelledby="angle-label" class="space-y-1.5">
                 <label v-for="option in ([[45, 'Diagonal'], [0, 'Level']] as const)" :key="option[0]" class="flex items-center gap-2 text-sm">
                   <input v-model="angle" type="radio" :value="option[0]" class="accent-primary">
@@ -411,7 +410,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <div class="space-y-2">
-              <h3 id="size-label" class="text-sm font-semibold">Size</h3>
+              <h3 id="size-label" class="text-sm font-semibold">{{ t('Size') }}</h3>
               <div role="radiogroup" aria-labelledby="size-label" class="space-y-1.5">
                 <label v-for="option in SIZES" :key="option.value" class="flex items-center gap-2 text-sm">
                   <input v-model="size" type="radio" :value="option.value" class="accent-primary">
@@ -422,7 +421,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div v-if="kind === 'text'" class="space-y-2">
-            <h3 id="color-label" class="text-sm font-semibold">Colour</h3>
+            <h3 id="color-label" class="text-sm font-semibold">{{ t('Colour') }}</h3>
             <div role="radiogroup" aria-labelledby="color-label" class="flex gap-2">
               <button
                 v-for="(option, i) in COLORS"
@@ -442,21 +441,21 @@ onBeforeUnmount(() => {
 
           <div class="space-y-2">
             <label for="opacity" class="flex justify-between text-sm font-semibold">
-              Transparency
-              <span class="text-muted-foreground font-normal tabular-nums">{{ opacity }}% visible</span>
+              {{ t('Transparency') }}
+              <span class="text-muted-foreground font-normal tabular-nums">{{ t('{opacity}% visible', { opacity }) }}</span>
             </label>
             <input id="opacity" v-model.number="opacity" type="range" min="10" max="100" step="5" class="accent-primary w-full">
           </div>
 
           <div class="space-y-2">
-            <h3 class="text-sm font-semibold">Pages</h3>
+            <h3 class="text-sm font-semibold">{{ t('Pages') }}</h3>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="allPages" type="radio" :value="true" class="accent-primary">
-              All {{ pageCount }} pages
+              {{ t('All {pageCount} pages', { pageCount }) }}
             </label>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="allPages" type="radio" :value="false" class="accent-primary">
-              Choose pages
+              {{ t('Choose pages') }}
             </label>
             <template v-if="!allPages">
               <input
@@ -464,25 +463,25 @@ onBeforeUnmount(() => {
                 type="text"
                 inputmode="numeric"
                 placeholder="e.g. 1-3, 5"
-                aria-label="Pages to watermark"
+                :aria-label="t('Pages to watermark')"
                 class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
               >
               <p class="text-xs" :class="ranges.trim() && selection.error ? 'text-destructive' : 'text-muted-foreground'">
-                {{ ranges.trim() && selection.error ? selection.error : 'Separate with commas. "8-" means page 8 to the end.' }}
+                {{ ranges.trim() && selection.error ? selection.error : t('Separate with commas. "8-" means page 8 to the end.') }}
               </p>
             </template>
           </div>
 
           <Button v-if="!result" class="w-full" :disabled="saving || !pages.length || !ready" @click="save">
             <LoaderCircle v-if="saving" class="animate-spin" />
-            {{ saving ? 'Adding the watermark…' : `Watermark ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}` }}
+            {{ saving ? t('Adding the watermark…') : t('Watermark {count} {pages}', { count: pages.length, pages: pages.length === 1 ? t('page') : t('pages') }) }}
           </Button>
           <template v-else>
             <p class="text-sm"><span class="font-medium">{{ fileName }}</span> · {{ formatSize(result.size) }}</p>
             <Button as-child class="w-full">
               <a :href="result.url" :download="fileName">
                 <Download />
-                Download PDF
+                {{ t('Download PDF') }}
               </a>
             </Button>
           </template>

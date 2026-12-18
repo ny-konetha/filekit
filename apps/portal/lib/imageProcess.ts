@@ -3,6 +3,8 @@
 // with heic-to, loaded only when a HEIC file is processed (it's ~3 MB).
 // Re-encoding drops metadata (EXIF, GPS), after applying the EXIF rotation.
 
+import { msg, t } from '@/lib/i18n'
+
 export type OutputType = 'image/jpeg' | 'image/png' | 'image/webp'
 
 export const FORMAT_NAMES: Record<OutputType, string> = {
@@ -31,7 +33,7 @@ export const IMAGE_ACCEPT = [
   '.heif',
 ]
 
-export const IMAGE_FORMATS_HINT = 'JPG, PNG, WebP, HEIC, GIF, BMP or AVIF'
+export const IMAGE_FORMATS_HINT = msg('JPG, PNG, WebP, HEIC, GIF, BMP or AVIF')
 
 export interface ProcessOptions {
   /** 'original' keeps JPG, PNG and WebP as they are; HEIC becomes JPG, the rest PNG */
@@ -81,7 +83,7 @@ export async function decodeImage(file: File): Promise<ImageBitmap> {
     return await createImageBitmap(file, { imageOrientation: 'from-image' })
   }
   catch {
-    throw new ImageProcessError('This image can\'t be read. It may be damaged, or your browser doesn\'t support its format.')
+    throw new ImageProcessError(t('This image can\'t be read. It may be damaged, or your browser doesn\'t support its format.'))
   }
 }
 
@@ -91,7 +93,7 @@ export function canvasOf(width: number, height: number) {
   canvas.height = height
   const context = canvas.getContext('2d')
   if (!context)
-    throw new ImageProcessError('Your browser couldn\'t create the image. Try a smaller one.')
+    throw new ImageProcessError(t('Your browser couldn\'t create the image. Try a smaller one.'))
   context.imageSmoothingEnabled = true
   context.imageSmoothingQuality = 'high'
   return { canvas, context }
@@ -126,9 +128,9 @@ export function encodeImage(canvas: HTMLCanvasElement, type: OutputType, quality
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (!blob)
-        reject(new ImageProcessError('The image is too large for your browser. Try resizing it smaller.'))
+        reject(new ImageProcessError(t('The image is too large for your browser. Try resizing it smaller.')))
       else if (blob.type !== type) // browsers fall back to PNG for formats they can't write
-        reject(new ImageProcessError(`Your browser can't save ${FORMAT_NAMES[type]} images. Choose another format.`))
+        reject(new ImageProcessError(t('Your browser can\'t save {type} images. Choose another format.', { type: FORMAT_NAMES[type] })))
       else
         resolve(blob)
     }, type, quality)
@@ -149,7 +151,7 @@ export async function processImage(file: File, options: ProcessOptions): Promise
     const width = Math.max(1, Math.round(target.width))
     const height = Math.max(1, Math.round(target.height))
     if (width * height > 100_000_000)
-      throw new ImageProcessError(`${width} × ${height} pixels is too large. Choose a smaller size.`)
+      throw new ImageProcessError(t('{width} × {height} pixels is too large. Choose a smaller size.', { width, height }))
 
     const blob = await encodeImage(draw(bitmap, width, height, type === 'image/jpeg'), type, options.quality)
     const name = outputName(file, type, options.suffix)

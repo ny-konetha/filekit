@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Scissors } from '@lucide/vue'
 import type { OptionGroup } from '@/components/OptionPicker.vue'
+import { t } from '@/lib/i18n'
 
 useToolSeo('/pdf/split')
 
@@ -8,11 +9,11 @@ const config = useRuntimeConfig()
 
 const MODES: OptionGroup = {
   name: 'mode',
-  label: 'How to split',
+  label: t('How to split'),
   options: [
-    { value: 'each', label: 'Every page', hint: 'Each page becomes its own PDF (in a ZIP)' },
-    { value: 'ranges', label: 'By page ranges', hint: 'Each range you enter becomes its own PDF (in a ZIP)' },
-    { value: 'extract', label: 'Extract pages', hint: 'The pages you enter are saved as one new PDF' },
+    { value: 'each', label: t('Every page'), hint: t('Each page becomes its own PDF (in a ZIP)') },
+    { value: 'ranges', label: t('By page ranges'), hint: t('Each range you enter becomes its own PDF (in a ZIP)') },
+    { value: 'extract', label: t('Extract pages'), hint: t('The pages you enter are saved as one new PDF') },
   ],
 }
 
@@ -31,11 +32,10 @@ const suffix = computed(() => ({ each: '-pages', ranges: '-split', extract: '-ex
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <Scissors class="size-7" />
-        Split PDF
+        {{ t('Split PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        Save every page of a PDF as a separate file, split it into page ranges, or pull out just the pages you need.
-        Pages are copied as they are, with no loss of quality.
+        {{ t('Save every page of a PDF as a separate file, split it into page ranges, or pull out just the pages you need. Pages are copied as they are, with no loss of quality.') }}
       </p>
     </header>
 
@@ -43,20 +43,20 @@ const suffix = computed(() => ({ each: '-pages', ranges: '-split', extract: '-ex
       :base-url="config.public.apiConvertUrl"
       endpoint="/pdf/split"
       :accept="['application/pdf']"
-      hint="PDF · up to 50 MB"
+      :hint="t('PDF · up to 50 MB')"
       :fields="fields"
       :can-convert="!needsRanges || !!ranges.trim()"
       :result-extension="isPdf ? 'pdf' : 'zip'"
       :result-label="isPdf ? 'PDF' : 'ZIP'"
       :file-name-suffix="suffix"
-      :action-label="isPdf ? 'Extract pages' : 'Split PDF'"
-      new-file-label="New PDF"
-      busy-label="Splitting…"
+      :action-label="isPdf ? t('Extract pages') : t('Split PDF')"
+      :new-file-label="t('New PDF')"
+      :busy-label="t('Splitting…')"
     >
       <template #default="{ disabled }">
         <OptionPicker v-model="mode" :group="MODES" :disabled="disabled" />
         <div v-if="needsRanges" class="space-y-2">
-          <label for="ranges" class="text-sm font-semibold">Pages</label>
+          <label for="ranges" class="text-sm font-semibold">{{ t('Pages') }}</label>
           <input
             id="ranges"
             v-model="ranges"
@@ -67,7 +67,7 @@ const suffix = computed(() => ({ each: '-pages', ranges: '-split', extract: '-ex
             class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none focus-visible:ring-3 disabled:opacity-50"
           >
           <p class="text-muted-foreground text-xs">
-            Separate with commas. "8-" means page 8 to the end.
+            {{ t('Separate with commas. "8-" means page 8 to the end.') }}
           </p>
         </div>
       </template>

@@ -2,6 +2,7 @@
 import { Crop, Download, FlipHorizontal2, FlipVertical2, ImageIcon, LoaderCircle, RotateCcw, RotateCcwSquare, RotateCwSquare, ShieldCheck, Undo2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { t } from '@/lib/i18n'
 import { cropImage, type CropRect, fitRect, type Orientation, orientedSize, renderOriented, roundRect } from '@/lib/imageCrop'
 import {
   decodeImage,
@@ -20,17 +21,17 @@ useToolSeo('/image/crop')
 const MAX_FILE_SIZE = 50 * 1024 * 1024
 
 const RATIOS: { label: string, value: number | 'original' | null }[] = [
-  { label: 'Free', value: null },
-  { label: 'Original', value: 'original' },
-  { label: 'Square 1:1', value: 1 },
+  { label: t('Free|shape'), value: null },
+  { label: t('Original'), value: 'original' },
+  { label: t('Square 1:1'), value: 1 },
   { label: '4:3', value: 4 / 3 },
   { label: '3:2', value: 3 / 2 },
   { label: '16:9', value: 16 / 9 },
-  { label: 'Portrait 4:5', value: 4 / 5 },
-  { label: 'Story 9:16', value: 9 / 16 },
+  { label: t('Portrait 4:5'), value: 4 / 5 },
+  { label: t('Story 9:16'), value: 9 / 16 },
 ]
 const FORMATS: { label: string, value: OutputType | 'original' }[] = [
-  { label: 'Same format', value: 'original' },
+  { label: t('Same format'), value: 'original' },
   { label: 'JPG', value: 'image/jpeg' },
   { label: 'PNG', value: 'image/png' },
   { label: 'WebP', value: 'image/webp' },
@@ -91,7 +92,7 @@ async function onSelect(selected: File) {
     await redraw()
   }
   catch (err: any) {
-    error.value = err instanceof ImageProcessError ? err.message : 'Could not open this image.'
+    error.value = err instanceof ImageProcessError ? err.message : t('Could not open this image.')
     reset(false)
   }
   finally {
@@ -144,7 +145,7 @@ async function save() {
     result.value = { url: URL.createObjectURL(blob), name: outputName(file.value, type.value, '-cropped'), size: blob.size, width, height }
   }
   catch (err: any) {
-    error.value = err instanceof ImageProcessError ? err.message : 'Could not crop this image.'
+    error.value = err instanceof ImageProcessError ? err.message : t('Could not crop this image.')
   }
   finally {
     saving.value = false
@@ -176,14 +177,13 @@ onBeforeUnmount(reset)
 <template>
   <div class="mx-auto max-w-5xl space-y-6">
     <header class="space-y-2">
-      <p class="text-muted-foreground text-sm">Image</p>
+      <p class="text-muted-foreground text-sm">{{ t('Image') }}</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <Crop class="size-7" />
-        Crop Image
+        {{ t('Crop Image') }}
       </h1>
       <p class="text-muted-foreground">
-        Cut an image down to the part you want: drag the box, pick a shape like square or 16:9, or type an exact size in
-        pixels. You can rotate and flip it too. It all happens in your browser, so your image is never uploaded.
+        {{ t('Cut an image down to the part you want: drag the box, pick a shape like square or 16:9, or type an exact size in pixels. You can rotate and flip it too. It all happens in your browser, so your image is never uploaded.') }}
       </p>
     </header>
 
@@ -192,19 +192,19 @@ onBeforeUnmount(reset)
     <template v-if="!shown">
       <div v-if="opening" class="text-muted-foreground flex items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-sm">
         <LoaderCircle class="size-4 animate-spin" />
-        Opening {{ file?.name }}…
+        {{ t('Opening {name}…', { name: file?.name }) }}
       </div>
       <FileDropzone
         v-else
         :accept="IMAGE_ACCEPT"
         :max-size="MAX_FILE_SIZE"
-        :hint="`${IMAGE_FORMATS_HINT} · up to ${formatSize(MAX_FILE_SIZE)}`"
+        :hint="t('{formats} · up to {size}', { formats: t(IMAGE_FORMATS_HINT), size: formatSize(MAX_FILE_SIZE) })"
         @select="onSelect"
         @error="message => (error = message)"
       />
       <p class="text-muted-foreground flex items-center justify-center gap-1.5 text-sm">
         <ShieldCheck class="size-4" />
-        Your image is cropped on your device and never uploaded.
+        {{ t('Your image is cropped on your device and never uploaded.') }}
       </p>
     </template>
 
@@ -217,12 +217,12 @@ onBeforeUnmount(reset)
             <span class="truncate">{{ file?.name }}</span>
           </CardTitle>
           <CardDescription>
-            {{ shown.width }} × {{ shown.height }} px · {{ formatSize(file?.size ?? 0) }}
+            {{ t('{width} × {height} px · {size}', { width: shown.width, height: shown.height, size: formatSize(file?.size ?? 0) }) }}
           </CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" @click="reset()">
               <RotateCcw />
-              New image
+              {{ t('New image') }}
             </Button>
           </CardAction>
         </CardHeader>
@@ -233,23 +233,23 @@ onBeforeUnmount(reset)
           <div class="flex flex-wrap items-center justify-center gap-1">
             <Button variant="outline" size="sm" @click="rotate(-90)">
               <RotateCcwSquare />
-              Rotate left
+              {{ t('Rotate left') }}
             </Button>
             <Button variant="outline" size="sm" @click="rotate(90)">
               <RotateCwSquare />
-              Rotate right
+              {{ t('Rotate right') }}
             </Button>
             <Button variant="outline" size="sm" :aria-pressed="orientation.flipX" @click="turn(o => ({ flipX: !o.flipX }))">
               <FlipHorizontal2 />
-              Flip
+              {{ t('Flip') }}
             </Button>
             <Button variant="outline" size="sm" :aria-pressed="orientation.flipY" @click="turn(o => ({ flipY: !o.flipY }))">
               <FlipVertical2 />
-              Flip vertically
+              {{ t('Flip vertically') }}
             </Button>
             <Button variant="ghost" size="sm" @click="startOver">
               <Undo2 />
-              Start over
+              {{ t('Start over') }}
             </Button>
           </div>
         </CardContent>
@@ -259,7 +259,7 @@ onBeforeUnmount(reset)
       <Card class="self-start">
         <CardContent class="space-y-5">
           <div class="space-y-2">
-            <h3 id="ratio-label" class="text-sm font-semibold">Shape</h3>
+            <h3 id="ratio-label" class="text-sm font-semibold">{{ t('Shape') }}</h3>
             <div role="radiogroup" aria-labelledby="ratio-label" class="grid grid-cols-2 gap-1.5">
               <button
                 v-for="(option, i) in RATIOS"
@@ -277,14 +277,14 @@ onBeforeUnmount(reset)
           </div>
 
           <div v-if="pixels" class="space-y-2">
-            <h3 class="text-sm font-semibold">Size in pixels</h3>
+            <h3 class="text-sm font-semibold">{{ t('Size in pixels') }}</h3>
             <div class="flex items-center gap-2">
               <input
                 :value="pixels.width"
                 type="number"
                 min="1"
                 :max="shown.width"
-                aria-label="Width in pixels"
+                :aria-label="t('Width in pixels')"
                 class="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full min-w-0 rounded-md border bg-transparent px-3 text-sm tabular-nums outline-none focus-visible:ring-3"
                 @change="setSize('width', $event)"
               >
@@ -294,7 +294,7 @@ onBeforeUnmount(reset)
                 type="number"
                 min="1"
                 :max="shown.height"
-                aria-label="Height in pixels"
+                :aria-label="t('Height in pixels')"
                 class="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full min-w-0 rounded-md border bg-transparent px-3 text-sm tabular-nums outline-none focus-visible:ring-3"
                 @change="setSize('height', $event)"
               >
@@ -302,7 +302,7 @@ onBeforeUnmount(reset)
           </div>
 
           <div class="space-y-2">
-            <label for="crop-format" class="text-sm font-semibold">Save as</label>
+            <label for="crop-format" class="text-sm font-semibold">{{ t('Save as') }}</label>
             <select
               id="crop-format"
               v-model="format"
@@ -317,17 +317,17 @@ onBeforeUnmount(reset)
           <Button v-if="!result" class="w-full" :disabled="saving" @click="save">
             <LoaderCircle v-if="saving" class="animate-spin" />
             <Crop v-else />
-            {{ saving ? 'Cropping…' : 'Crop image' }}
+            {{ saving ? t('Cropping…') : t('Crop image') }}
           </Button>
           <template v-else>
             <p class="text-sm">
               <span class="font-medium">{{ result.name }}</span><br>
-              <span class="text-muted-foreground">{{ result.width }} × {{ result.height }} px · {{ formatSize(result.size) }}</span>
+              <span class="text-muted-foreground">{{ t('{width} × {height} px · {size}', { width: result.width, height: result.height, size: formatSize(result.size) }) }}</span>
             </p>
             <Button as-child class="w-full">
               <a :href="result.url" :download="result.name">
                 <Download />
-                Download image
+                {{ t('Download image') }}
               </a>
             </Button>
           </template>

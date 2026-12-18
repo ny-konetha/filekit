@@ -1,5 +1,6 @@
 // Crop, rotate and flip one image, in the browser with a canvas.
 
+import { t } from '@/lib/i18n'
 import { canvasOf, encodeImage, ImageProcessError, type OutputType } from '@/lib/imageProcess'
 
 export interface CropRect {
@@ -68,7 +69,7 @@ export async function cropImage(bitmap: ImageBitmap, orientation: Orientation, r
   const size = orientedSize(bitmap.width, bitmap.height, orientation.rotation)
   const crop = roundRect(rect, size.width, size.height)
   if (crop.width * crop.height > 100_000_000)
-    throw new ImageProcessError('This area is too large for your browser. Choose a smaller one.')
+    throw new ImageProcessError(t('This area is too large for your browser. Choose a smaller one.'))
   const { canvas, context } = canvasOf(crop.width, crop.height)
   if (type === 'image/jpeg') {
     // JPG has no transparency: put transparent areas on white instead of black

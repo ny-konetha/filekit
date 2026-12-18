@@ -3,6 +3,7 @@
 // Returned as one reactive object, for the page and <PageOverlayView>.
 
 import type { PDFDocumentProxy } from 'pdfjs-dist'
+import { t } from '@/lib/i18n'
 import { PdfEditError } from '@/lib/pdfEdit'
 import {
   type Box,
@@ -66,7 +67,7 @@ export function usePageOverlay(options: PageOverlayOptions) {
     if (!check)
       return null
     const bad = items.value.some(item => item.kind === 'text' && textBox(check, item, 1) === null)
-    return bad ? TEXT_CHARSET_ERROR : null
+    return bad ? t(TEXT_CHARSET_ERROR) : null
   })
 
   onMounted(async () => {
@@ -103,7 +104,7 @@ export function usePageOverlay(options: PageOverlayOptions) {
     }
     catch (err: any) {
       if (run === renderRun)
-        error.value = err instanceof PdfRenderError ? err.message : 'Could not show this page.'
+        error.value = err instanceof PdfRenderError ? err.message : t('Could not show this page.')
     }
     finally {
       if (run === renderRun)
@@ -136,7 +137,7 @@ export function usePageOverlay(options: PageOverlayOptions) {
       await showPage(1)
     }
     catch (err: any) {
-      error.value = err instanceof PdfRenderError ? err.message : 'Could not open this PDF.'
+      error.value = err instanceof PdfRenderError ? err.message : t('Could not open this PDF.')
       file.value = null
     }
     finally {

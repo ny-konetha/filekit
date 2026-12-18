@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { localePath, LOCALES } from './lib/i18n'
 import tailwindcss from '@tailwindcss/vite'
 
 // pdf.js (PDF to Images) loads character maps, standard fonts, colour profiles
@@ -19,12 +20,10 @@ export default defineNuxtConfig({
   css: ['~/assets/css/tailwind.css'],
   app: {
     head: {
-      htmlAttrs: { lang: 'en' },
       meta: [
         { name: 'theme-color', content: '#171717' },
         { property: 'og:site_name', content: 'Filekit' },
         { property: 'og:type', content: 'website' },
-        { property: 'og:locale', content: 'en_US' },
         { name: 'twitter:card', content: 'summary_large_image' },
       ],
       link: [
@@ -36,6 +35,24 @@ export default defineNuxtConfig({
     },
   },
   modules: ['shadcn-nuxt'],
+  hooks: {
+    // Don't have every visitor fetch the other languages' text ahead of time
+    'build:manifest': function (manifest) {
+      for (const [source, file] of Object.entries(manifest)) {
+        if (source.startsWith('locales/'))
+          file.prefetch = file.preload = false
+      }
+    },
+    // The same pages again for each other language: /es/pdf/merge
+    'pages:extend': function (pages) {
+      const codes = LOCALES.map(l => l.code).filter(code => code !== 'en')
+      pages.push(...codes.flatMap(code => pages.map(page => ({
+        ...page,
+        name: `${code}-${page.name}`,
+        path: localePath(page.path, code),
+      }))))
+    },
+  },
   shadcn: {
     prefix: '',
     componentDir: './components/ui',
@@ -59,7 +76,7 @@ export default defineNuxtConfig({
   nitro: {
     publicAssets: pdfjsAssets,
     prerender: {
-      routes: ['/sitemap.xml', '/robots.txt'],
+      routes: ['/sitemap.xml', '/robots.txt', ...LOCALES.map(l => localePath('/', l.code))],
       // Write pages as image/to-pdf.html, not image/to-pdf/index.html: static
       // hosts like Cloudflare Pages then serve /image/to-pdf without redirecting
       // to /image/to-pdf/, which matches the canonical URLs

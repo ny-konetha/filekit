@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { OptionGroup } from '@/components/OptionPicker.vue'
 import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFiles } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 // Shared UI for tools that upload several files and get one file back (images
 // to a PDF or an Excel workbook, PDFs merged into one, ...): pick, reorder and
@@ -15,7 +16,7 @@ const props = withDefaults(defineProps<{
   optionGroups?: OptionGroup[]
   maxFiles: number
   minFiles?: number
-  itemName?: string // "image" → "3 images", "Add more images"; "PDF" → "PDFs"
+  itemName?: 'image' | 'PDF' // "3 images", "Add more images"
   accept?: string[]
   maxTotalSize?: number // files over 4 MB in total go through S3 (lib/api.ts)
   fileNameSuffix?: string // e.g. "-text" → "scan-text.pdf"
@@ -36,9 +37,9 @@ const props = withDefaults(defineProps<{
   defaultFileName: 'images.pdf',
   resultExtension: 'pdf',
   resultLabel: 'PDF',
-  actionLabel: 'Create PDF',
+  actionLabel: () => t('Create PDF'),
   preview: true,
-  busyLabel: 'Creating PDF…',
+  busyLabel: () => t('Creating PDF…'),
 })
 
 interface PickedFile {
@@ -65,13 +66,13 @@ const fileName = computed(() => {
     ? `${first.replace(/\.[^.]+$/, '')}${props.fileNameSuffix}.${props.resultExtension}`
     : props.defaultFileName
 })
-const plural = computed(() => `${props.itemName}s`)
+const plural = computed(() => props.itemName === 'image' ? t('images') : t('PDFs'))
 const title = computed(() => plural.value[0]!.toUpperCase() + plural.value.slice(1))
 const tooFew = computed(() => picked.value.length < props.minFiles)
 const formatHint = computed(() => {
   const names = props.accept.map(type => type.split('/').pop()!.toUpperCase())
-  const formats = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0]
-  return `${formats} · up to ${props.maxFiles} ${plural.value}, ${formatSize(props.maxTotalSize)} in total`
+  const formats = names.length > 1 ? t('{formats} or {last}', { formats: names.slice(0, -1).join(', '), last: names.at(-1) }) : names[0]
+  return t('{formats} · up to {maxFiles} {plural}, {size} in total', { formats, maxFiles: props.maxFiles, plural: plural.value, size: formatSize(props.maxTotalSize) })
 })
 
 function formatSize(bytes: number) {
@@ -87,7 +88,7 @@ function clearResult() {
 function addFiles(files: File[]) {
   const room = props.maxFiles - picked.value.length
   if (files.length > room)
-    error.value = `You can add up to ${props.maxFiles} ${plural.value}; ${files.length - room} ${files.length - room === 1 ? 'was' : 'were'} skipped.`
+    error.value = t('You can add up to {maxFiles} {plural}; {count} skipped.', { maxFiles: props.maxFiles, plural: plural.value, count: files.length - room })
   for (const file of files.slice(0, Math.max(room, 0))) {
     const url = file.type.startsWith('image/') ? URL.createObjectURL(file) : null
     picked.value.push({ id: nextId++, file, url })
@@ -176,13 +177,13 @@ onBeforeUnmount(reset)
         <CardHeader>
           <CardTitle>{{ title }}</CardTitle>
           <CardDescription :class="overLimit && 'text-destructive'">
-            {{ picked.length }} {{ picked.length === 1 ? itemName : plural }} · {{ formatSize(totalSize) }}
-            <template v-if="overLimit"> · over the {{ formatSize(maxTotalSize) }} limit, remove some {{ plural }}</template>
+            {{ picked.length }} {{ picked.length === 1 ? (itemName === 'image' ? t('image') : itemName) : plural }} · {{ formatSize(totalSize) }}
+            <template v-if="overLimit"> {{ t('· over the {size} limit, remove some {plural}', { size: formatSize(maxTotalSize), plural }) }}</template>
           </CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" :disabled="loading" @click="reset">
               <RotateCcw />
-              Start over
+              {{ t('Start over') }}
             </Button>
           </CardAction>
         </CardHeader>
@@ -205,19 +206,19 @@ onBeforeUnmount(reset)
                 </span>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="loading || index === 0"
-                  :aria-label="`Move ${img.file.name} earlier`" @click="moveFile(index, -1)"
+                  :aria-label="t('Move {name} earlier', { name: img.file.name })" @click="moveFile(index, -1)"
                 >
                   <ArrowLeft />
                 </Button>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="loading || index === picked.length - 1"
-                  :aria-label="`Move ${img.file.name} later`" @click="moveFile(index, 1)"
+                  :aria-label="t('Move {name} later', { name: img.file.name })" @click="moveFile(index, 1)"
                 >
                   <ArrowRight />
                 </Button>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="loading"
-                  :aria-label="`Remove ${img.file.name}`" @click="removeFile(index)"
+                  :aria-label="t('Remove {name}', { name: img.file.name })" @click="removeFile(index)"
                 >
                   <Trash2 />
                 </Button>
@@ -232,7 +233,7 @@ onBeforeUnmount(reset)
             :disabled="loading"
             :accept="accept"
             :max-size="maxTotalSize"
-            :hint="`Add more ${plural}`"
+            :hint="t('Add more {plural}', { plural })"
             @select-many="addFiles"
             @error="message => (error = message)"
           />
@@ -257,7 +258,7 @@ onBeforeUnmount(reset)
             </Button>
             <p v-if="loading && busyHint" class="text-muted-foreground text-center text-xs">{{ busyHint }}</p>
             <p v-else-if="tooFew" class="text-muted-foreground text-center text-xs">
-              Add at least {{ minFiles }} {{ plural }}.
+              {{ t('Add at least {minFiles} {plural}.', { minFiles, plural }) }}
             </p>
           </CardContent>
         </Card>
@@ -270,13 +271,13 @@ onBeforeUnmount(reset)
           <CardContent class="space-y-3">
             <object v-if="preview" :data="result.url" type="application/pdf" class="bg-muted h-64 w-full rounded-md border">
               <div class="text-muted-foreground flex h-full items-center justify-center p-4 text-center text-sm">
-                Preview isn't available in this browser.
+                {{ t('Preview isn\'t available in this browser.') }}
               </div>
             </object>
             <Button as-child class="w-full">
               <a :href="result.url" :download="fileName">
                 <Download />
-                Download {{ resultLabel }}
+                {{ t('Download {resultLabel}', { resultLabel }) }}
               </a>
             </Button>
           </CardContent>

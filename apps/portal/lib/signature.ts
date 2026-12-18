@@ -5,6 +5,7 @@
 import caveatUrl from '@fontsource/caveat/files/caveat-latin-400-normal.woff2?url'
 import dancingScriptUrl from '@fontsource/dancing-script/files/dancing-script-latin-400-normal.woff2?url'
 import greatVibesUrl from '@fontsource/great-vibes/files/great-vibes-latin-400-normal.woff2?url'
+import { msg, t } from '@/lib/i18n'
 import { decodeImage, ImageProcessError } from '@/lib/imageProcess'
 import { nextImageId, type OverlayImage } from '@/lib/pdfOverlay'
 
@@ -12,8 +13,8 @@ import { nextImageId, type OverlayImage } from '@/lib/pdfOverlay'
 export type Signature = OverlayImage
 
 export const INK_COLORS = [
-  { label: 'Black', css: '#111111' },
-  { label: 'Blue', css: '#1d3f9a' },
+  { label: msg('Black'), css: '#111111' },
+  { label: msg('Blue'), css: '#1d3f9a' },
 ]
 
 /** Handwriting fonts for typed signatures (all SIL Open Font License) */
@@ -79,7 +80,7 @@ export async function signatureFromCanvas(source: HTMLCanvasElement): Promise<Si
   canvas.height = height
   canvas.getContext('2d')!.drawImage(source, left, top, width, height, 0, 0, width, height)
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(blob => blob ? resolve(blob) : reject(new ImageProcessError('Could not create the signature.')), 'image/png'))
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new ImageProcessError(t('Could not create the signature.'))), 'image/png'))
   return { id: nextImageId(), url: URL.createObjectURL(blob), blob, width, height }
 }
 

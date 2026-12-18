@@ -1,0 +1,10 @@
+// Spanish: from the English text in the source to what's shown on /es/… pages.
+// Neutral Spanish, speaking to the visitor as "tú".
+import common from './common'
+import faq from './faq'
+import image from './image'
+import pdf from './pdf'
+import privacy from './privacy'
+import site from './site'
+
+export default { ...common, ...faq, ...image, ...pdf, ...privacy, ...site }

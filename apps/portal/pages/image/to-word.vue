@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { FilePenLine } from '@lucide/vue'
+import { t } from '@/lib/i18n'
 
 useToolSeo('/image/to-word')
 
@@ -9,15 +10,13 @@ const config = useRuntimeConfig()
 <template>
   <div class="mx-auto max-w-5xl space-y-6">
     <header class="space-y-2">
-      <p class="text-muted-foreground text-sm">Image</p>
+      <p class="text-muted-foreground text-sm">{{ t('Image') }}</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <FilePenLine class="size-7" />
-        Image to Word
+        {{ t('Image to Word') }}
       </h1>
       <p class="text-muted-foreground">
-        Turn photos, scans or screenshots of documents into an editable Word file. The text is read with OCR (English
-        and Chinese), and its layout is kept: headings, bold text, colours, alignment and tables. Each image becomes a
-        page.
+        {{ t('Turn photos, scans or screenshots of documents into an editable Word file. The text is read with OCR (English and Chinese), and its layout is kept: headings, bold text, colours, alignment and tables. Each image becomes a page.') }}
       </p>
     </header>
 
@@ -28,11 +27,11 @@ const config = useRuntimeConfig()
       :accept="['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff']"
       result-extension="docx"
       result-label="Word"
-      action-label="Convert to Word"
+      :action-label="t('Convert to Word')"
       :preview="false"
       default-file-name="document.docx"
-      busy-label="Reading text…"
-      busy-hint="This takes a few seconds per image."
+      :busy-label="t('Reading text…')"
+      :busy-hint="t('This takes a few seconds per image.')"
     />
   </div>
 </template>

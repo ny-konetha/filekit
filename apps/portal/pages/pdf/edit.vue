@@ -2,6 +2,7 @@
 import { Bold, Eraser, FilePen, Highlighter, ImagePlus, Minus, PenLine, Plus, Square, Type, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { t } from '@/lib/i18n'
 import { formatSize, IMAGE_ACCEPT, ImageProcessError } from '@/lib/imageProcess'
 import { fontSize, type OverlayImage, type OverlayItem, pictureFromFile, type ShapeItem, type TextFont, type TextItem } from '@/lib/pdfOverlay'
 import type { Signature } from '@/lib/signature'
@@ -13,38 +14,38 @@ const MIN_FONT = 6
 const MAX_FONT = 144
 
 const TEXT_COLORS = [
-  { label: 'Black', css: '#000000' },
-  { label: 'Grey', css: '#6b7280' },
-  { label: 'Blue', css: '#1d4ed8' },
-  { label: 'Red', css: '#dc2626' },
-  { label: 'Green', css: '#15803d' },
-  { label: 'White', css: '#ffffff' },
+  { label: t('Black'), css: '#000000' },
+  { label: t('Grey'), css: '#6b7280' },
+  { label: t('Blue'), css: '#1d4ed8' },
+  { label: t('Red'), css: '#dc2626' },
+  { label: t('Green'), css: '#15803d' },
+  { label: t('White'), css: '#ffffff' },
 ]
 const HIGHLIGHT_COLORS = [
-  { label: 'Yellow', css: '#ffe74c' },
-  { label: 'Green', css: '#9be564' },
-  { label: 'Pink', css: '#ff9ecf' },
-  { label: 'Blue', css: '#8ecbff' },
+  { label: t('Yellow'), css: '#ffe74c' },
+  { label: t('Green'), css: '#9be564' },
+  { label: t('Pink'), css: '#ff9ecf' },
+  { label: t('Blue'), css: '#8ecbff' },
 ]
 const FONTS: { value: TextFont, label: string, css: string }[] = [
-  { value: 'sans', label: 'Sans', css: 'Helvetica, Arial, sans-serif' },
-  { value: 'serif', label: 'Serif', css: '"Times New Roman", Times, serif' },
-  { value: 'mono', label: 'Mono', css: '"Courier New", Courier, monospace' },
+  { value: 'sans', label: t('Sans'), css: 'Helvetica, Arial, sans-serif' },
+  { value: 'serif', label: t('Serif'), css: '"Times New Roman", Times, serif' },
+  { value: 'mono', label: t('Mono'), css: '"Courier New", Courier, monospace' },
 ]
 const STROKES = [
-  { value: 1, label: 'Thin' },
-  { value: 2, label: 'Medium' },
-  { value: 4, label: 'Thick' },
+  { value: 1, label: t('Thin') },
+  { value: 2, label: t('Medium|thickness') },
+  { value: 4, label: t('Thick') },
 ]
 const TITLES: Record<OverlayItem['kind'], string> = {
-  text: 'Selected text',
-  image: 'Selected picture',
-  whiteout: 'Selected white-out',
-  highlight: 'Selected highlight',
-  rect: 'Selected rectangle',
+  text: t('Selected text'),
+  image: t('Selected picture'),
+  whiteout: t('Selected white-out'),
+  highlight: t('Selected highlight'),
+  rect: t('Selected rectangle'),
 }
 
-const editor = usePageOverlay({ action: 'it can\'t be edited', suffix: 'edited' })
+const editor = usePageOverlay({ action: t('it can\'t be edited'), suffix: 'edited' })
 const images = ref<OverlayImage[]>([])
 const signing = ref(false)
 const textArea = ref<HTMLTextAreaElement | null>(null)
@@ -59,7 +60,7 @@ const textSize = computed(() => selectedText.value ? Math.round(fontSize(selecte
 async function addText() {
   const size = 14
   const item = editor.place({ kind: 'text', text: '', font: 'sans', bold: false, color: '#000000', ...editor.centred(140, size * 1.25) }) as TextItem
-  editor.setText(item, { text: 'Your text' }, size)
+  editor.setText(item, { text: t('Your text') }, size)
   await focusText(true)
 }
 
@@ -80,7 +81,7 @@ async function onPicture(event: Event) {
   if (!file)
     return
   if (file.size > MAX_PICTURE_SIZE) {
-    editor.error = `This picture is too big. Choose one up to ${formatSize(MAX_PICTURE_SIZE)}.`
+    editor.error = t('This picture is too big. Choose one up to {size}.', { size: formatSize(MAX_PICTURE_SIZE) })
     return
   }
   try {
@@ -89,7 +90,7 @@ async function onPicture(event: Event) {
     editor.placeImage(picture, 0.4, 250)
   }
   catch (err: any) {
-    editor.error = err instanceof ImageProcessError ? err.message : 'Could not read this picture.'
+    editor.error = err instanceof ImageProcessError ? err.message : t('Could not read this picture.')
   }
 }
 
@@ -136,62 +137,61 @@ onBeforeUnmount(() => {
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <FilePen class="size-7" />
-        Edit PDF
+        {{ t('Edit PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        Add text, pictures and your signature to a PDF, cover mistakes with white-out, and highlight or box what
-        matters. It all happens in your browser, so your PDF is never uploaded.
+        {{ t('Add text, pictures and your signature to a PDF, cover mistakes with white-out, and highlight or box what matters. It all happens in your browser, so your PDF is never uploaded.') }}
       </p>
     </header>
 
     <PageOverlayView
       :editor="editor"
       :images="images"
-      image-label="Picture"
-      privacy-note="Your PDF is edited on your device and never uploaded."
-      save-label="Save PDF"
-      saving-label="Saving…"
-      empty-hint="Add text or something else to the page first."
-      @save="editor.save(images, 'Could not save this PDF.')"
+      :image-label="t('Picture')"
+      :privacy-note="t('Your PDF is edited on your device and never uploaded.')"
+      :save-label="t('Save PDF')"
+      :saving-label="t('Saving…')"
+      :empty-hint="t('Add text or something else to the page first.')"
+      @save="editor.save(images, t('Could not save this PDF.'))"
       @edit="onEdit"
     >
       <Card>
         <CardContent class="space-y-4">
-          <h3 class="text-sm font-semibold">Add to page {{ editor.pageNumber }}</h3>
+          <h3 class="text-sm font-semibold">{{ t('Add to page {pageNumber}', { pageNumber: editor.pageNumber }) }}</h3>
           <div class="grid grid-cols-2 gap-2">
             <Button variant="outline" class="justify-start" @click="addText">
               <Type />
-              Text
+              {{ t('Text') }}
             </Button>
             <Button variant="outline" class="justify-start" as-child>
               <label class="cursor-pointer">
                 <ImagePlus />
-                Picture
+                {{ t('Picture') }}
                 <input type="file" :accept="IMAGE_ACCEPT.join(',')" class="sr-only" @change="onPicture">
               </label>
             </Button>
             <Button variant="outline" class="justify-start" :aria-pressed="signing" @click="signing = !signing">
               <PenLine />
-              Signature
+              {{ t('Signature') }}
             </Button>
             <Button variant="outline" class="justify-start" @click="addShape('whiteout')">
               <Eraser />
-              White-out
+              {{ t('White-out') }}
             </Button>
             <Button variant="outline" class="justify-start" @click="addShape('highlight')">
               <Highlighter />
-              Highlight
+              {{ t('Highlight') }}
             </Button>
             <Button variant="outline" class="justify-start" @click="addShape('rect')">
               <Square />
-              Rectangle
+              {{ t('Rectangle') }}
             </Button>
           </div>
 
           <div v-if="signing" class="space-y-2 rounded-lg border p-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold">Make your signature</h3>
-              <Button variant="ghost" size="icon-sm" aria-label="Close" @click="signing = false">
+              <h3 class="text-sm font-semibold">{{ t('Make your signature') }}</h3>
+              <Button variant="ghost" size="icon-sm" :aria-label="t('Close')" @click="signing = false">
                 <X />
               </Button>
             </div>
@@ -201,8 +201,8 @@ onBeforeUnmount(() => {
           <OverlayImageShelf
             :images="images"
             :page-number="editor.pageNumber"
-            title="Your pictures and signatures"
-            noun="picture"
+            :title="t('Your pictures and signatures')"
+            :noun="t('picture')"
             @place="image => editor.placeImage(image)"
             @delete="forgetImage"
           />
@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
         :editor="editor"
         :title="TITLES[selected.kind]"
         :sizable="selected.kind === 'image'"
-        :hint="selectedText ? 'Drag to move it, or drag a corner to make the text bigger. Double-click it to edit.' : undefined"
+        :hint="selectedText ? t('Drag to move it, or drag a corner to make the text bigger. Double-click it to edit.') : undefined"
       >
         <template v-if="selectedText">
           <textarea
@@ -222,12 +222,12 @@ onBeforeUnmount(() => {
             :value="selectedText.text"
             rows="3"
             maxlength="1000"
-            aria-label="Text"
+            :aria-label="t('Text')"
             class="border-input focus-visible:border-ring focus-visible:ring-ring/50 w-full resize-y rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-3"
             @input="editor.setText(selectedText, { text: ($event.target as HTMLTextAreaElement).value })"
           />
           <div class="flex items-center gap-2">
-            <div class="bg-muted inline-flex flex-1 rounded-md p-0.5" role="radiogroup" aria-label="Font">
+            <div class="bg-muted inline-flex flex-1 rounded-md p-0.5" role="radiogroup" :aria-label="t('Font')">
               <button
                 v-for="font in FONTS"
                 :key="font.value"
@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
             <Button
               :variant="selectedText.bold ? 'default' : 'outline'"
               size="icon-sm"
-              aria-label="Bold"
+              :aria-label="t('Bold')"
               :aria-pressed="selectedText.bold"
               @click="editor.setText(selectedText, { bold: !selectedText.bold })"
             >
@@ -253,8 +253,8 @@ onBeforeUnmount(() => {
             </Button>
           </div>
           <div class="flex items-center gap-2">
-            <label for="text-size" class="text-sm">Size</label>
-            <Button variant="outline" size="icon-sm" aria-label="Smaller text" @click="setTextSize(Math.round(textSize) - 1)">
+            <label for="text-size" class="text-sm">{{ t('Size') }}</label>
+            <Button variant="outline" size="icon-sm" :aria-label="t('Smaller text')" @click="setTextSize(Math.round(textSize) - 1)">
               <Minus />
             </Button>
             <input
@@ -267,35 +267,34 @@ onBeforeUnmount(() => {
               class="border-input h-8 w-16 rounded-md border bg-transparent px-2 text-center text-sm tabular-nums"
               @change="setTextSize(Number(($event.target as HTMLInputElement).value))"
             >
-            <Button variant="outline" size="icon-sm" aria-label="Bigger text" @click="setTextSize(Math.round(textSize) + 1)">
+            <Button variant="outline" size="icon-sm" :aria-label="t('Bigger text')" @click="setTextSize(Math.round(textSize) + 1)">
               <Plus />
             </Button>
             <span class="text-muted-foreground text-sm">pt</span>
           </div>
-          <ColorSwatches v-model="selectedText.color" :colors="TEXT_COLORS" label="Text colour" />
+          <ColorSwatches v-model="selectedText.color" :colors="TEXT_COLORS" :label="t('Text colour')" />
         </template>
 
         <template v-else-if="selectedShape?.kind === 'whiteout'">
           <div class="flex items-center gap-2 text-sm">
-            <label for="whiteout-color">Colour</label>
+            <label for="whiteout-color">{{ t('Colour') }}</label>
             <input id="whiteout-color" v-model="selectedShape.color" type="color" class="h-8 w-12 cursor-pointer rounded border">
             <Button v-if="selectedShape.color !== '#ffffff'" variant="ghost" size="sm" @click="selectedShape.color = '#ffffff'">
-              White
+              {{ t('White') }}
             </Button>
           </div>
           <p class="text-muted-foreground text-xs">
-            White-out hides what's under it on the page, but that text is still in the file and can be copied out. Don't
-            use it to hide private information.
+            {{ t('White-out hides what\'s under it on the page, but that text is still in the file and can be copied out. Don\'t use it to hide private information.') }}
           </p>
         </template>
 
         <template v-else-if="selectedShape?.kind === 'highlight'">
-          <ColorSwatches v-model="selectedShape.color" :colors="HIGHLIGHT_COLORS" label="Highlight colour" />
+          <ColorSwatches v-model="selectedShape.color" :colors="HIGHLIGHT_COLORS" :label="t('Highlight colour')" />
         </template>
 
         <template v-else-if="selectedShape?.kind === 'rect'">
-          <ColorSwatches v-model="selectedShape.color" :colors="TEXT_COLORS" label="Outline colour" />
-          <div class="bg-muted inline-flex w-full rounded-md p-0.5" role="radiogroup" aria-label="Outline thickness">
+          <ColorSwatches v-model="selectedShape.color" :colors="TEXT_COLORS" :label="t('Outline colour')" />
+          <div class="bg-muted inline-flex w-full rounded-md p-0.5" role="radiogroup" :aria-label="t('Outline thickness')">
             <button
               v-for="stroke in STROKES"
               :key="stroke.value"

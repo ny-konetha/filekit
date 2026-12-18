@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CloudUpload } from '@lucide/vue'
 import { useDropZone } from '@vueuse/core'
+import { t } from '@/lib/i18n'
 
 // Reusable file picker: drag & drop, click to browse, or paste.
 // Single mode emits `select` with one file; `multiple` mode emits `selectMany`.
@@ -34,9 +35,9 @@ function validate(file: File): string | null {
   const name = file.name.toLowerCase()
   const accepted = props.accept.some(type => type.startsWith('.') ? name.endsWith(type) : type === file.type)
   if (!accepted)
-    return `Unsupported file type${file.type ? ` (${file.type})` : ''}.`
+    return t('Unsupported file type{type}.', { type: file.type ? ` (${file.type})` : '' })
   if (file.size > props.maxSize)
-    return `File is too large (${formatSize(file.size)}). Maximum is ${formatSize(props.maxSize)}.`
+    return t('File is too large ({size}). Maximum is {max}.', { size: formatSize(file.size), max: formatSize(props.maxSize) })
   return null
 }
 
@@ -65,7 +66,7 @@ function handleFiles(list: ArrayLike<File> | null | undefined) {
       valid.push(file)
   }
   if (rejected.length)
-    emit('error', rejected.length === 1 ? rejected[0]! : `${rejected.length} files were skipped. ${rejected.join(' ')}`)
+    emit('error', rejected.length === 1 ? rejected[0]! : t('{count} files were skipped. {reasons}', { count: rejected.length, reasons: rejected.join(' ') }))
   if (valid.length)
     emit('selectMany', valid)
 }
@@ -119,9 +120,9 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
     </div>
     <div class="space-y-1">
       <p class="font-medium" :class="compact && 'text-sm'">
-        <template v-if="isOverDropZone">Drop to upload</template>
-        <template v-else-if="multiple">Drag & drop, paste, or click to choose files</template>
-        <template v-else>Drag & drop, paste, or click to choose a file</template>
+        <template v-if="isOverDropZone">{{ t('Drop to upload') }}</template>
+        <template v-else-if="multiple">{{ t('Drag & drop, paste, or click to choose files') }}</template>
+        <template v-else>{{ t('Drag & drop, paste, or click to choose a file') }}</template>
       </p>
       <p v-if="hint" class="text-muted-foreground text-sm">{{ hint }}</p>
     </div>

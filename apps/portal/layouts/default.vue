@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { splitPath } from '@/lib/i18n'
 import { tools } from '@/lib/tools'
 
 const route = useRoute()
 // Tool pages get their FAQ under the tool
 const toolPath = computed(() => {
-  const path = route.path.replace(/\/$/, '')
+  const path = splitPath(route.path).path
   return tools.some(tool => tool.to === path) ? path : null
 })
 </script>

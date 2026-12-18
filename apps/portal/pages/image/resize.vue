@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { Scaling } from '@lucide/vue'
 import type { OptionGroup } from '@/components/OptionPicker.vue'
+import { t } from '@/lib/i18n'
 import { processImage } from '@/lib/imageProcess'
 
 useToolSeo('/image/resize')
 
 const MODES: OptionGroup = {
   name: 'mode',
-  label: 'Resize by',
+  label: t('Resize by'),
   options: [
-    { value: 'percent', label: 'Percentage', hint: 'e.g. 50% makes each side half as long' },
-    { value: 'pixels', label: 'Width and height', hint: 'Set the size in pixels' },
+    { value: 'percent', label: t('Percentage'), hint: t('e.g. 50% makes each side half as long') },
+    { value: 'pixels', label: t('Width and height'), hint: t('Set the size in pixels') },
   ],
 }
 const PRESETS = [25, 50, 75]
@@ -65,23 +66,22 @@ const inputClass = 'border-input focus-visible:border-ring focus-visible:ring-ri
 <template>
   <div class="mx-auto max-w-5xl space-y-6">
     <header class="space-y-2">
-      <p class="text-muted-foreground text-sm">Image</p>
+      <p class="text-muted-foreground text-sm">{{ t('Image') }}</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <Scaling class="size-7" />
-        Resize Images
+        {{ t('Resize Images') }}
       </h1>
       <p class="text-muted-foreground">
-        Change the size of JPG, PNG, WebP and HEIC images by percentage or to an exact width and height. Resize many
-        images at once, right in your browser: nothing is uploaded.
+        {{ t('Change the size of JPG, PNG, WebP and HEIC images by percentage or to an exact width and height. Resize many images at once, right in your browser: nothing is uploaded.') }}
       </p>
     </header>
 
-    <ImageBrowserTool :process="process" :can-process="canProcess" action-label="Resize images" zip-name="resized-images.zip">
+    <ImageBrowserTool :process="process" :can-process="canProcess" :action-label="t('Resize images')" zip-name="resized-images.zip">
       <template #default="{ disabled }">
         <OptionPicker v-model="mode" :group="MODES" :disabled="disabled" />
 
         <div v-if="mode === 'percent'" class="space-y-2">
-          <label for="percent" class="text-sm font-semibold">Percentage</label>
+          <label for="percent" class="text-sm font-semibold">{{ t('Percentage') }}</label>
           <div class="flex gap-2">
             <button
               v-for="preset in PRESETS"
@@ -101,21 +101,21 @@ const inputClass = 'border-input focus-visible:border-ring focus-visible:ring-ri
         <div v-else class="space-y-3">
           <div class="grid grid-cols-2 gap-3">
             <div class="space-y-1">
-              <label for="width" class="text-sm font-semibold">Width (px)</label>
-              <input id="width" v-model.number="width" type="number" min="1" max="20000" placeholder="Auto" :disabled="disabled" :class="inputClass">
+              <label for="width" class="text-sm font-semibold">{{ t('Width (px)') }}</label>
+              <input id="width" v-model.number="width" type="number" min="1" max="20000" :placeholder="t('Auto')" :disabled="disabled" :class="inputClass">
             </div>
             <div class="space-y-1">
-              <label for="height" class="text-sm font-semibold">Height (px)</label>
-              <input id="height" v-model.number="height" type="number" min="1" max="20000" placeholder="Auto" :disabled="disabled" :class="inputClass">
+              <label for="height" class="text-sm font-semibold">{{ t('Height (px)') }}</label>
+              <input id="height" v-model.number="height" type="number" min="1" max="20000" :placeholder="t('Auto')" :disabled="disabled" :class="inputClass">
             </div>
           </div>
           <label class="flex items-center gap-2 text-sm">
             <input v-model="keepRatio" type="checkbox" :disabled="disabled" class="accent-primary size-4">
-            Keep the aspect ratio
+            {{ t('Keep the aspect ratio') }}
           </label>
           <p class="text-muted-foreground text-xs">
-            <template v-if="keepRatio">Images fit inside this size without being stretched. Leave one side empty to set only the other.</template>
-            <template v-else>Images are stretched to exactly this size. An empty side keeps its original length.</template>
+            <template v-if="keepRatio">{{ t('Images fit inside this size without being stretched. Leave one side empty to set only the other.') }}</template>
+            <template v-else>{{ t('Images are stretched to exactly this size. An empty side keeps its original length.') }}</template>
           </p>
         </div>
       </template>

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFilesForJson } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 useToolSeo('/pdf/extract-text')
 
@@ -141,10 +142,10 @@ onBeforeUnmount(reset)
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <FileSearch class="size-7" />
-        Extract Text from PDF
+        {{ t('Extract Text from PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        Upload a PDF to get its text. Scanned PDFs are read with OCR automatically (English and Chinese, up to 10 pages).
+        {{ t('Upload a PDF to get its text. Scanned PDFs are read with OCR automatically (English and Chinese, up to 10 pages).') }}
       </p>
     </header>
 
@@ -154,7 +155,7 @@ onBeforeUnmount(reset)
       v-if="!file"
       :accept="ACCEPT"
       :max-size="MAX_UPLOAD_SIZE"
-      hint="PDF · up to 50 MB"
+      :hint="t('PDF · up to 50 MB')"
       @select="onSelect"
       @error="message => (error = message)"
     />
@@ -168,7 +169,7 @@ onBeforeUnmount(reset)
           <CardAction>
             <Button variant="ghost" size="sm" :disabled="loading" @click="reset">
               <RotateCcw />
-              New PDF
+              {{ t('New PDF') }}
             </Button>
           </CardAction>
         </CardHeader>
@@ -180,7 +181,7 @@ onBeforeUnmount(reset)
             class="bg-muted h-[28rem] w-full rounded-md border"
           >
             <div class="text-muted-foreground flex h-full items-center justify-center p-6 text-center text-sm">
-              Preview isn't available in this browser.
+              {{ t('Preview isn\'t available in this browser.') }}
             </div>
           </object>
         </CardContent>
@@ -190,24 +191,24 @@ onBeforeUnmount(reset)
       <Card>
         <CardHeader>
           <CardTitle class="flex items-center gap-2">
-            Extracted text
+            {{ t('Extracted text') }}
             <Badge v-if="result && hasText" variant="secondary">
-              {{ result.method === 'ocr' ? 'OCR' : 'Text layer' }}
+              {{ result.method === 'ocr' ? 'OCR' : t('Text layer') }}
             </Badge>
           </CardTitle>
           <CardDescription>
-            <template v-if="stage === 'reading'">Reading your PDF…</template>
-            <template v-else-if="stage === 'ocr'">No selectable text found. Running OCR…</template>
+            <template v-if="stage === 'reading'">{{ t('Reading your PDF…') }}</template>
+            <template v-else-if="stage === 'ocr'">{{ t('No selectable text found. Running OCR…') }}</template>
             <template v-else-if="result && hasText">
-              {{ result.pages.length }} {{ result.pages.length === 1 ? 'page' : 'pages' }}
-              <template v-if="result.avgConfidence !== null"> · {{ result.avgConfidence }}% avg. confidence</template>
+              {{ result.pages.length }} {{ result.pages.length === 1 ? t('page') : t('pages') }}
+              <template v-if="result.avgConfidence !== null"> {{ t('· {avgConfidence}% avg. confidence', { avgConfidence: result.avgConfidence }) }}</template>
             </template>
-            <template v-else-if="result">No text found</template>
-            <template v-else-if="error">Extraction failed</template>
+            <template v-else-if="result">{{ t('No text found') }}</template>
+            <template v-else-if="error">{{ t('Extraction failed') }}</template>
           </CardDescription>
           <CardAction class="flex gap-2">
             <Button v-if="error && !loading" variant="outline" size="sm" @click="extract()">
-              Retry
+              {{ t('Retry') }}
             </Button>
             <CopyButton :text="result?.text ?? ''" />
           </CardAction>
@@ -216,9 +217,9 @@ onBeforeUnmount(reset)
           <div v-if="loading" class="text-muted-foreground flex h-48 flex-col items-center justify-center gap-2 text-center text-sm">
             <span class="flex items-center gap-2">
               <LoaderCircle class="size-4 animate-spin" />
-              {{ stage === 'ocr' ? 'Scanning pages…' : 'Extracting text…' }}
+              {{ stage === 'ocr' ? t('Scanning pages…') : t('Extracting text…') }}
             </span>
-            <span v-if="stage === 'ocr'" class="text-xs">This takes a few seconds per page.</span>
+            <span v-if="stage === 'ocr'" class="text-xs">{{ t('This takes a few seconds per page.') }}</span>
           </div>
 
           <template v-else-if="result && hasText">
@@ -228,35 +229,35 @@ onBeforeUnmount(reset)
               class="bg-muted/50 flex items-center justify-between gap-3 rounded-md border p-3 text-sm"
             >
               <span>
-                {{ emptyPages }} {{ emptyPages === 1 ? 'page has' : 'pages have' }} no selectable text and may be scanned.
+                {{ emptyPages === 1 ? t('1 page has no selectable text and may be scanned.') : t('{count} pages have no selectable text and may be scanned.', { count: emptyPages }) }}
               </span>
               <Button variant="outline" size="sm" @click="extract(true)">
                 <ScanText />
-                Use OCR
+                {{ t('Use OCR') }}
               </Button>
             </div>
 
             <div class="bg-muted/50 max-h-[28rem] space-y-4 overflow-auto rounded-md border p-4">
               <section v-for="page in result.pages" :key="page.page" class="space-y-1">
                 <h3 v-if="result.pages.length > 1" class="text-muted-foreground text-xs font-medium uppercase tracking-wide">
-                  Page {{ page.page }}
+                  {{ t('Page {page}', { page: page.page }) }}
                 </h3>
                 <pre v-if="page.text.trim()" class="font-sans text-sm leading-relaxed whitespace-pre-wrap">{{ page.text }}</pre>
-                <p v-else class="text-muted-foreground text-sm italic">No text on this page.</p>
+                <p v-else class="text-muted-foreground text-sm italic">{{ t('No text on this page.') }}</p>
               </section>
             </div>
 
             <p v-if="result.method === 'text'" class="text-muted-foreground text-xs">
-              Text looks wrong or garbled?
-              <button class="hover:text-foreground underline underline-offset-2" @click="extract(true)">Read it with OCR instead</button>
+              {{ t('Text looks wrong or garbled?') }}
+              <button class="hover:text-foreground underline underline-offset-2" @click="extract(true)">{{ t('Read it with OCR instead') }}</button>
             </p>
           </template>
 
           <div v-else-if="result" class="text-muted-foreground flex h-48 items-center justify-center text-center text-sm">
-            We couldn't find any text in this PDF.<br>Try a sharper or higher-resolution scan.
+            {{ t('We couldn\'t find any text in this PDF.') }}<br>{{ t('Try a sharper or higher-resolution scan.') }}
           </div>
           <div v-else class="text-muted-foreground flex h-48 items-center justify-center text-sm">
-            Nothing to show yet.
+            {{ t('Nothing to show yet.') }}
           </div>
         </CardContent>
       </Card>

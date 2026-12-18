@@ -3,6 +3,7 @@
 // as it is, so the PDF's own text stays selectable.
 
 import type { PDFFont } from 'pdf-lib'
+import { t } from '@/lib/i18n'
 import { loadEditablePdf, PdfEditError, pageView, savePdf } from '@/lib/pdfEdit'
 
 export type WatermarkLayout = 'center' | 'tile'
@@ -65,7 +66,7 @@ export async function measureText(text: string): Promise<TextMetrics | { error: 
     return { width: font.widthOfTextAtSize(text, 1), capHeight: 0.72 }
   }
   catch {
-    return { error: 'Text watermarks can use English letters, numbers and common symbols. For other languages, use an image of your text instead.' }
+    return { error: t('Text watermarks can use English letters, numbers and common symbols. For other languages, use an image of your text instead.') }
   }
 }
 
@@ -144,13 +145,13 @@ export function planWatermark(
 
 export async function addWatermark(file: File, options: WatermarkOptions): Promise<Blob> {
   if (!options.pages.length)
-    throw new PdfEditError('Choose at least one page.')
+    throw new PdfEditError(t('Choose at least one page.'))
   const text = options.text.trim()
   if (!options.image && !text)
-    throw new PdfEditError('Type the watermark text first.')
+    throw new PdfEditError(t('Type the watermark text first.'))
 
   const { StandardFonts, degrees, rgb } = await import('pdf-lib')
-  const pdf = await loadEditablePdf(file, 'a watermark can\'t be added')
+  const pdf = await loadEditablePdf(file, t('a watermark can\'t be added'))
 
   let draw: (page: ReturnType<typeof pdf.getPages>[number], at: { x: number, y: number }, plan: WatermarkPlan, rotate: number) => void
   let item: { aspect: number, textWidth?: number }
@@ -162,7 +163,7 @@ export async function addWatermark(file: File, options: WatermarkOptions): Promi
       embedded = image.type === 'image/png' ? await pdf.embedPng(image.bytes) : await pdf.embedJpg(image.bytes)
     }
     catch {
-      throw new PdfEditError('Could not read the watermark image. Use a PNG or JPG file.')
+      throw new PdfEditError(t('Could not read the watermark image. Use a PNG or JPG file.'))
     }
     item = { aspect: image.width / image.height }
     draw = (page, at, plan, rotate) => page.drawImage(embedded, {

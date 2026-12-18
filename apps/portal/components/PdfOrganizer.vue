@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Download, FileText, LoaderCircle, RotateCcw, Rot
 import { useSortable } from '@vueuse/integrations/useSortable'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { t } from '@/lib/i18n'
 import { formatSize } from '@/lib/imageProcess'
 import { organizePdf, PdfOrganizeError } from '@/lib/pdfOrganize'
 import { openPdf, PdfRenderError, renderThumbnail } from '@/lib/pdfRender'
@@ -53,9 +54,9 @@ const changed = computed(() =>
 const targets = computed(() => selected.value.size ? pages.value.filter(page => selected.value.has(page.id)) : pages.value)
 const fileName = computed(() => `${file.value?.name.replace(/\.[^.]+$/, '') || 'document'}${props.fileNameSuffix}.pdf`)
 const hint = computed(() => ({
-  organize: 'Drag pages to change their order. Click pages to select them, then rotate or delete them.',
-  rotate: 'Rotate single pages with the buttons under them, or select pages (or none, for all) and use Rotate left / right.',
-  delete: 'Click the pages you want to remove to select them, then press Delete. You can also delete pages one by one.',
+  organize: t('Drag pages to change their order. Click pages to select them, then rotate or delete them.'),
+  rotate: t('Rotate single pages with the buttons under them, or select pages (or none, for all) and use Rotate left / right.'),
+  delete: t('Click the pages you want to remove to select them, then press Delete. You can also delete pages one by one.'),
 })[props.mode])
 
 useSortable(gridRef, pages, {
@@ -92,13 +93,13 @@ async function onSelect(selectedFile: File) {
       return
     if (doc.numPages > MAX_PAGES) {
       void doc.loadingTask.destroy()
-      throw new PdfRenderError(`This PDF has ${doc.numPages} pages. You can organize up to ${MAX_PAGES} pages at a time.`)
+      throw new PdfRenderError(t('This PDF has {numPages} pages. You can organize up to {max} pages at a time.', { numPages: doc.numPages, max: MAX_PAGES }))
     }
     pdf.value = doc
     pages.value = Array.from({ length: doc.numPages }, (_, i) => ({ id: i, source: i + 1, rotation: 0, thumb: null }))
   }
   catch (err: any) {
-    error.value = err instanceof PdfRenderError ? err.message : 'Could not open this PDF.'
+    error.value = err instanceof PdfRenderError ? err.message : t('Could not open this PDF.')
     file.value = null
     return
   }
@@ -199,7 +200,7 @@ async function save() {
     result.value = { url: URL.createObjectURL(blob), size: blob.size }
   }
   catch (err: any) {
-    error.value = err instanceof PdfOrganizeError ? err.message : 'Could not create the PDF.'
+    error.value = err instanceof PdfOrganizeError ? err.message : t('Could not create the PDF.')
   }
   finally {
     saving.value = false
@@ -231,19 +232,19 @@ onBeforeUnmount(reset)
     <template v-if="!pdf">
       <div v-if="opening" class="text-muted-foreground flex items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-sm">
         <LoaderCircle class="size-4 animate-spin" />
-        Opening {{ file?.name }}…
+        {{ t('Opening {name}…', { name: file?.name }) }}
       </div>
       <FileDropzone
         v-else
         :accept="['application/pdf']"
         :max-size="MAX_FILE_SIZE"
-        :hint="`PDF · up to ${formatSize(MAX_FILE_SIZE)}, ${MAX_PAGES} pages`"
+        :hint="t('PDF · up to {size}, {max} pages', { size: formatSize(MAX_FILE_SIZE), max: MAX_PAGES })"
         @select="onSelect"
         @error="message => (error = message)"
       />
       <p class="text-muted-foreground flex items-center justify-center gap-1.5 text-sm">
         <ShieldCheck class="size-4" />
-        Your PDF is edited on your device and never uploaded.
+        {{ t('Your PDF is edited on your device and never uploaded.') }}
       </p>
     </template>
 
@@ -256,13 +257,13 @@ onBeforeUnmount(reset)
             <span class="truncate">{{ file?.name }}</span>
           </CardTitle>
           <CardDescription>
-            {{ pages.length }} of {{ pageCount }} {{ pageCount === 1 ? 'page' : 'pages' }}
-            <template v-if="selected.size"> · {{ selected.size }} selected</template>
+            {{ pageCount === 1 ? t('{count} of 1 page', { count: pages.length }) : t('{count} of {total} pages', { count: pages.length, total: pageCount }) }}
+            <template v-if="selected.size"> {{ t('· {size} selected', { size: selected.size }) }}</template>
           </CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" :disabled="saving" @click="reset">
               <RotateCcw />
-              New PDF
+              {{ t('New PDF') }}
             </Button>
           </CardAction>
         </CardHeader>
@@ -270,32 +271,32 @@ onBeforeUnmount(reset)
           <p class="text-muted-foreground text-sm">{{ hint }}</p>
 
           <!-- Tools for the selected pages, or all pages when none are selected -->
-          <div class="flex flex-wrap gap-2" role="toolbar" aria-label="Page tools">
+          <div class="flex flex-wrap gap-2" role="toolbar" :aria-label="t('Page tools')">
             <Button variant="outline" size="sm" :disabled="saving || !pages.length" @click="selectAll">
               <SquareCheck />
-              {{ selected.size === pages.length && pages.length ? 'Select none' : 'Select all' }}
+              {{ selected.size === pages.length && pages.length ? t('Select none') : t('Select all') }}
             </Button>
             <template v-if="mode === 'delete'">
               <Button variant="destructive" size="sm" :disabled="saving || !selected.size" @click="remove(targets)">
                 <Trash2 />
-                Delete {{ selected.size || '' }} {{ selected.size === 1 ? 'page' : 'pages' }}
+                {{ selected.size === 0 ? t('Delete pages') : selected.size === 1 ? t('Delete 1 page') : t('Delete {count} pages', { count: selected.size }) }}
               </Button>
             </template>
             <Button variant="outline" size="sm" :disabled="saving || !pages.length" @click="rotate(targets, -90)">
               <RotateCcw />
-              Rotate {{ selected.size ? 'selected' : 'all' }} left
+              {{ selected.size ? t('Rotate selected left') : t('Rotate all left') }}
             </Button>
             <Button variant="outline" size="sm" :disabled="saving || !pages.length" @click="rotate(targets, 90)">
               <RotateCw />
-              Rotate {{ selected.size ? 'selected' : 'all' }} right
+              {{ selected.size ? t('Rotate selected right') : t('Rotate all right') }}
             </Button>
             <Button v-if="mode !== 'delete'" variant="outline" size="sm" :disabled="saving || !selected.size" @click="remove(targets)">
               <Trash2 />
-              Delete selected
+              {{ t('Delete selected') }}
             </Button>
             <Button variant="ghost" size="sm" :disabled="saving || !changed" @click="restore">
               <Undo2 />
-              Undo all changes
+              {{ t('Undo all changes') }}
             </Button>
           </div>
 
@@ -305,7 +306,7 @@ onBeforeUnmount(reset)
               :key="page.id"
               class="bg-card relative cursor-grab touch-manipulation overflow-hidden rounded-lg border-2 transition-colors select-none active:cursor-grabbing"
               :class="selected.has(page.id) ? 'border-primary' : 'border-transparent ring-1 ring-border'"
-              :aria-label="`Page ${page.source}${page.rotation ? `, rotated ${page.rotation}°` : ''}${selected.has(page.id) ? ', selected' : ''}`"
+              :aria-label="t('Page {source}{rotation}{selected}', { source: page.source, rotation: page.rotation ? t(', rotated {rotation}°', { rotation: page.rotation }) : '', selected: selected.has(page.id) ? t(', selected') : '' })"
               @click="toggle(page)"
             >
               <div class="bg-muted flex aspect-square items-center justify-center p-2">
@@ -330,25 +331,25 @@ onBeforeUnmount(reset)
                 <span class="min-w-0 flex-1 truncate px-1 text-xs font-medium tabular-nums">{{ page.source }}</span>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="saving || index === 0"
-                  :aria-label="`Move page ${page.source} earlier`" @click.stop="move(index, -1)"
+                  :aria-label="t('Move page {source} earlier', { source: page.source })" @click.stop="move(index, -1)"
                 >
                   <ArrowLeft />
                 </Button>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="saving || index === pages.length - 1"
-                  :aria-label="`Move page ${page.source} later`" @click.stop="move(index, 1)"
+                  :aria-label="t('Move page {source} later', { source: page.source })" @click.stop="move(index, 1)"
                 >
                   <ArrowRight />
                 </Button>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="saving"
-                  :aria-label="`Rotate page ${page.source} right`" @click.stop="rotate([page], 90)"
+                  :aria-label="t('Rotate page {source} right', { source: page.source })" @click.stop="rotate([page], 90)"
                 >
                   <RotateCw />
                 </Button>
                 <Button
                   variant="ghost" size="icon-xs" :disabled="saving"
-                  :aria-label="`Delete page ${page.source}`" @click.stop="remove([page])"
+                  :aria-label="t('Delete page {source}', { source: page.source })" @click.stop="remove([page])"
                 >
                   <Trash2 />
                 </Button>
@@ -356,7 +357,7 @@ onBeforeUnmount(reset)
             </li>
           </ol>
           <p v-if="!pages.length" class="text-muted-foreground py-8 text-center text-sm">
-            All pages were deleted. Use “Undo all changes” to get them back.
+            {{ t('All pages were deleted. Use “Undo all changes” to get them back.') }}
           </p>
         </CardContent>
       </Card>
@@ -365,15 +366,14 @@ onBeforeUnmount(reset)
       <Card class="self-start lg:sticky lg:top-20">
         <CardContent class="space-y-4">
           <p class="text-sm">
-            <span class="font-semibold">{{ pages.length }}</span>
-            {{ pages.length === 1 ? 'page' : 'pages' }} in the new PDF
-            <span v-if="pages.length !== pageCount" class="text-muted-foreground">({{ pageCount - pages.length }} deleted)</span>
+            <span class="font-semibold">{{ pages.length === 1 ? t('1 page in the new PDF') : t('{count} pages in the new PDF', { count: pages.length }) }}</span>
+            <span v-if="pages.length !== pageCount" class="text-muted-foreground">{{ t('({count} deleted)', { count: pageCount - pages.length }) }}</span>
           </p>
           <Button v-if="!result" class="w-full" :disabled="saving || !pages.length || !changed" @click="save">
             <LoaderCircle v-if="saving" class="animate-spin" />
-            {{ saving ? 'Saving…' : 'Save PDF' }}
+            {{ saving ? t('Saving…') : t('Save PDF') }}
           </Button>
-          <p v-if="!changed && !result" class="text-muted-foreground text-xs">Make a change to the pages first.</p>
+          <p v-if="!changed && !result" class="text-muted-foreground text-xs">{{ t('Make a change to the pages first.') }}</p>
           <template v-if="result">
             <p class="text-muted-foreground text-sm">
               <span class="text-foreground font-medium">{{ fileName }}</span> · {{ formatSize(result.size) }}
@@ -381,13 +381,13 @@ onBeforeUnmount(reset)
             <Button as-child class="w-full">
               <a :href="result.url" :download="fileName">
                 <Download />
-                Download PDF
+                {{ t('Download PDF') }}
               </a>
             </Button>
           </template>
           <p class="text-muted-foreground flex items-center gap-1.5 text-xs">
             <ShieldCheck class="size-3.5 shrink-0" />
-            Edited on your device. Nothing is uploaded.
+            {{ t('Edited on your device. Nothing is uploaded.') }}
           </p>
         </CardContent>
       </Card>

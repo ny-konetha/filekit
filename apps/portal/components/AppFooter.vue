@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localePath, t } from '@/lib/i18n'
 import { navigation } from '@/lib/navigation'
 import { SITE_NAME, sitePages } from '@/lib/tools'
 
@@ -11,27 +12,27 @@ const year = new Date().getFullYear()
       <div class="space-y-3">
         <AppLogo class="inline-flex" />
         <p class="text-muted-foreground">
-          Free tools for images and PDFs. No sign-up, no watermarks.
+          {{ t('Free tools for images and PDFs. No sign-up, no watermarks.') }}
         </p>
       </div>
 
-      <nav v-for="group in navigation" :key="group.title" :aria-label="`${group.title} tools`" class="space-y-3">
-        <h2 class="font-semibold">{{ group.title }} tools</h2>
+      <nav v-for="group in navigation" :key="group.title" :aria-label="t('{title} tools', { title: t(group.title) })" class="space-y-3">
+        <h2 class="font-semibold">{{ t('{title} tools', { title: t(group.title) }) }}</h2>
         <ul class="space-y-2">
           <li v-for="item in group.items" :key="item.to">
-            <NuxtLink :to="item.to" class="text-muted-foreground hover:text-foreground transition-colors">
-              {{ item.title }}
+            <NuxtLink :to="localePath(item.to)" class="text-muted-foreground hover:text-foreground transition-colors">
+              {{ t(item.title) }}
             </NuxtLink>
           </li>
         </ul>
       </nav>
 
-      <nav aria-label="About Filekit" class="space-y-3">
+      <nav :aria-label="t('About Filekit')" class="space-y-3">
         <h2 class="font-semibold">{{ SITE_NAME }}</h2>
         <ul class="space-y-2">
           <li v-for="page in sitePages" :key="page.to">
-            <NuxtLink :to="page.to" class="text-muted-foreground hover:text-foreground transition-colors">
-              {{ page.title }}
+            <NuxtLink :to="localePath(page.to)" class="text-muted-foreground hover:text-foreground transition-colors">
+              {{ t(page.title) }}
             </NuxtLink>
           </li>
         </ul>

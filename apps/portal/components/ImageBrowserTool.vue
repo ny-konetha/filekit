@@ -2,6 +2,7 @@
 import { CircleAlert, Download, FileArchive, ImageIcon, LoaderCircle, RotateCcw, ShieldCheck, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { t } from '@/lib/i18n'
 import { formatSize, IMAGE_ACCEPT, IMAGE_FORMATS_HINT, isHeic, type ProcessedImage } from '@/lib/imageProcess'
 import { downloadZip } from '@/lib/zip'
 
@@ -51,12 +52,12 @@ function change(item: Item) {
   const { before, after } = { before: item.file.size, after: item.result!.blob.size }
   const percent = Math.round((1 - after / before) * 100)
   if (item.result!.unchanged)
-    return 'Already optimised'
+    return t('Already optimised')
   if (percent > 0)
-    return `${percent}% smaller`
+    return t('{percent}% smaller', { percent })
   if (percent < 0)
-    return `${-percent}% larger`
-  return 'Same size'
+    return t('{percent}% larger', { percent: -percent })
+  return t('Same size')
 }
 
 function clearResult(item: Item) {
@@ -70,7 +71,7 @@ function clearResult(item: Item) {
 function addFiles(files: File[]) {
   const room = props.maxFiles - items.value.length
   if (files.length > room)
-    error.value = `You can add up to ${props.maxFiles} images; ${files.length - room} ${files.length - room === 1 ? 'was' : 'were'} skipped.`
+    error.value = t('You can add up to {maxFiles} images; {count} skipped.', { maxFiles: props.maxFiles, count: files.length - room })
   for (const file of files.slice(0, Math.max(room, 0))) {
     const preview = isHeic(file) ? null : URL.createObjectURL(file)
     items.value.push({ id: nextId++, file, preview, status: 'waiting' })
@@ -114,7 +115,7 @@ async function run() {
     catch (err: any) {
       if (id !== runId)
         return
-      item.error = err?.message || 'This image could not be processed.'
+      item.error = err?.message || t('This image could not be processed.')
       item.status = 'error'
     }
   }
@@ -127,7 +128,7 @@ async function downloadAll() {
     await downloadZip(done.value.map(item => ({ name: item.result!.name, blob: item.result!.blob })), props.zipName)
   }
   catch {
-    error.value = 'Could not create the ZIP file. Download the images one by one instead.'
+    error.value = t('Could not create the ZIP file. Download the images one by one instead.')
   }
   finally {
     zipping.value = false
@@ -154,22 +155,22 @@ onBeforeUnmount(reset)
         multiple
         :accept="IMAGE_ACCEPT"
         :max-size="maxFileSize"
-        :hint="`${IMAGE_FORMATS_HINT} · up to ${maxFiles} images, ${formatSize(maxFileSize)} each`"
+        :hint="t('{formats} · up to {maxFiles} images, {size} each', { formats: t(IMAGE_FORMATS_HINT), maxFiles, size: formatSize(maxFileSize) })"
         @select-many="addFiles"
         @error="message => (error = message)"
       />
       <p class="text-muted-foreground flex items-center justify-center gap-1.5 text-sm">
         <ShieldCheck class="size-4" />
-        Your images are processed on your device and never uploaded.
+        {{ t('Your images are processed on your device and never uploaded.') }}
       </p>
     </template>
 
     <div v-else class="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <Card>
         <CardHeader>
-          <CardTitle>Images</CardTitle>
+          <CardTitle>{{ t('Images') }}</CardTitle>
           <CardDescription>
-            {{ items.length }} {{ items.length === 1 ? 'image' : 'images' }}
+            {{ items.length }} {{ items.length === 1 ? t('image') : t('images') }}
             <template v-if="done.length && !running">
               · {{ formatSize(savedBytes.before) }} → {{ formatSize(savedBytes.after) }}
             </template>
@@ -177,7 +178,7 @@ onBeforeUnmount(reset)
           <CardAction>
             <Button variant="ghost" size="sm" @click="reset">
               <RotateCcw />
-              Start over
+              {{ t('Start over') }}
             </Button>
           </CardAction>
         </CardHeader>
@@ -199,20 +200,20 @@ onBeforeUnmount(reset)
                   <span v-else-if="item.status === 'error'" class="text-destructive flex items-center gap-1">
                     <CircleAlert class="size-3 shrink-0" />{{ item.error }}
                   </span>
-                  <template v-else-if="item.status === 'working'">Processing…</template>
+                  <template v-else-if="item.status === 'working'">{{ t('Processing…') }}</template>
                   <template v-else>{{ formatSize(item.file.size) }}</template>
                 </p>
               </div>
               <LoaderCircle v-if="item.status === 'working'" class="text-muted-foreground size-4 animate-spin" />
               <Button v-if="item.status === 'done' && item.result" as-child variant="outline" size="sm">
-                <a :href="item.result.url" :download="item.result.name" :aria-label="`Download ${item.result.name}`">
+                <a :href="item.result.url" :download="item.result.name" :aria-label="t('Download {name}', { name: item.result.name })">
                   <Download />
-                  <span class="hidden sm:inline">Download</span>
+                  <span class="hidden sm:inline">{{ t('Download') }}</span>
                 </a>
               </Button>
               <Button
                 variant="ghost" size="icon-xs" :disabled="running"
-                :aria-label="`Remove ${item.file.name}`" @click="remove(index)"
+                :aria-label="t('Remove {name}', { name: item.file.name })" @click="remove(index)"
               >
                 <Trash2 />
               </Button>
@@ -226,7 +227,7 @@ onBeforeUnmount(reset)
             :disabled="running"
             :accept="IMAGE_ACCEPT"
             :max-size="maxFileSize"
-            hint="Add more images"
+            :hint="t('Add more images')"
             @select-many="addFiles"
             @error="message => (error = message)"
           />
@@ -239,16 +240,16 @@ onBeforeUnmount(reset)
             <slot :disabled="running" />
             <Button class="w-full" :disabled="running || !canProcess" @click="run">
               <LoaderCircle v-if="running" class="animate-spin" />
-              {{ running ? `Processing ${progress + 1} of ${items.length}…` : actionLabel }}
+              {{ running ? t('Processing {progress} of {count}…', { progress: progress + 1, count: items.length }) : actionLabel }}
             </Button>
             <Button v-if="done.length > 1 && !running" variant="outline" class="w-full" :disabled="zipping" @click="downloadAll">
               <LoaderCircle v-if="zipping" class="animate-spin" />
               <FileArchive v-else />
-              Download all (ZIP)
+              {{ t('Download all (ZIP)') }}
             </Button>
             <p class="text-muted-foreground flex items-center gap-1.5 text-xs">
               <ShieldCheck class="size-3.5 shrink-0" />
-              Processed on your device. Nothing is uploaded.
+              {{ t('Processed on your device. Nothing is uploaded.') }}
             </p>
           </CardContent>
         </Card>

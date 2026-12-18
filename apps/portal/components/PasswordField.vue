@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Eye, EyeOff } from '@lucide/vue'
+import { t } from '@/lib/i18n'
 
 // A password input with a show / hide button
 
@@ -34,7 +35,7 @@ const visible = ref(false)
       <button
         type="button"
         class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex w-9 items-center justify-center"
-        :aria-label="visible ? 'Hide password' : 'Show password'"
+        :aria-label="visible ? t('Hide password') : t('Show password')"
         :disabled="disabled"
         @click="visible = !visible"
       >

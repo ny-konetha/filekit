@@ -4,6 +4,7 @@ import { CircleAlert, Download, FileArchive, FileImage, FileText, LoaderCircle, 
 import type { OptionGroup } from '@/components/OptionPicker.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { t } from '@/lib/i18n'
 import { formatSize } from '@/lib/imageProcess'
 import { parsePageRanges } from '@/lib/pageRanges'
 import { openPdf, type PageImageType, PdfRenderError, renderPage } from '@/lib/pdfRender'
@@ -19,19 +20,19 @@ const MAX_PAGES = 100 // per conversion
 
 const FORMATS: OptionGroup = {
   name: 'format',
-  label: 'Image format',
+  label: t('Image format'),
   options: [
-    { value: 'image/jpeg', label: 'JPG', hint: 'Smaller files. Best for scans and photos.' },
-    { value: 'image/png', label: 'PNG', hint: 'Lossless. Best for text and drawings; larger files.' },
+    { value: 'image/jpeg', label: 'JPG', hint: t('Smaller files. Best for scans and photos.') },
+    { value: 'image/png', label: 'PNG', hint: t('Lossless. Best for text and drawings; larger files.') },
   ],
 }
 const RESOLUTIONS: OptionGroup = {
   name: 'dpi',
-  label: 'Resolution',
+  label: t('Resolution'),
   options: [
-    { value: '72', label: 'Low (72 DPI)', hint: 'Small previews and thumbnails' },
-    { value: '150', label: 'Standard (150 DPI)', hint: 'Clear on screen, for documents and slides' },
-    { value: '300', label: 'High (300 DPI)', hint: 'Sharp for printing and zooming in; large files' },
+    { value: '72', label: t('Low (72 DPI)'), hint: t('Small previews and thumbnails') },
+    { value: '150', label: t('Standard (150 DPI)'), hint: t('Clear on screen, for documents and slides') },
+    { value: '300', label: t('High (300 DPI)'), hint: t('Sharp for printing and zooming in; large files') },
   ],
 }
 const EXTENSIONS: Record<PageImageType, string> = { 'image/jpeg': 'jpg', 'image/png': 'png' }
@@ -92,7 +93,7 @@ async function onSelect(selected: File) {
     pdf.value = await openPdf(selected, pdfjsAssets)
   }
   catch (err: any) {
-    error.value = err instanceof PdfRenderError ? err.message : 'Could not open this PDF.'
+    error.value = err instanceof PdfRenderError ? err.message : t('Could not open this PDF.')
     file.value = null
   }
   finally {
@@ -132,7 +133,7 @@ async function downloadAll() {
     await downloadZip(results.value, `${stem.value}-images.zip`)
   }
   catch {
-    error.value = 'Could not create the ZIP file. Download the images one by one instead.'
+    error.value = t('Could not create the ZIP file. Download the images one by one instead.')
   }
   finally {
     zipping.value = false
@@ -156,11 +157,10 @@ onBeforeUnmount(reset)
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <FileImage class="size-7" />
-        PDF to Images
+        {{ t('PDF to Images') }}
       </h1>
       <p class="text-muted-foreground">
-        Save the pages of a PDF as JPG or PNG images, at the resolution you need. Convert every page or just the ones
-        you choose. It all happens in your browser, so your PDF is never uploaded.
+        {{ t('Save the pages of a PDF as JPG or PNG images, at the resolution you need. Convert every page or just the ones you choose. It all happens in your browser, so your PDF is never uploaded.') }}
       </p>
     </header>
 
@@ -169,19 +169,19 @@ onBeforeUnmount(reset)
     <template v-if="!pdf">
       <div v-if="opening" class="text-muted-foreground flex items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-sm">
         <LoaderCircle class="size-4 animate-spin" />
-        Opening {{ file?.name }}…
+        {{ t('Opening {name}…', { name: file?.name }) }}
       </div>
       <FileDropzone
         v-else
         :accept="['application/pdf']"
         :max-size="MAX_FILE_SIZE"
-        :hint="`PDF · up to ${formatSize(MAX_FILE_SIZE)}`"
+        :hint="t('PDF · up to {size}', { size: formatSize(MAX_FILE_SIZE) })"
         @select="onSelect"
         @error="message => (error = message)"
       />
       <p class="text-muted-foreground flex items-center justify-center gap-1.5 text-sm">
         <ShieldCheck class="size-4" />
-        Your PDF is converted on your device and never uploaded.
+        {{ t('Your PDF is converted on your device and never uploaded.') }}
       </p>
     </template>
 
@@ -194,37 +194,37 @@ onBeforeUnmount(reset)
             <span class="truncate">{{ file?.name }}</span>
           </CardTitle>
           <CardDescription>
-            {{ pageCount }} {{ pageCount === 1 ? 'page' : 'pages' }} · {{ formatSize(file?.size ?? 0) }}
+            {{ pageCount }} {{ pageCount === 1 ? t('page') : t('pages') }} · {{ formatSize(file?.size ?? 0) }}
             <template v-if="results.length && !running">
-              · {{ results.length }} {{ results.length === 1 ? 'image' : 'images' }},
+              · {{ results.length }} {{ results.length === 1 ? t('image') : t('images') }},
               {{ formatSize(results.reduce((sum, r) => sum + r.blob.size, 0)) }}
             </template>
           </CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" @click="reset">
               <RotateCcw />
-              New PDF
+              {{ t('New PDF') }}
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent class="space-y-3">
           <p v-if="!results.length && !running" class="text-muted-foreground py-10 text-center text-sm">
-            Choose the options, then convert. The page images appear here.
+            {{ t('Choose the options, then convert. The page images appear here.') }}
           </p>
           <ol class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <li v-for="result in results" :key="result.page" class="bg-card overflow-hidden rounded-lg border">
               <div class="bg-muted aspect-[3/4]">
-                <img :src="result.url" :alt="`Page ${result.page}`" class="size-full object-contain" loading="lazy">
+                <img :src="result.url" :alt="t('Page {page}', { page: result.page })" class="size-full object-contain" loading="lazy">
               </div>
               <div class="flex items-center gap-1 border-t p-1.5">
                 <div class="min-w-0 flex-1 px-1">
-                  <p class="text-xs font-medium">Page {{ result.page }}</p>
+                  <p class="text-xs font-medium">{{ t('Page {page}', { page: result.page }) }}</p>
                   <p class="text-muted-foreground truncate text-xs tabular-nums">
                     {{ result.width }} × {{ result.height }} · {{ formatSize(result.blob.size) }}
                   </p>
                 </div>
                 <Button as-child variant="ghost" size="icon-xs">
-                  <a :href="result.url" :download="result.name" :aria-label="`Download page ${result.page}`">
+                  <a :href="result.url" :download="result.name" :aria-label="t('Download page {page}', { page: result.page })">
                     <Download />
                   </a>
                 </Button>
@@ -236,10 +236,10 @@ onBeforeUnmount(reset)
           </ol>
           <p v-if="failedPages.length" class="text-destructive flex items-center gap-1.5 text-sm">
             <CircleAlert class="size-4 shrink-0" />
-            {{ failedPages.length === 1 ? 'Page' : 'Pages' }} {{ failedPages.join(', ') }} could not be converted.
+            {{ failedPages.length === 1 ? t('Page {page} could not be converted.', { page: failedPages[0] }) : t('Pages {pages} could not be converted.', { pages: failedPages.join(', ') }) }}
           </p>
           <p v-if="reduced" class="text-muted-foreground text-xs">
-            Some pages are very large, so they were saved at a lower resolution to fit in your browser's memory.
+            {{ t('Some pages are very large, so they were saved at a lower resolution to fit in your browser\'s memory.') }}
           </p>
         </CardContent>
       </Card>
@@ -251,14 +251,14 @@ onBeforeUnmount(reset)
           <OptionPicker v-model="dpi" :group="RESOLUTIONS" :disabled="running" />
 
           <div class="space-y-2">
-            <h3 class="text-sm font-semibold">Pages</h3>
+            <h3 class="text-sm font-semibold">{{ t('Pages') }}</h3>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="allPages" type="radio" :value="true" :disabled="running" class="accent-primary">
-              All {{ pageCount }} pages
+              {{ t('All {pageCount} pages', { pageCount }) }}
             </label>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="allPages" type="radio" :value="false" :disabled="running" class="accent-primary">
-              Choose pages
+              {{ t('Choose pages') }}
             </label>
             <template v-if="!allPages">
               <input
@@ -266,28 +266,28 @@ onBeforeUnmount(reset)
                 type="text"
                 inputmode="numeric"
                 placeholder="e.g. 1-3, 5, 8-"
-                aria-label="Pages to convert"
+                :aria-label="t('Pages to convert')"
                 :disabled="running"
                 class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none focus-visible:ring-3 disabled:opacity-50"
               >
               <p class="text-xs" :class="ranges.trim() && selection.error ? 'text-destructive' : 'text-muted-foreground'">
-                {{ ranges.trim() && selection.error ? selection.error : 'Separate with commas. "8-" means page 8 to the end.' }}
+                {{ ranges.trim() && selection.error ? selection.error : t('Separate with commas. "8-" means page 8 to the end.') }}
               </p>
             </template>
             <p v-if="tooMany" class="text-destructive text-xs">
-              You can convert up to {{ MAX_PAGES }} pages at a time. Choose fewer pages.
+              {{ t('You can convert up to {max} pages at a time. Choose fewer pages.', { max: MAX_PAGES }) }}
             </p>
           </div>
 
           <Button class="w-full" :disabled="running || !pages.length || tooMany" @click="convert">
             <LoaderCircle v-if="running" class="animate-spin" />
-            <template v-if="running">Converting page {{ results.length + failedPages.length + 1 }} of {{ pages.length }}…</template>
-            <template v-else>Convert {{ pages.length }} {{ pages.length === 1 ? 'page' : 'pages' }}</template>
+            <template v-if="running">{{ t('Converting page {length} of {count}…', { length: results.length + failedPages.length + 1, count: pages.length }) }}</template>
+            <template v-else>{{ pages.length === 1 ? t('Convert 1 page') : t('Convert {count} pages', { count: pages.length }) }}</template>
           </Button>
           <Button v-if="results.length > 1 && !running" variant="outline" class="w-full" :disabled="zipping" @click="downloadAll">
             <LoaderCircle v-if="zipping" class="animate-spin" />
             <FileArchive v-else />
-            Download all (ZIP)
+            {{ t('Download all (ZIP)') }}
           </Button>
         </CardContent>
       </Card>

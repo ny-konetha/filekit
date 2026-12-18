@@ -3,6 +3,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { Download, FileText, Hash, LoaderCircle, RotateCcw, ShieldCheck } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { t } from '@/lib/i18n'
 import { formatSize } from '@/lib/imageProcess'
 import { parsePageRanges } from '@/lib/pageRanges'
 import {
@@ -25,18 +26,18 @@ const pdfjsAssets = `/pdfjs/${useRuntimeConfig().public.pdfjsVersion}`
 const MAX_FILE_SIZE = 200 * 1024 * 1024
 
 const POSITIONS: { value: NumberPosition, label: string }[] = [
-  { value: 'top-left', label: 'Top left' },
-  { value: 'top-center', label: 'Top center' },
-  { value: 'top-right', label: 'Top right' },
-  { value: 'bottom-left', label: 'Bottom left' },
-  { value: 'bottom-center', label: 'Bottom center' },
-  { value: 'bottom-right', label: 'Bottom right' },
+  { value: 'top-left', label: t('Top left') },
+  { value: 'top-center', label: t('Top center') },
+  { value: 'top-right', label: t('Top right') },
+  { value: 'bottom-left', label: t('Bottom left') },
+  { value: 'bottom-center', label: t('Bottom center') },
+  { value: 'bottom-right', label: t('Bottom right') },
 ]
 const FORMATS: NumberFormat[] = ['n', 'page-n', 'n-of-total', 'page-n-of-total']
 const SIZES = [
-  { value: 9, label: 'Small' },
-  { value: 11, label: 'Medium' },
-  { value: 14, label: 'Large' },
+  { value: 9, label: t('Small') },
+  { value: 11, label: t('Medium|size') },
+  { value: 14, label: t('Large') },
 ]
 type Which = 'all' | 'skip-first' | 'custom'
 
@@ -59,7 +60,7 @@ const selection = computed(() => {
   if (which.value === 'all')
     return parsePageRanges('', pageCount.value)
   if (which.value === 'skip-first')
-    return pageCount.value > 1 ? { pages: Array.from({ length: pageCount.value - 1 }, (_, i) => i + 2) } : { error: 'This PDF has only one page.' }
+    return pageCount.value > 1 ? { pages: Array.from({ length: pageCount.value - 1 }, (_, i) => i + 2) } : { error: t('This PDF has only one page.') }
   return parsePageRanges(ranges.value, pageCount.value)
 })
 const pages = computed(() => selection.value.pages ?? [])
@@ -127,7 +128,7 @@ async function onSelect(selected: File) {
     await updatePreview()
   }
   catch (err: any) {
-    error.value = err instanceof PdfRenderError ? err.message : 'Could not open this PDF.'
+    error.value = err instanceof PdfRenderError ? err.message : t('Could not open this PDF.')
     file.value = null
   }
   finally {
@@ -152,7 +153,7 @@ async function save() {
     result.value = { url: URL.createObjectURL(blob), size: blob.size }
   }
   catch (err: any) {
-    error.value = err instanceof PdfEditError ? err.message : 'Could not add page numbers to this PDF.'
+    error.value = err instanceof PdfEditError ? err.message : t('Could not add page numbers to this PDF.')
   }
   finally {
     saving.value = false
@@ -183,11 +184,10 @@ onBeforeUnmount(reset)
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <Hash class="size-7" />
-        Add Page Numbers to PDF
+        {{ t('Add Page Numbers to PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        Number the pages of a PDF: choose where the numbers go, how they look, and which pages get them. Skip a cover
-        page or start from any number. It all happens in your browser, so your PDF is never uploaded.
+        {{ t('Number the pages of a PDF: choose where the numbers go, how they look, and which pages get them. Skip a cover page or start from any number. It all happens in your browser, so your PDF is never uploaded.') }}
       </p>
     </header>
 
@@ -196,19 +196,19 @@ onBeforeUnmount(reset)
     <template v-if="!pdf">
       <div v-if="opening" class="text-muted-foreground flex items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-sm">
         <LoaderCircle class="size-4 animate-spin" />
-        Opening {{ file?.name }}…
+        {{ t('Opening {name}…', { name: file?.name }) }}
       </div>
       <FileDropzone
         v-else
         :accept="['application/pdf']"
         :max-size="MAX_FILE_SIZE"
-        :hint="`PDF · up to ${formatSize(MAX_FILE_SIZE)}`"
+        :hint="t('PDF · up to {size}', { size: formatSize(MAX_FILE_SIZE) })"
         @select="onSelect"
         @error="message => (error = message)"
       />
       <p class="text-muted-foreground flex items-center justify-center gap-1.5 text-sm">
         <ShieldCheck class="size-4" />
-        Your PDF is changed on your device and never uploaded.
+        {{ t('Your PDF is changed on your device and never uploaded.') }}
       </p>
     </template>
 
@@ -221,12 +221,12 @@ onBeforeUnmount(reset)
             <span class="truncate">{{ file?.name }}</span>
           </CardTitle>
           <CardDescription>
-            {{ pageCount }} {{ pageCount === 1 ? 'page' : 'pages' }} · {{ formatSize(file?.size ?? 0) }}
+            {{ pageCount }} {{ pageCount === 1 ? t('page') : t('pages') }} · {{ formatSize(file?.size ?? 0) }}
           </CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" @click="reset">
               <RotateCcw />
-              New PDF
+              {{ t('New PDF') }}
             </Button>
           </CardAction>
         </CardHeader>
@@ -237,7 +237,7 @@ onBeforeUnmount(reset)
               class="h-auto max-h-[32rem] w-auto max-w-full bg-white shadow-sm"
               :style="{ aspectRatio: `${preview.width} / ${preview.height}` }"
               role="img"
-              :aria-label="`Preview of page ${preview.page}${previewLabel ? ` with its number, ${previewLabel.text}` : ''}`"
+              :aria-label="t('Preview of page {page}{text}', { page: preview.page, text: previewLabel ? t(' with its number, {text}', { text: previewLabel.text }) : '' })"
             >
               <image :href="preview.url" x="0" y="0" :width="preview.width" :height="preview.height" />
               <text
@@ -252,7 +252,7 @@ onBeforeUnmount(reset)
             </svg>
           </div>
           <p v-if="preview" class="text-muted-foreground text-center text-xs">
-            Preview of page {{ preview.page }}, the first page that gets a number.
+            {{ t('Preview of page {page}, the first page that gets a number.', { page: preview.page }) }}
           </p>
         </CardContent>
       </Card>
@@ -261,7 +261,7 @@ onBeforeUnmount(reset)
       <Card class="self-start">
         <CardContent class="space-y-5">
           <div class="space-y-2">
-            <h3 id="position-label" class="text-sm font-semibold">Position</h3>
+            <h3 id="position-label" class="text-sm font-semibold">{{ t('Position') }}</h3>
             <div role="radiogroup" aria-labelledby="position-label" class="grid w-40 grid-cols-3 gap-1.5 rounded-md border p-2">
               <button
                 v-for="option in POSITIONS"
@@ -284,7 +284,7 @@ onBeforeUnmount(reset)
           </div>
 
           <div class="space-y-2">
-            <h3 class="text-sm font-semibold">Format</h3>
+            <h3 class="text-sm font-semibold">{{ t('Format') }}</h3>
             <label v-for="option in formats" :key="option.value" class="flex items-center gap-2 text-sm">
               <input v-model="format" type="radio" :value="option.value" class="accent-primary">
               {{ option.example }}
@@ -292,7 +292,7 @@ onBeforeUnmount(reset)
           </div>
 
           <div class="space-y-2">
-            <h3 id="size-label" class="text-sm font-semibold">Size</h3>
+            <h3 id="size-label" class="text-sm font-semibold">{{ t('Size') }}</h3>
             <div role="radiogroup" aria-labelledby="size-label" class="grid grid-cols-3 gap-1.5">
               <button
                 v-for="option in SIZES"
@@ -310,18 +310,18 @@ onBeforeUnmount(reset)
           </div>
 
           <div class="space-y-2">
-            <h3 class="text-sm font-semibold">Pages</h3>
+            <h3 class="text-sm font-semibold">{{ t('Pages') }}</h3>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="which" type="radio" value="all" class="accent-primary">
-              All {{ pageCount }} pages
+              {{ t('All {pageCount} pages', { pageCount }) }}
             </label>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="which" type="radio" value="skip-first" class="accent-primary">
-              Skip the first page (cover)
+              {{ t('Skip the first page (cover)') }}
             </label>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="which" type="radio" value="custom" class="accent-primary">
-              Choose pages
+              {{ t('Choose pages') }}
             </label>
             <template v-if="which === 'custom'">
               <input
@@ -329,18 +329,18 @@ onBeforeUnmount(reset)
                 type="text"
                 inputmode="numeric"
                 placeholder="e.g. 3-"
-                aria-label="Pages to number"
+                :aria-label="t('Pages to number')"
                 class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
               >
               <p class="text-xs" :class="ranges.trim() && selection.error ? 'text-destructive' : 'text-muted-foreground'">
-                {{ ranges.trim() && selection.error ? selection.error : 'Separate with commas. "3-" means page 3 to the end.' }}
+                {{ ranges.trim() && selection.error ? selection.error : t('Separate with commas. "3-" means page 3 to the end.') }}
               </p>
             </template>
             <p v-else-if="selection.error" class="text-destructive text-xs">{{ selection.error }}</p>
           </div>
 
           <div class="space-y-2">
-            <label for="start-number" class="text-sm font-semibold">Start at</label>
+            <label for="start-number" class="block text-sm font-semibold">{{ t('Start at') }}</label>
             <input
               id="start-number"
               v-model.number="start"
@@ -349,19 +349,19 @@ onBeforeUnmount(reset)
               max="99999"
               class="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-24 rounded-md border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
             >
-            <p class="text-muted-foreground text-xs">The number on the first numbered page.</p>
+            <p class="text-muted-foreground text-xs">{{ t('The number on the first numbered page.') }}</p>
           </div>
 
           <Button v-if="!result" class="w-full" :disabled="saving || !pages.length" @click="save">
             <LoaderCircle v-if="saving" class="animate-spin" />
-            {{ saving ? 'Adding page numbers…' : `Number ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}` }}
+            {{ saving ? t('Adding page numbers…') : t('Number {count} {pages}', { count: pages.length, pages: pages.length === 1 ? t('page') : t('pages') }) }}
           </Button>
           <template v-else>
             <p class="text-sm"><span class="font-medium">{{ fileName }}</span> · {{ formatSize(result.size) }}</p>
             <Button as-child class="w-full">
               <a :href="result.url" :download="fileName">
                 <Download />
-                Download PDF
+                {{ t('Download PDF') }}
               </a>
             </Button>
           </template>

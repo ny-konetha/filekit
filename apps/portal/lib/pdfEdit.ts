@@ -2,6 +2,7 @@
 // opening a PDF for editing, and placing things on a page as it is seen.
 
 import type { PDFDocument, PDFPage } from 'pdf-lib'
+import { t } from '@/lib/i18n'
 
 export class PdfEditError extends Error {}
 
@@ -13,8 +14,8 @@ export async function loadEditablePdf(file: File, action: string): Promise<PDFDo
   }
   catch (err: any) {
     if (err?.name === 'EncryptedPDFError' || /encrypt/i.test(err?.message ?? ''))
-      throw new PdfEditError(`This PDF has editing restrictions (a password), so ${action}. Remove it with the Unlock PDF tool first, then try again.`)
-    throw new PdfEditError('Could not read this PDF. Is it a valid PDF?')
+      throw new PdfEditError(t('This PDF has editing restrictions (a password), so {action}. Remove it with the Unlock PDF tool first, then try again.', { action }))
+    throw new PdfEditError(t('Could not read this PDF. Is it a valid PDF?'))
   }
 }
 

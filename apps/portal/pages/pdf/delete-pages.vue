@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { FileMinus } from '@lucide/vue'
+import { t } from '@/lib/i18n'
 
 useToolSeo('/pdf/delete-pages')
 </script>
@@ -10,10 +11,10 @@ useToolSeo('/pdf/delete-pages')
       <p class="text-muted-foreground text-sm">PDF</p>
       <h1 class="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <FileMinus class="size-7" />
-        Delete PDF Pages
+        {{ t('Delete PDF Pages') }}
       </h1>
       <p class="text-muted-foreground">
-        Remove unwanted pages from a PDF. Select the pages to delete, check the result, and save the new PDF. It all happens in your browser.
+        {{ t('Remove unwanted pages from a PDF. Select the pages to delete, check the result, and save the new PDF. It all happens in your browser.') }}
       </p>
     </header>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Eraser, ImagePlus, LoaderCircle, PenLine } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
+import { t } from '@/lib/i18n'
 import { formatSize, IMAGE_ACCEPT, ImageProcessError } from '@/lib/imageProcess'
 import {
   imageSignature,
@@ -21,9 +22,9 @@ const emit = defineEmits<{
 
 type Mode = 'draw' | 'type' | 'upload'
 const MODES: { value: Mode, label: string }[] = [
-  { value: 'draw', label: 'Draw' },
-  { value: 'type', label: 'Type' },
-  { value: 'upload', label: 'Upload' },
+  { value: 'draw', label: t('Draw') },
+  { value: 'type', label: t('Type') },
+  { value: 'upload', label: t('Upload') },
 ]
 
 const mode = ref<Mode>('draw')
@@ -166,7 +167,7 @@ async function updateUploadPreview() {
       emit('error', 'No signature was found in this image. Use a photo of dark ink on light paper.')
   }
   catch (err: any) {
-    emit('error', err instanceof ImageProcessError ? err.message : 'Could not read this image.')
+    emit('error', err instanceof ImageProcessError ? err.message : t('Could not read this image.'))
   }
 }
 watch([upload, removeBackground], updateUploadPreview)
@@ -176,7 +177,7 @@ function onUpload(event: Event) {
   const chosen = input.files?.[0] ?? null
   input.value = ''
   if (chosen && chosen.size > MAX_PHOTO_SIZE) {
-    emit('error', `This photo is too big. Choose one up to ${formatSize(MAX_PHOTO_SIZE)}.`)
+    emit('error', t('This photo is too big. Choose one up to {size}.', { size: formatSize(MAX_PHOTO_SIZE) }))
     return
   }
   upload.value = chosen
@@ -226,7 +227,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-3">
-    <div role="tablist" aria-label="How to make your signature" class="bg-muted grid grid-cols-3 gap-1 rounded-md p-1">
+    <div role="tablist" :aria-label="t('How to make your signature')" class="bg-muted grid grid-cols-3 gap-1 rounded-md p-1">
       <button
         v-for="option in MODES"
         :key="option.value"
@@ -247,20 +248,20 @@ onBeforeUnmount(() => {
         <canvas
           ref="pad"
           class="h-36 w-full touch-none rounded-md border bg-white"
-          aria-label="Signature pad: draw your signature here"
+          :aria-label="t('Signature pad: draw your signature here')"
           @pointerdown="onPadDown"
           @pointermove="onPadMove"
           @pointerup="onPadUp"
           @pointercancel="onPadUp"
         />
         <span v-if="!strokes.length" class="text-muted-foreground pointer-events-none absolute inset-0 flex items-center justify-center text-sm">
-          Sign here with your mouse or finger
+          {{ t('Sign here with your mouse or finger') }}
         </span>
         <div class="pointer-events-none absolute inset-x-6 bottom-8 border-b border-dashed border-neutral-300" />
       </div>
       <Button variant="ghost" size="sm" :disabled="!strokes.length" @click="clearPad">
         <Eraser />
-        Clear
+        {{ t('Clear') }}
       </Button>
     </div>
 
@@ -270,11 +271,11 @@ onBeforeUnmount(() => {
         v-model="name"
         type="text"
         maxlength="60"
-        placeholder="Your name"
-        aria-label="Your name"
+        :placeholder="t('Your name')"
+        :aria-label="t('Your name')"
         class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none focus-visible:ring-3"
       >
-      <div role="radiogroup" aria-label="Handwriting style" class="space-y-1.5">
+      <div role="radiogroup" :aria-label="t('Handwriting style')" class="space-y-1.5">
         <button
           v-for="font in SIGNATURE_FONTS"
           :key="font.family"
@@ -287,7 +288,7 @@ onBeforeUnmount(() => {
           :style="{ fontFamily: `'${font.family}', cursive`, color: ink, visibility: fontsReady ? 'visible' : 'hidden' }"
           @click="family = font.family"
         >
-          {{ name.trim() || 'Your name' }}
+          {{ name.trim() || t('Your name') }}
         </button>
       </div>
     </div>
@@ -296,7 +297,7 @@ onBeforeUnmount(() => {
     <div v-if="mode === 'upload'" class="space-y-2">
       <label class="hover:bg-accent/50 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed p-4 text-sm">
         <ImagePlus class="size-4" />
-        {{ upload ? 'Choose another photo' : 'Choose a photo of your signature' }}
+        {{ upload ? t('Choose another photo') : t('Choose a photo of your signature') }}
         <input type="file" :accept="IMAGE_ACCEPT.join(',')" class="sr-only" @change="onUpload">
       </label>
       <div
@@ -304,17 +305,17 @@ onBeforeUnmount(() => {
         class="flex h-28 items-center justify-center rounded-md border p-2"
         style="background: repeating-conic-gradient(#f1f1f1 0% 25%, #fff 0% 50%) 0 0 / 16px 16px"
       >
-        <img :src="uploadPreview.url" alt="Your signature" class="max-h-full max-w-full">
+        <img :src="uploadPreview.url" :alt="t('Your signature')" class="max-h-full max-w-full">
       </div>
       <label class="flex items-center gap-2 text-sm">
         <input v-model="removeBackground" type="checkbox" class="accent-primary">
-        Remove the paper background
+        {{ t('Remove the paper background') }}
       </label>
-      <p class="text-muted-foreground text-xs">Sign on white paper with a dark pen and take a sharp, well-lit photo.</p>
+      <p class="text-muted-foreground text-xs">{{ t('Sign on white paper with a dark pen and take a sharp, well-lit photo.') }}</p>
     </div>
 
     <div v-if="mode !== 'upload'" class="flex items-center gap-2">
-      <span class="text-sm">Ink</span>
+      <span class="text-sm">{{ t('Ink') }}</span>
       <button
         v-for="color in INK_COLORS"
         :key="color.css"
@@ -322,7 +323,7 @@ onBeforeUnmount(() => {
         class="size-6 rounded-full border-2 transition-shadow"
         :class="ink === color.css ? 'border-background ring-primary ring-2' : 'border-transparent'"
         :style="{ backgroundColor: color.css }"
-        :aria-label="`${color.label} ink`"
+        :aria-label="t('{label} ink', { label: t(color.label) })"
         :aria-pressed="ink === color.css"
         @click="ink = color.css"
       />
@@ -331,7 +332,7 @@ onBeforeUnmount(() => {
     <Button class="w-full" :disabled="!canCreate || busy" @click="create">
       <LoaderCircle v-if="busy" class="animate-spin" />
       <PenLine v-else />
-      Add signature
+      {{ t('Add signature') }}
     </Button>
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
 import { toolFaq } from '@/lib/faq'
+import { localePath, t } from '@/lib/i18n'
 
 // Questions and answers under a tool. They are in the page's HTML (closed
 // <details> still count for search engines) and given as FAQPage data too.
@@ -28,7 +29,7 @@ useHead({
 <template>
   <section aria-labelledby="faq-heading" class="mx-auto mt-20 max-w-3xl">
     <h2 id="faq-heading" class="mb-4 text-xl font-semibold tracking-tight">
-      Frequently asked questions
+      {{ t('Frequently asked questions') }}
     </h2>
     <div class="divide-y border-y">
       <details v-for="item in faq" :key="item.question" class="group">
@@ -42,11 +43,11 @@ useHead({
         <p class="text-muted-foreground pb-4 leading-7">
           {{ item.answer }}
           <NuxtLink
-            v-if="item.answer.includes('Privacy Policy')"
-            to="/privacy"
+            v-if="item.privacy"
+            :to="localePath('/privacy')"
             class="text-primary font-medium underline underline-offset-4"
           >
-            Read the Privacy Policy
+            {{ t('Read the Privacy Policy') }}
           </NuxtLink>
         </p>
       </details>

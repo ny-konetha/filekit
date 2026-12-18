@@ -1,6 +1,8 @@
+import { localePath, locale, LOCALES, t } from '@/lib/i18n'
 import { findTool, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from '@/lib/tools'
 
 interface PageSeo {
+  /** Without a language prefix */
   path: string
   /** Page title; " · Filekit" is added unless `fullTitle` */
   title: string
@@ -17,7 +19,7 @@ export function siteUrl(): string {
 /** Title, description, canonical URL, social sharing preview and structured data. */
 export function usePageSeo({ path, title, description, fullTitle = false, jsonLd = [] }: PageSeo) {
   const base = siteUrl()
-  const url = `${base}${path}`
+  const url = `${base}${localePath(path)}`
   const shareTitle = fullTitle ? title : `${title} · ${SITE_NAME}`
   const image = `${base}/og-image.png`
 
@@ -31,16 +33,21 @@ export function usePageSeo({ path, title, description, fullTitle = false, jsonLd
     ogImage: image,
     ogImageWidth: 1200,
     ogImageHeight: 630,
-    ogImageAlt: `${SITE_NAME}: ${SITE_TAGLINE}`,
+    ogImageAlt: `${SITE_NAME}: ${t(SITE_TAGLINE)}`,
     twitterTitle: shareTitle,
     twitterDescription: description,
     twitterImage: image,
   })
   useHead({
-    link: [{ rel: 'canonical', href: url }],
+    link: [
+      { rel: 'canonical', href: url },
+      // The same page in every language, so search engines show the right one
+      ...LOCALES.map(l => ({ rel: 'alternate' as const, hreflang: l.tag, href: `${base}${localePath(path, l.code)}` })),
+      { rel: 'alternate', hreflang: 'x-default', href: `${base}${path}` },
+    ],
     script: jsonLd.map(data => ({
       type: 'application/ld+json',
-      innerHTML: JSON.stringify({ '@context': 'https://schema.org', ...data }),
+      innerHTML: JSON.stringify({ '@context': 'https://schema.org', 'inLanguage': data['@type'] === 'WebSite' || data['@type'] === 'WebApplication' ? locale() : undefined, ...data }),
     })),
   })
 }
@@ -51,25 +58,25 @@ export function useToolSeo(path: string) {
   const base = siteUrl()
   usePageSeo({
     path,
-    title: tool.seoTitle,
-    description: tool.seoDescription,
+    title: t(tool.seoTitle),
+    description: t(tool.seoDescription),
     jsonLd: [
       {
         '@type': 'WebApplication',
-        'name': tool.title,
-        'url': `${base}${path}`,
-        'description': tool.seoDescription,
+        'name': t(tool.title),
+        'url': `${base}${localePath(path)}`,
+        'description': t(tool.seoDescription),
         'applicationCategory': 'UtilitiesApplication',
         'operatingSystem': 'Any',
         'browserRequirements': 'Requires JavaScript',
         'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'USD' },
-        'isPartOf': { '@type': 'WebSite', 'name': SITE_NAME, 'url': `${base}/` },
+        'isPartOf': { '@type': 'WebSite', 'name': SITE_NAME, 'url': `${base}${localePath('/')}` },
       },
       {
         '@type': 'BreadcrumbList',
         'itemListElement': [
-          { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}/` },
-          { '@type': 'ListItem', 'position': 2, 'name': tool.title, 'item': `${base}${path}` },
+          { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}${localePath('/')}` },
+          { '@type': 'ListItem', 'position': 2, 'name': t(tool.title), 'item': `${base}${localePath(path)}` },
         ],
       },
     ],
@@ -81,12 +88,12 @@ export function useHomeSeo() {
   const base = siteUrl()
   usePageSeo({
     path: '/',
-    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+    title: `${SITE_NAME}: ${t(SITE_TAGLINE)}`,
     fullTitle: true,
-    description: SITE_DESCRIPTION,
+    description: t(SITE_DESCRIPTION),
     jsonLd: [
-      { '@type': 'WebSite', 'name': SITE_NAME, 'url': `${base}/`, 'description': SITE_DESCRIPTION },
-      { '@type': 'Organization', 'name': SITE_NAME, 'url': `${base}/`, 'logo': `${base}/icon-512.png` },
+      { '@type': 'WebSite', 'name': SITE_NAME, 'url': `${base}${localePath('/')}`, 'description': t(SITE_DESCRIPTION) },
+      { '@type': 'Organization', 'name': SITE_NAME, 'url': `${base}${localePath('/')}`, 'logo': `${base}/icon-512.png` },
     ],
   })
 }
@@ -102,15 +109,15 @@ export function useInfoPageSeo(path: string, title: string, description: string,
       {
         '@type': type,
         'name': title,
-        'url': `${base}${path}`,
+        'url': `${base}${localePath(path)}`,
         'description': description,
-        'isPartOf': { '@type': 'WebSite', 'name': SITE_NAME, 'url': `${base}/` },
+        'isPartOf': { '@type': 'WebSite', 'name': SITE_NAME, 'url': `${base}${localePath('/')}` },
       },
       {
         '@type': 'BreadcrumbList',
         'itemListElement': [
-          { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}/` },
-          { '@type': 'ListItem', 'position': 2, 'name': title, 'item': `${base}${path}` },
+          { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}${localePath('/')}` },
+          { '@type': 'ListItem', 'position': 2, 'name': title, 'item': `${base}${localePath(path)}` },
         ],
       },
     ],

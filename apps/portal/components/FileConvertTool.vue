@@ -3,6 +3,7 @@ import { Download, FileText, LoaderCircle, RotateCcw } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFiles } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 // Shared UI for tools that upload one file and get one file back,
 // e.g. a PDF in, an Excel workbook out. Options go in the default slot, and
@@ -29,8 +30,8 @@ const props = withDefaults(defineProps<{
   fields: () => ({}),
   canConvert: true,
   fileNameSuffix: '',
-  newFileLabel: 'New file',
-  busyLabel: 'Converting…',
+  newFileLabel: () => t('New file'),
+  busyLabel: () => t('Converting…'),
 })
 
 const file = ref<File | null>(null)
@@ -43,7 +44,7 @@ const saving = computed(() => {
   if (!file.value || !result.value)
     return null
   const percent = Math.round((1 - result.value.size / file.value.size) * 100)
-  return percent > 0 ? `${percent}% smaller` : null
+  return percent > 0 ? t('{percent}% smaller', { percent }) : null
 })
 
 const fileName = computed(() =>
@@ -151,12 +152,12 @@ onBeforeUnmount(reset)
             <span v-if="showSaving && saving" class="text-foreground font-medium"> · {{ saving }}</span>
           </p>
           <p v-if="showSaving && !saving" class="text-muted-foreground text-sm">
-            This file is already well compressed, so it couldn't be made smaller. Try a stronger level, or download it as it is.
+            {{ t('This file is already well compressed, so it couldn\'t be made smaller. Try a stronger level, or download it as it is.') }}
           </p>
           <Button as-child class="w-full">
             <a :href="result.url" :download="fileName">
               <Download />
-              Download {{ resultLabel }}
+              {{ t('Download {resultLabel}', { resultLabel }) }}
             </a>
           </Button>
         </template>
