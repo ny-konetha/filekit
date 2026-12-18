@@ -227,6 +227,27 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/redact': {
+    limits: msg('PDFs up to 200 MB.'),
+    extra: [
+      {
+        question: msg('Is the text under the black boxes really removed?'),
+        answer: msg('Yes. Every page with a box is replaced by a picture of the page with the boxes painted in, so there is no text underneath to copy, search or uncover. The new file also leaves out the old title, author, bookmarks and attachments.'),
+      },
+      {
+        question: msg('Why can\'t I select text on a redacted page?'),
+        answer: msg('Because that page is now a picture, which is what makes the removal certain. Pages without boxes normally keep their text and quality.'),
+      },
+      {
+        question: msg('Can I black out a name on every page at once?'),
+        answer: msg('Yes. Type it under "Find and mark text" and every match gets a box. Look through the pages before you save: text inside pictures and scans can\'t be found this way, and needs a box drawn by hand.'),
+      },
+      {
+        question: msg('Can I undo a redaction?'),
+        answer: msg('Not in the saved PDF: the content is gone from it. Your original file isn\'t changed, so keep it if you may need it, and make sure the redacted copy is the one you share.'),
+      },
+    ],
+  },
   '/pdf/edit': {
     limits: msg('PDFs up to 200 MB. Pictures up to 20 MB.'),
     extra: [
@@ -236,7 +257,7 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
       {
         question: msg('Does white-out remove the text underneath?'),
-        answer: msg('No. It hides it on the page, but the text is still in the file and can be copied or found by searching. Don\'t use white-out to hide private information.'),
+        answer: msg('No. It hides it on the page, but the text is still in the file and can be copied or found by searching. To hide private information, use Redact PDF instead.'),
       },
       {
         question: msg('Which languages can I type?'),

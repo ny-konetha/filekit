@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { PageOverlay } from '@/composables/usePageOverlay'
 import { t } from '@/lib/i18n'
-import type { OverlayImage, OverlayItem } from '@/lib/pdfOverlay'
+import type { Box, OverlayImage, OverlayItem } from '@/lib/pdfOverlay'
 import { ChevronLeft, ChevronRight, Download, FileText, LoaderCircle, Maximize2, Minimize2, RotateCcw, ShieldCheck, SlidersHorizontal, ZoomIn, ZoomOut } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatSize } from '@/lib/imageProcess'
 import { byLayer } from '@/lib/pdfOverlay'
 
-// The shared layout of Sign PDF and Edit PDF: choose a PDF, then the page shown
+// The shared layout of Sign PDF, Edit PDF and Redact PDF: choose a PDF, then the page shown
 // with what's placed on it, the tool's own controls (the slot) beside it, and
 // saving below them.
 
@@ -22,12 +22,16 @@ const props = defineProps<{
   savingLabel: string
   /** Shown under the save button while nothing is placed */
   emptyHint: string
+  /** Dragging over the page with a mouse or pen draws a box */
+  drawable?: boolean
 }>()
 
 const emit = defineEmits<{
   save: []
   /** An item was double-clicked */
   edit: [item: OverlayItem]
+  /** A box was drawn on the page */
+  draw: [box: Box]
 }>()
 
 // Everything runs in the browser, so the limit is about memory, not uploads
@@ -39,7 +43,7 @@ const ZOOM_STEP = 1.25
 const NORMAL_HEIGHT = 672
 /** The viewport's padding (p-4) */
 const PAD = 16
-const KIND_LABELS: Record<OverlayItem['kind'], string> = { text: t('Text'), image: t('Picture'), whiteout: t('White-out'), highlight: t('Highlight'), rect: t('Rectangle') }
+const KIND_LABELS: Record<OverlayItem['kind'], string> = { text: t('Text'), image: t('Picture'), whiteout: t('White-out'), highlight: t('Highlight'), rect: t('Rectangle'), redact: t('Black box') }
 
 const pageFrame = ref<HTMLElement | null>(null)
 const viewport = ref<HTMLElement | null>(null)
@@ -71,6 +75,45 @@ watch(pageFrame, (frame) => {
   }
 })
 watch(() => props.editor.shown, () => nextTick(measureScale))
+
+// ---------- Drawing a box ----------
+
+const MIN_DRAWN = 4 // points: smaller is a click
+let drawStart: { x: number, y: number } | null = null
+const drawn = ref<Box | null>(null)
+
+function pagePoint(event: PointerEvent) {
+  const frame = pageFrame.value!.getBoundingClientRect()
+  const { width, height } = props.editor.shown!
+  return {
+    x: Math.min(Math.max((event.clientX - frame.left) / frame.width, 0), 1) * width,
+    y: Math.min(Math.max((event.clientY - frame.top) / frame.height, 0), 1) * height,
+  }
+}
+function onPagePointerDown(event: PointerEvent) {
+  props.editor.selectedId = null
+  // A finger scrolls the page instead
+  if (!props.drawable || event.pointerType === 'touch' || event.button !== 0)
+    return
+  drawStart = pagePoint(event)
+  pageFrame.value!.setPointerCapture(event.pointerId)
+}
+function onPagePointerMove(event: PointerEvent) {
+  if (!drawStart)
+    return
+  const { x, y } = pagePoint(event)
+  drawn.value = { x: Math.min(x, drawStart.x), y: Math.min(y, drawStart.y), width: Math.abs(x - drawStart.x), height: Math.abs(y - drawStart.y) }
+}
+function onPagePointerUp() {
+  if (drawStart && drawn.value && drawn.value.width >= MIN_DRAWN && drawn.value.height >= MIN_DRAWN)
+    emit('draw', drawn.value)
+  stopDrawing()
+}
+function stopDrawing() {
+  drawStart = null
+  drawn.value = null
+}
+watch(() => props.editor.shown, stopDrawing)
 
 // ---------- Zoom ----------
 
@@ -292,8 +335,12 @@ onBeforeUnmount(() => {
             v-if="editor.shown && frameWidth"
             ref="pageFrame"
             class="relative m-auto shrink-0 bg-white shadow-sm"
+            :class="drawable ? 'cursor-crosshair' : ''"
             :style="{ width: `${frameWidth}px`, aspectRatio: `${editor.shown.width} / ${editor.shown.height}` }"
-            @pointerdown.self="editor.selectedId = null"
+            @pointerdown.self="onPagePointerDown"
+            @pointermove="onPagePointerMove"
+            @pointerup="onPagePointerUp"
+            @pointercancel="stopDrawing"
           >
             <img :src="editor.shown.url" :alt="t('Page {page}', { page: editor.shown.page })" draggable="false" class="pointer-events-none size-full select-none">
             <PlacedItemBox
@@ -318,6 +365,11 @@ onBeforeUnmount(() => {
                 :image-url="item.kind === 'image' ? images.find(image => image.id === item.imageId)?.url : undefined"
               />
             </PlacedItemBox>
+            <div
+              v-if="drawn"
+              class="pointer-events-none absolute bg-black/50"
+              :style="{ left: `${drawn.x * editor.scale}px`, top: `${drawn.y * editor.scale}px`, width: `${drawn.width * editor.scale}px`, height: `${drawn.height * editor.scale}px` }"
+            />
           </div>
         </div>
         <div v-if="editor.rendering" class="bg-background/60 absolute inset-0 flex min-h-24 items-center justify-center rounded-lg">

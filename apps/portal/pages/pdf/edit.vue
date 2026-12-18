@@ -43,6 +43,7 @@ const TITLES: Record<OverlayItem['kind'], string> = {
   whiteout: t('Selected white-out'),
   highlight: t('Selected highlight'),
   rect: t('Selected rectangle'),
+  redact: '', // only in Redact PDF
 }
 
 const editor = usePageOverlay({ action: t('it can\'t be edited'), suffix: 'edited' })
@@ -64,7 +65,7 @@ async function addText() {
   await focusText(true)
 }
 
-function addShape(kind: ShapeItem['kind']) {
+function addShape(kind: Exclude<ShapeItem['kind'], 'redact'>) {
   const shapes = {
     whiteout: { size: [160, 32], color: '#ffffff' },
     highlight: { size: [160, 18], color: HIGHLIGHT_COLORS[0]!.css },
@@ -284,7 +285,7 @@ onBeforeUnmount(() => {
             </Button>
           </div>
           <p class="text-muted-foreground text-xs">
-            {{ t('White-out hides what\'s under it on the page, but that text is still in the file and can be copied out. Don\'t use it to hide private information.') }}
+            {{ t('White-out hides what\'s under it on the page, but that text is still in the file and can be copied out. To hide private information, use Redact PDF instead.') }}
           </p>
         </template>
 

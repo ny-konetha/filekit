@@ -38,7 +38,7 @@ export interface ImageItem extends Placed {
   imageId: number
 }
 
-export type ShapeKind = 'whiteout' | 'highlight' | 'rect'
+export type ShapeKind = 'whiteout' | 'highlight' | 'rect' | 'redact'
 
 interface ShapeBase extends Placed {
   color: string
@@ -70,7 +70,7 @@ export function nextImageId(): number {
 
 // Things are stacked by kind, not by when they were added, so new text always
 // sits on top of white-out, whatever order they were placed in.
-const LAYERS: Record<OverlayItem['kind'], number> = { whiteout: 0, highlight: 1, image: 2, rect: 3, text: 4 }
+const LAYERS: Record<OverlayItem['kind'], number> = { whiteout: 0, highlight: 1, image: 2, rect: 3, text: 4, redact: 5 }
 
 export function byLayer<T extends OverlayItem>(items: T[]): T[] {
   return [...items].sort((a, b) => LAYERS[a.kind] - LAYERS[b.kind])
@@ -225,7 +225,7 @@ export async function drawOverlay(file: File, items: OverlayItem[], images: Over
       const w = Math.min(item.strokeWidth, width / 2, height / 2)
       page.drawRectangle({ ...at(w / 2, height - w / 2), width: width - w, height: height - w, borderColor: rgb(...hexToRgb(item.color)), borderWidth: w, rotate })
     }
-    else {
+    else if (item.kind === 'text') {
       const font = await fontFor(item)
       const size = fontSize(item)
       const color = rgb(...hexToRgb(item.color))

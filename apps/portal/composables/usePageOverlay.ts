@@ -28,6 +28,8 @@ export interface PageOverlayOptions {
   action: string
   /** Added to the saved file's name, e.g. "signed" */
   suffix: string
+  /** Makes the saved PDF (default: the items drawn on the pages) */
+  write?: (file: File, items: OverlayItem[]) => Promise<Blob>
 }
 
 const PREVIEW_DPI = 130
@@ -181,6 +183,11 @@ export function usePageOverlay(options: PageOverlayOptions) {
     return items.value.at(-1)!
   }
 
+  /** Put items on any pages, without selecting them. */
+  function placeMany(added: (NewItem & { page: number })[]) {
+    items.value.push(...added.map(item => ({ ...item, id: nextItemId++ }) as OverlayItem))
+  }
+
   /** A picture or signature in the middle of the page, `share` of its width (smaller if it's tall). */
   function placeImage(image: OverlayImage, share = 0.35, maxWidth = 180) {
     if (!shown.value)
@@ -282,7 +289,7 @@ export function usePageOverlay(options: PageOverlayOptions) {
     error.value = null
     clearResult()
     try {
-      const blob = await drawOverlay(file.value, items.value, images, options.action)
+      const blob = await (options.write?.(file.value, items.value) ?? drawOverlay(file.value, items.value, images, options.action))
       result.value = { url: URL.createObjectURL(blob), size: blob.size }
     }
     catch (err: any) {
@@ -321,6 +328,7 @@ export function usePageOverlay(options: PageOverlayOptions) {
     reset,
     centred,
     place,
+    placeMany,
     placeImage,
     updateItem,
     removeItem,

@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { ArrowRightLeft, Combine, Crop, FileDown, FileImage, FileMinus, FileOutput, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Image, ImageDown, LayoutGrid, Lock, LockOpen, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp } from '@lucide/vue'
+import { ArrowRightLeft, Combine, Crop, FileDown, FileImage, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Image, ImageDown, LayoutGrid, Lock, LockOpen, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp } from '@lucide/vue'
 import { type Tool, type ToolGroup, tools } from '@/lib/tools'
 
 export interface NavItem extends Tool {
@@ -40,6 +40,7 @@ const TOOL_ICONS: Record<string, Component> = {
   '/pdf/watermark': Stamp,
   '/pdf/sign': Signature,
   '/pdf/edit': FilePen,
+  '/pdf/redact': EyeOff,
   '/pdf/to-excel': FileSpreadsheet,
   '/pdf/to-word': ScrollText,
 }

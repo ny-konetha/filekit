@@ -27,6 +27,8 @@ const lines = computed(() => {
 <template>
   <img v-if="item.kind === 'image'" :src="imageUrl" alt="" draggable="false" class="pointer-events-none size-full">
   <div v-else-if="item.kind === 'whiteout'" class="pointer-events-none size-full" :style="{ backgroundColor: item.color }" />
+  <!-- See-through, to check what's under it; solid in the saved PDF -->
+  <div v-else-if="item.kind === 'redact'" class="pointer-events-none size-full bg-black/70" />
   <div
     v-else-if="item.kind === 'highlight'"
     class="pointer-events-none size-full mix-blend-multiply"

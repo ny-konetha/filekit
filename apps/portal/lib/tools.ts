@@ -221,6 +221,16 @@ export const tools: Tool[] = [
       msg('Edit a PDF for free in your browser: add text, pictures and your signature, cover mistakes with white-out, highlight and draw boxes. Nothing is uploaded.'),
   },
   {
+    to: '/pdf/redact',
+    group: 'PDF',
+    runs: 'browser',
+    title: msg('Redact PDF'),
+    description: msg('Black out private information and remove it for good.'),
+    seoTitle: msg('Redact PDF Online: Black Out Text for Good, Free'),
+    seoDescription:
+      msg('Redact a PDF for free: black out names, numbers and pictures, or find and mark a word on every page. Really removed, not just covered. Nothing is uploaded.'),
+  },
+  {
     to: '/pdf/sign',
     group: 'PDF',
     runs: 'browser',

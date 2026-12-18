@@ -151,4 +151,8 @@ export default {
   'for how your files are handled.': 'para saber cómo tratamos tus archivos.',
   'Free online tools for images and PDFs': 'Herramientas online gratis para imágenes y PDF',
   'Extract text from images and PDFs, convert images to PDF and more. Nothing to install: it all works in your browser.': 'Extrae texto de imágenes y PDF, convierte imágenes a PDF y más. Sin instalar nada: todo funciona en tu navegador.',
+  'Redact PDF': 'Censurar PDF',
+  'Black out private information and remove it for good.': 'Tacha información privada y elimínala para siempre.',
+  'Redact PDF Online: Black Out Text for Good, Free': 'Censurar PDF online: tachar texto para siempre, gratis',
+  'Redact a PDF for free: black out names, numbers and pictures, or find and mark a word on every page. Really removed, not just covered. Nothing is uploaded.': 'Censura un PDF gratis: tacha nombres, números e imágenes, o busca y marca una palabra en todas las páginas. Se elimina de verdad, no solo se tapa. Sin subir nada.',
 }

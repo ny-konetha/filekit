@@ -49,7 +49,8 @@ export interface PageImage {
   reduced: boolean
 }
 
-export async function renderPage(pdf: PDFDocumentProxy, number: number, dpi: number, type: PageImageType, quality = 0.9): Promise<PageImage> {
+/** `paint` draws on top of the page; `scale` is pixels per point. */
+export async function renderPage(pdf: PDFDocumentProxy, number: number, dpi: number, type: PageImageType, quality = 0.9, paint?: (context: CanvasRenderingContext2D, scale: number) => void): Promise<PageImage> {
   const page = await pdf.getPage(number)
   try {
     let scale = dpi / 72
@@ -64,6 +65,14 @@ export async function renderPage(pdf: PDFDocumentProxy, number: number, dpi: num
     canvas.height = Math.floor(viewport.height)
     // White background (the default), so JPG and PNG look like the PDF
     await page.render({ canvas, viewport }).promise
+    if (paint) {
+      const context = canvas.getContext('2d')!
+      // Plain painting in pixels (not reset(), which also wipes the page)
+      context.setTransform(1, 0, 0, 1, 0, 0)
+      context.globalAlpha = 1
+      context.globalCompositeOperation = 'source-over'
+      paint(context, scale)
+    }
 
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality))
     canvas.width = canvas.height = 0 // free the memory now, not at the next GC

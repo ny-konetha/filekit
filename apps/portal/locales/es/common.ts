@@ -244,4 +244,5 @@ export default {
   'Black': 'Negro',
   'Blue': 'Azul',
   'Could not create the signature.': 'No se pudo crear la firma.',
+  'Black box': 'Recuadro negro',
 }
