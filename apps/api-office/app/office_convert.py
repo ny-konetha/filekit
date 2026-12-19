@@ -1,14 +1,14 @@
-"""Word and PowerPoint documents to PDF with LibreOffice.
+"""Word, PowerPoint and Excel documents to PDF with LibreOffice.
 
 The documents come from anyone, and an office file can ask for other files or
 web addresses to be put in it, run macros, and so on. So:
 
-- Only real Word and PowerPoint files are opened, each with its own import filter: a
+- Only real Word, PowerPoint and Excel files are opened, each with its own import filter: a
   web page or other format renamed to .doc never reaches LibreOffice.
 - Word files with web pages embedded in them ("altChunk") are refused: LibreOffice
   would load pictures from this server's disk into those.
 - Other files embedded in a document are left out: their preview pictures are shown.
-- profile.xcu turns off links, macros and network access.
+- profile.xcu turns off links, macros and network access, also for formulas.
 - LibreOffice runs without this process's environment (it has the AWS keys), in a
   new folder that is deleted afterwards.
 """
@@ -23,6 +23,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -31,24 +32,28 @@ from xml.etree import ElementTree
 
 import olefile
 
+from app import sheet_layout
+
 logger = logging.getLogger(__name__)
 
-# CloudFront gives up on a request after 60 seconds
+# For checking and converting. CloudFront gives up on a request after 60 seconds
 TIMEOUT_SECONDS = 50
-# What a .docx or .pptx may unpack to: a small file can hide a huge one
+# What a .docx, .pptx or .xlsx may unpack to: a small file can hide a huge one
 MAX_UNPACKED_BYTES = 400 * 1024 * 1024
 MAX_PARTS = 10_000
 
 PROFILE = Path(__file__).with_name("profile.xcu")
-# Charts count as active content. The newer formats (.docx, .pptx) need it on for them;
-# what else it would allow is taken out by _without_embedded_files. In .doc and .ppt
-# charts have preview pictures, so it stays off.
+# Charts count as active content. The newer formats (.docx, .pptx, .xlsx) and .xls need
+# it on for them; what else it would allow is taken out by _without_embedded_files and
+# _checked_ole. In .doc and .ppt charts have preview pictures, so it stays off.
 ACTIVE_CONTENT_OFF = '"DisableActiveContent" oor:op="fuse"><value>true<'
 ACTIVE_CONTENT_ON = ACTIVE_CONTENT_OFF.replace("true", "false")
 
 EMBEDDED_PAGE = "afchunk"
 # What relations to embedded files, controls and macros end with
 EMBEDDED = {EMBEDDED_PAGE, "oleobject", "package", "control", "activexcontrolbinary", "vbaproject"}
+# The same in .xls files: what their storages' names start with
+EMBEDDED_STORAGES = ("mbd", "lnk", "ctls", "_vba_project_cur")
 EMPTY_PART = "filekit/empty.bin"
 # LibreOffice only reads relations whose tags have no prefix
 ElementTree.register_namespace("", "http://schemas.openxmlformats.org/package/2006/relationships")
@@ -89,12 +94,14 @@ class Format:
   main_types: frozenset[str]
   extension: str
   import_filter: str
-  # The older one, an OLE file: the stream it must have, and whether that says "encrypted"
+  # The older one, an OLE file: the stream it must have (one of these), and whether that
+  # says "encrypted"
   old_extension: str
   old_import_filter: str
-  old_stream: str
+  old_streams: tuple[str, ...]
   old_encrypted: Callable[[bytes], bool]
   export_filter: str
+  old_charts_are_active: bool = False
 
 
 OPENXML = "application/vnd.openxmlformats-officedocument"
@@ -107,7 +114,7 @@ WORD = Format(
     import_filter="MS Word 2007 XML",
     old_extension="doc",
     old_import_filter="MS Word 97",
-    old_stream="WordDocument",
+    old_streams=("WordDocument",),
     old_encrypted=lambda stream: bool(int.from_bytes(stream[10:12], "little") & 0x0100),
     export_filter="writer_pdf_Export",
 )
@@ -122,16 +129,34 @@ POWERPOINT = Format(
     import_filter="Impress MS PowerPoint 2007 XML",
     old_extension="ppt",
     old_import_filter="MS PowerPoint 97",
-    old_stream="Current User",
+    old_streams=("Current User",),
     old_encrypted=lambda stream: stream[12:16] == bytes.fromhex("dfc4d1f3"),
     export_filter="impress_pdf_Export",
 )
+EXCEL = Format(
+    not_valid="Could not read this Excel file. Is it a valid .xlsx or .xls file?",
+    has_password="This Excel file is password-protected. Remove the password in Excel and try again.",
+    main_types=frozenset({
+        f"{OPENXML}.spreadsheetml.sheet.main+xml",
+        "application/vnd.ms-excel.sheet.macroEnabled.main+xml",  # .xlsm; its macros are left out
+    }),
+    extension="xlsx",
+    import_filter="Calc MS Excel 2007 XML",
+    old_extension="xls",
+    old_import_filter="MS Excel 97",
+    old_streams=("Workbook", "Book"),
+    old_encrypted=sheet_layout.has_password,
+    # Tags for screen readers would make the PDF of a long list 40 times as big
+    export_filter='calc_pdf_Export:{"UseTaggedPDF":{"type":"boolean","value":"false"}}',
+    old_charts_are_active=True,
+)
+WORKSHEET_TYPE = f"{OPENXML}.spreadsheetml.worksheet+xml"
 
 
 # ---------- What was uploaded ----------
 
-def _checked_package(data: bytes, kind: Format) -> bytes:
-  """A .docx or .pptx that is safe to open: checked, and without its embedded files."""
+def _checked_package(data: bytes, kind: Format, fit_columns: bool = False) -> bytes:
+  """A .docx, .pptx or .xlsx that is safe to open: checked, and without its embedded files."""
   try:
     with zipfile.ZipFile(io.BytesIO(data)) as package:
       parts = package.infolist()
@@ -146,12 +171,19 @@ def _checked_package(data: bytes, kind: Format) -> bytes:
       if not any(element.get("ContentType") in kind.main_types for element in types):
         raise OfficeConvertError(kind.not_valid)
 
+      sheets = {
+          element.get("PartName", "").lower().lstrip("/")
+          for element in types if element.get("ContentType") == WORKSHEET_TYPE
+      } if fit_columns else set()
+
       changed: dict[str, bytes] = {}
       for part, name in zip(parts, names, strict=True):
         if name.endswith(".rels"):
           without = _without_embedded_files(package.read(part), kind)
           if without is not None:
             changed[part.filename] = without
+        elif name in sheets:
+          changed[part.filename] = sheet_layout.fit_columns(package.read(part))
       return _replace_parts(package, changed) if changed else data
   except OfficeConvertError:
     raise
@@ -188,31 +220,43 @@ def _replace_parts(package: zipfile.ZipFile, changed: dict[str, bytes]) -> bytes
   return result.getvalue()
 
 
-def _check_ole(data: bytes, kind: Format) -> None:
-  """A .doc or .ppt, or a newer file with a password (stored in the same kind of container)."""
+def _checked_ole(data: bytes, kind: Format, fit_columns: bool = False) -> bytes:
+  """A .doc, .ppt or .xls that is safe to open. Newer files with a password are stored in
+  the same kind of container."""
+  copy = io.BytesIO(data)
   try:
-    with olefile.OleFileIO(io.BytesIO(data)) as ole:
+    with olefile.OleFileIO(copy, write_mode=True) as ole:
       if ole.exists("EncryptedPackage"):
         raise OfficeConvertError(kind.has_password)
-      if not ole.exists(kind.old_stream):
+      name = next((name for name in kind.old_streams if ole.exists(name)), None)
+      if not name:
         raise OfficeConvertError(kind.not_valid)
-      stream = ole.openstream(kind.old_stream).read(16)
+      stream = ole.openstream(name).read()
+      if kind.old_encrypted(stream):
+        raise OfficeConvertError(kind.has_password)
+      if kind is EXCEL:
+        for path in ole.listdir():
+          size = ole.get_size(path)
+          if size and path[0].lower().startswith(EMBEDDED_STORAGES):
+            ole.write_stream(path, bytes(size))
+        if fit_columns:
+          ole.write_stream(name, sheet_layout.fit_columns_xls(stream))
   except OfficeConvertError:
     raise
   except Exception as exc:
     raise OfficeConvertError(kind.not_valid) from exc
-  if kind.old_encrypted(stream):
-    raise OfficeConvertError(kind.has_password)
+  return copy.getvalue()
 
 
 # ---------- Converting ----------
 
-def to_pdf(data: bytes, kind: Format) -> bytes:
+def to_pdf(data: bytes, kind: Format, fit_columns: bool = False) -> bytes:
+  """`fit_columns` makes the columns of each Excel sheet fit on the page."""
+  deadline = time.monotonic() + TIMEOUT_SECONDS
   if data.startswith(b"PK"):
-    return _convert(_checked_package(data, kind), kind, old=False)
+    return _convert(_checked_package(data, kind, fit_columns), kind, False, deadline)
   if data.startswith(olefile.MAGIC):
-    _check_ole(data, kind)
-    return _convert(data, kind, old=True)
+    return _convert(_checked_ole(data, kind, fit_columns), kind, True, deadline)
   raise OfficeConvertError(kind.not_valid)
 
 
@@ -226,7 +270,7 @@ def _end_helpers(group: int) -> None:
       os.waitpid(-group, 0)
 
 
-def _convert(data: bytes, kind: Format, old: bool) -> bytes:
+def _convert(data: bytes, kind: Format, old: bool, deadline: float) -> bytes:
   soffice = shutil.which("soffice")
   if not soffice:
     raise ConverterMissing("LibreOffice isn't installed here. Run this service from its Docker image.")
@@ -237,7 +281,7 @@ def _convert(data: bytes, kind: Format, old: bool) -> bytes:
     settings = work / "profile" / "user"
     settings.mkdir(parents=True)
     profile = PROFILE.read_text(encoding="utf-8")
-    if not old:
+    if not old or kind.old_charts_are_active:
       profile = profile.replace(ACTIVE_CONTENT_OFF, ACTIVE_CONTENT_ON)
     (settings / "registrymodifications.xcu").write_text(profile, encoding="utf-8")
     source = work / f"document.{kind.old_extension if old else kind.extension}"
@@ -261,7 +305,7 @@ def _convert(data: bytes, kind: Format, old: bool) -> bytes:
         start_new_session=True,
     )
     try:
-      output, _ = process.communicate(timeout=TIMEOUT_SECONDS)
+      output, _ = process.communicate(timeout=max(deadline - time.monotonic(), 0))
     except subprocess.TimeoutExpired:
       os.killpg(process.pid, signal.SIGKILL)
       process.wait()

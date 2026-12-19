@@ -210,4 +210,11 @@ export default {
   'This usually takes a few seconds.': 'Suele tardar unos segundos.',
   'Turn a PowerPoint presentation into a PDF that anyone can open, with one page per slide. Fonts, pictures, charts and tables are kept. Works with .pptx, .ppt and slide shows (.ppsx, .pps).': 'Convierte una presentación de PowerPoint en un PDF que cualquiera puede abrir, con una página por diapositiva. Se conservan letras, imágenes, gráficos y tablas. Funciona con .pptx, .ppt y presentaciones con diapositivas (.ppsx, .pps).',
   'PPTX or PPT · up to 50 MB': 'PPTX o PPT · hasta 50 MB',
+  'Turn an Excel workbook into a PDF that is ready to send or print. Wide sheets are made to fit the page instead of being cut off, and charts, colours and number formats are kept. Works with .xlsx, .xlsm and older .xls files.': 'Convierte un libro de Excel en un PDF listo para enviar o imprimir. Las hojas anchas se ajustan a la página en lugar de cortarse, y se conservan gráficos, colores y formatos de número. Funciona con .xlsx, .xlsm y archivos .xls antiguos.',
+  'XLSX or XLS · up to 50 MB': 'XLSX o XLS · hasta 50 MB',
+  'Page layout': 'Diseño de página',
+  'Fit all columns on the page': 'Ajustar todas las columnas a la página',
+  'Wide sheets are made smaller and turned sideways, so no column ends up on another page': 'Las hojas anchas se reducen y se giran en horizontal, para que ninguna columna pase a otra página',
+  'As set in Excel': 'Como en Excel',
+  'Uses the print settings saved in the file; wide sheets may take several pages': 'Usa los ajustes de impresión guardados en el archivo; las hojas anchas pueden ocupar varias páginas',
 }

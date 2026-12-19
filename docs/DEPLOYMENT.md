@@ -486,7 +486,7 @@ Then on filekit.tools, merge two PDFs that are bigger than 4 MB together. In the
 
 ## 8. Word to PDF (api-office)
 
-A third API, with LibreOffice in it; PowerPoint to PDF uses it too. It uses the same role, rate limits, bucket and secret as the other two. Deploy the portal last: until then, nothing on the site changes.
+A third API, with LibreOffice in it; PowerPoint to PDF and Excel to PDF use it too. It uses the same role, rate limits, bucket and secret as the other two. Deploy the portal last: until then, nothing on the site changes.
 
 ### 8.1 Image
 

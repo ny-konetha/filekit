@@ -163,4 +163,8 @@ export default {
   'Convert PPTX and PPT slides to PDF, one page per slide.': 'Convierte diapositivas PPTX y PPT a PDF, una por página.',
   'PowerPoint to PDF Converter: PPTX & PPT, Free': 'PowerPoint a PDF: convertir PPTX y PPT gratis',
   'Convert PowerPoint to PDF online for free. PPTX and PPT slides keep their fonts, pictures, charts and tables. No sign-up, no watermarks.': 'Convierte PowerPoint a PDF online y gratis. Las diapositivas PPTX y PPT conservan letras, imágenes, gráficos y tablas. Sin registro ni marcas de agua.',
+  'Excel to PDF': 'Excel a PDF',
+  'Convert XLSX and XLS sheets to PDF, with all columns on the page.': 'Convierte hojas XLSX y XLS a PDF con todas las columnas en la página.',
+  'Excel to PDF Converter: Fit Columns, XLSX & XLS, Free': 'Excel a PDF: ajustar columnas, XLSX y XLS, gratis',
+  'Convert Excel to PDF online for free. All columns fit on the page, and charts, colours and number formats are kept. No sign-up, no watermarks.': 'Convierte Excel a PDF online y gratis. Todas las columnas caben en la página y se conservan gráficos, colores y formatos de número. Sin registro ni marcas de agua.',
 }

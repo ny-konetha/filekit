@@ -4,7 +4,7 @@ FROM python:3.12-slim-trixie
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      libreoffice-writer-nogui libreoffice-impress-nogui \
+      libreoffice-writer-nogui libreoffice-impress-nogui libreoffice-calc-nogui \
       fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation fonts-dejavu-core \
       fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji fonts-thai-tlwg fonts-opensymbol fonts-urw-base35 \
  && rm -rf /var/lib/apt/lists/*

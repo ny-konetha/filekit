@@ -29,7 +29,7 @@ APIs are split by **what they need to run**, not by file type. The portal's menu
 | Nothing a browser can't do (canvas, small JS libraries) | the portal only, no API | image compress, resize, convert (incl. HEIC), PDF → images, organize, edit, sign and redact PDFs |
 | OCR models (ONNX Runtime, OpenCV) | `api-ocr` | image → text, scanned PDF → text |
 | Only light libraries (Pillow, pypdf, pdfplumber) | `api-convert` | PDF → text, image → PDF, merge, split, compress |
-| LibreOffice | `api-office` | Word and PowerPoint → PDF |
+| LibreOffice | `api-office` | Word, PowerPoint and Excel → PDF |
 | A heavy new dependency (ffmpeg, a speech model) | a new `apps/api-<name>` | `api-media` (video/audio), `api-transcribe` (speech → text) |
 
 Inside a service, group routes by file type: `app/routers/image.py` serves `/image/...`, `app/routers/pdf.py` serves `/pdf/...`.
@@ -187,6 +187,7 @@ Office documents to PDF with [LibreOffice](https://www.libreoffice.org/).
 | GET | `/health` | Health check |
 | POST | `/word/to-pdf` | Upload a `.docx` or `.doc` in the `file` form field; returns the PDF |
 | POST | `/powerpoint/to-pdf` | Upload a `.pptx`, `.ppt`, `.ppsx` or `.pps` in the `file` form field; returns a PDF with one page per slide, without hidden slides and notes |
+| POST | `/excel/to-pdf` | Upload a `.xlsx`, `.xlsm` or `.xls` in the `file` form field; returns the visible sheets as a PDF. `layout`: `fit` (default) makes all columns fit on the page, `original` uses the file's print settings |
 
 LibreOffice and the fonts are only in the Docker image, so it runs from there (port 3002):
 

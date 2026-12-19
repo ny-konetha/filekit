@@ -19,6 +19,7 @@ dev = [
     "httpx>=0.29.0",
     "moto[dynamodb,s3]>=5.2.7",
     "msoffcrypto-tool>=5.4.2",
+    "openpyxl>=3.1.5",
     "pypdfium2>=4.30.0",
     "pytest>=9.2.0",
     "python-pptx>=1.0.2",

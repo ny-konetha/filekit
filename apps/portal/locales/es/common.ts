@@ -253,4 +253,7 @@ export default {
   'This PowerPoint file is password-protected. Remove the password in PowerPoint and try again.': 'Este archivo de PowerPoint está protegido con contraseña. Quita la contraseña en PowerPoint e inténtalo de nuevo.',
   'Could not read this PowerPoint file. Is it a valid .pptx or .ppt file?': 'No se pudo leer este archivo de PowerPoint. ¿Es un archivo .pptx o .ppt válido?',
   'Expected a PowerPoint file': 'Se esperaba un archivo de PowerPoint',
+  'This Excel file is password-protected. Remove the password in Excel and try again.': 'Este archivo de Excel está protegido con contraseña. Quita la contraseña en Excel e inténtalo de nuevo.',
+  'Could not read this Excel file. Is it a valid .xlsx or .xls file?': 'No se pudo leer este archivo de Excel. ¿Es un archivo .xlsx o .xls válido?',
+  'Expected an Excel file': 'Se esperaba un archivo de Excel',
 }

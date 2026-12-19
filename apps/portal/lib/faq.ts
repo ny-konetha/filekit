@@ -423,6 +423,27 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/from-excel': {
+    limits: msg('One Excel file at a time, up to 50 MB: XLSX, XLSM or XLS.'),
+    extra: [
+      {
+        question: msg('How do I stop columns from ending up on another page?'),
+        answer: msg('Keep "Fit all columns on the page" selected. Each sheet is made small enough for the page, and wide ones are turned sideways. With a very large number of columns the text gets small: hide or delete the ones you don\'t need first.'),
+      },
+      {
+        question: msg('Are all sheets included?'),
+        answer: msg('Yes, one after another in a single PDF. Hidden sheets are left out, and if a sheet has a print area, only that part is included.'),
+      },
+      {
+        question: msg('Do formulas and links to other files work?'),
+        answer: msg('The PDF shows the results of your formulas. Values from other files or web addresses can\'t be updated here, so save the workbook in Excel first.'),
+      },
+      {
+        question: msg('Can I convert an Excel file with a password?'),
+        answer: msg('Not directly. Open it in Excel, remove the password under File, Info, Protect Workbook, save it, and convert it. You can then add a password to the PDF with Protect PDF.'),
+      },
+    ],
+  },
   '/pdf/to-word': {
     limits: msg('One PDF at a time, up to 50 MB and 50 pages. Scanned pages are read with text recognition, up to 10 per PDF.'),
     extra: [

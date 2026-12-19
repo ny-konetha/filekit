@@ -11,10 +11,12 @@ PDF_RESPONSES = {200: {"content": {PDF_TYPE: {}}, "description": "The document a
 UNKNOWN_TYPES = {"application/octet-stream", ""}
 
 
-async def convert_upload(file: UploadFile, kind: Format, types: set[str], expected: str) -> Response:
+async def convert_upload(
+    file: UploadFile, kind: Format, types: set[str], expected: str, fit_columns: bool = False,
+) -> Response:
   data = await read_upload(file, types | UNKNOWN_TYPES, expected)
   try:
-    pdf = await run_in_threadpool(to_pdf, data, kind)
+    pdf = await run_in_threadpool(to_pdf, data, kind, fit_columns)
   except OfficeConvertError as exc:
     raise HTTPException(status_code=400, detail=str(exc)) from exc
   except ConverterMissing as exc:

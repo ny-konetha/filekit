@@ -168,4 +168,13 @@ export default {
   'No. Only the slides you would show are in the PDF. To include a hidden slide, unhide it in PowerPoint and save the file first.': 'No. El PDF solo contiene las diapositivas que mostrarías. Para incluir una oculta, vuelve a mostrarla en PowerPoint y guarda el archivo antes.',
   'Can I convert a presentation with a password?': '¿Puedo convertir una presentación con contraseña?',
   'Not directly. Open it in PowerPoint, remove the password under File, Info, Protect Presentation, save it, and convert it. You can then add a password to the PDF with Protect PDF.': 'No directamente. Ábrela en PowerPoint, quita la contraseña en Archivo, Información, Proteger presentación, guárdala y conviértela. Después puedes poner una contraseña al PDF con Proteger PDF.',
+  'One Excel file at a time, up to 50 MB: XLSX, XLSM or XLS.': 'Un archivo de Excel a la vez, de hasta 50 MB: XLSX, XLSM o XLS.',
+  'How do I stop columns from ending up on another page?': '¿Cómo evito que las columnas pasen a otra página?',
+  'Are all sheets included?': '¿Se incluyen todas las hojas?',
+  'Do formulas and links to other files work?': '¿Funcionan las fórmulas y los vínculos a otros archivos?',
+  'Can I convert an Excel file with a password?': '¿Puedo convertir un archivo de Excel con contraseña?',
+  'Keep "Fit all columns on the page" selected. Each sheet is made small enough for the page, and wide ones are turned sideways. With a very large number of columns the text gets small: hide or delete the ones you don\'t need first.': 'Deja seleccionada la opción "Ajustar todas las columnas a la página". Cada hoja se reduce hasta que cabe, y las anchas se giran en horizontal. Con muchísimas columnas el texto queda pequeño: oculta o elimina antes las que no necesites.',
+  'Yes, one after another in a single PDF. Hidden sheets are left out, and if a sheet has a print area, only that part is included.': 'Sí, una detrás de otra en un solo PDF. Las hojas ocultas no se incluyen y, si una hoja tiene un área de impresión, solo se incluye esa parte.',
+  'The PDF shows the results of your formulas. Values from other files or web addresses can\'t be updated here, so save the workbook in Excel first.': 'El PDF muestra los resultados de tus fórmulas. Los valores de otros archivos o direcciones web no se pueden actualizar aquí, así que guarda antes el libro en Excel.',
+  'Not directly. Open it in Excel, remove the password under File, Info, Protect Workbook, save it, and convert it. You can then add a password to the PDF with Protect PDF.': 'No directamente. Ábrelo en Excel, quita la contraseña en Archivo, Información, Proteger libro, guárdalo y conviértelo. Después puedes poner una contraseña al PDF con Proteger PDF.',
 }

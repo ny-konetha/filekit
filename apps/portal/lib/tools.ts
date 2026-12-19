@@ -321,6 +321,16 @@ export const tools: Tool[] = [
       msg('Convert PowerPoint to PDF online for free. PPTX and PPT slides keep their fonts, pictures, charts and tables. No sign-up, no watermarks.'),
   },
   {
+    to: '/pdf/from-excel',
+    group: 'PDF',
+    runs: 'server',
+    title: msg('Excel to PDF'),
+    description: msg('Convert XLSX and XLS sheets to PDF, with all columns on the page.'),
+    seoTitle: msg('Excel to PDF Converter: Fit Columns, XLSX & XLS, Free'),
+    seoDescription:
+      msg('Convert Excel to PDF online for free. All columns fit on the page, and charts, colours and number formats are kept. No sign-up, no watermarks.'),
+  },
+  {
     to: '/pdf/to-word',
     group: 'PDF',
     runs: 'server',
