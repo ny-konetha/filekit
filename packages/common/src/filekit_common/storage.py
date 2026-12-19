@@ -9,8 +9,8 @@ Results: ResultLinkMiddleware puts any response too big for Lambda in S3, and
 returns {"url", "filename", "size"} (content type RESULT_TYPE) instead; the
 browser downloads the file from the short-lived link.
 
-Both need UPLOAD_BUCKET; without it (e.g. running locally) uploads stay capped
-at what fits in one request. The bucket's lifecycle rule removes anything left
+Both need UPLOAD_BUCKET. Without it, running locally, the portal sends files of any
+size directly, and results come back the same way. The bucket's lifecycle rule removes anything left
 behind after a day.
 """
 

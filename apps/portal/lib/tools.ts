@@ -311,6 +311,16 @@ export const tools: Tool[] = [
       msg('Convert Word to PDF online for free. DOCX and DOC files keep their fonts, tables, pictures, headers and page numbers. No sign-up, no watermarks.'),
   },
   {
+    to: '/pdf/from-powerpoint',
+    group: 'PDF',
+    runs: 'server',
+    title: msg('PowerPoint to PDF'),
+    description: msg('Convert PPTX and PPT slides to PDF, one page per slide.'),
+    seoTitle: msg('PowerPoint to PDF Converter: PPTX & PPT, Free'),
+    seoDescription:
+      msg('Convert PowerPoint to PDF online for free. PPTX and PPT slides keep their fonts, pictures, charts and tables. No sign-up, no watermarks.'),
+  },
+  {
     to: '/pdf/to-word',
     group: 'PDF',
     runs: 'server',

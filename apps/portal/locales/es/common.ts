@@ -250,4 +250,7 @@ export default {
   'This document is too complex to convert. Try splitting it into smaller files.': 'Este documento es demasiado complejo para convertirlo. Prueba a dividirlo en archivos más pequeños.',
   'Could not read this Word file. Is it a valid .docx or .doc file?': 'No se pudo leer este archivo de Word. ¿Es un archivo .docx o .doc válido?',
   'Expected a Word file': 'Se esperaba un archivo de Word',
+  'This PowerPoint file is password-protected. Remove the password in PowerPoint and try again.': 'Este archivo de PowerPoint está protegido con contraseña. Quita la contraseña en PowerPoint e inténtalo de nuevo.',
+  'Could not read this PowerPoint file. Is it a valid .pptx or .ppt file?': 'No se pudo leer este archivo de PowerPoint. ¿Es un archivo .pptx o .ppt válido?',
+  'Expected a PowerPoint file': 'Se esperaba un archivo de PowerPoint',
 }

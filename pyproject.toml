@@ -21,5 +21,6 @@ dev = [
     "msoffcrypto-tool>=5.4.2",
     "pypdfium2>=4.30.0",
     "pytest>=9.2.0",
+    "python-pptx>=1.0.2",
     "requests>=2.34.2",
 ]

@@ -402,6 +402,27 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/from-powerpoint': {
+    limits: msg('One presentation at a time, up to 50 MB: PPTX, PPT, PPSX or PPS.'),
+    extra: [
+      {
+        question: msg('Will the PDF look exactly like my slides?'),
+        answer: msg('Nearly always very close. Fonts that only come with Office are replaced by similar free ones, so some text may look a little different. Check the PDF before you send it.'),
+      },
+      {
+        question: msg('What happens to animations and videos?'),
+        answer: msg('A PDF can\'t play them. Each slide becomes one page with everything on it, as it looks when you edit it.'),
+      },
+      {
+        question: msg('Are speaker notes and hidden slides included?'),
+        answer: msg('No. Only the slides you would show are in the PDF. To include a hidden slide, unhide it in PowerPoint and save the file first.'),
+      },
+      {
+        question: msg('Can I convert a presentation with a password?'),
+        answer: msg('Not directly. Open it in PowerPoint, remove the password under File, Info, Protect Presentation, save it, and convert it. You can then add a password to the PDF with Protect PDF.'),
+      },
+    ],
+  },
   '/pdf/to-word': {
     limits: msg('One PDF at a time, up to 50 MB and 50 pages. Scanned pages are read with text recognition, up to 10 per PDF.'),
     extra: [

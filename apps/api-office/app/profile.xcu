@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- LibreOffice settings for converting strangers' documents (see office_convert.py):
-     no links to other files, no macros, no active content, and web requests sent
+     no links to other files, no macros, no active content (except for charts, see
+     ACTIVE_CONTENT_OFF there), and web requests sent
      to a proxy that isn't there. -->
 <oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 <item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse"><value>true</value></prop></item>

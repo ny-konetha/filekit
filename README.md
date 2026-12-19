@@ -29,7 +29,7 @@ APIs are split by **what they need to run**, not by file type. The portal's menu
 | Nothing a browser can't do (canvas, small JS libraries) | the portal only, no API | image compress, resize, convert (incl. HEIC), PDF → images, organize, edit, sign and redact PDFs |
 | OCR models (ONNX Runtime, OpenCV) | `api-ocr` | image → text, scanned PDF → text |
 | Only light libraries (Pillow, pypdf, pdfplumber) | `api-convert` | PDF → text, image → PDF, merge, split, compress |
-| LibreOffice | `api-office` | Word → PDF |
+| LibreOffice | `api-office` | Word and PowerPoint → PDF |
 | A heavy new dependency (ffmpeg, a speech model) | a new `apps/api-<name>` | `api-media` (video/audio), `api-transcribe` (speech → text) |
 
 Inside a service, group routes by file type: `app/routers/image.py` serves `/image/...`, `app/routers/pdf.py` serves `/pdf/...`.
@@ -186,6 +186,7 @@ Office documents to PDF with [LibreOffice](https://www.libreoffice.org/).
 | --- | --- | --- |
 | GET | `/health` | Health check |
 | POST | `/word/to-pdf` | Upload a `.docx` or `.doc` in the `file` form field; returns the PDF |
+| POST | `/powerpoint/to-pdf` | Upload a `.pptx`, `.ppt`, `.ppsx` or `.pps` in the `file` form field; returns a PDF with one page per slide, without hidden slides and notes |
 
 LibreOffice and the fonts are only in the Docker image, so it runs from there (port 3002):
 
@@ -200,7 +201,7 @@ On Windows, Docker Desktop sometimes loses the start of a reply on its way to Ch
 curl -F "file=@letter.docx" http://localhost:3002/word/to-pdf -o letter.pdf
 ```
 
-**Fonts:** Word's own fonts can't be included. Free ones with the same letter widths stand in for Calibri, Cambria, Arial, Times New Roman and Courier New; `fonts.conf` maps more, and Noto fonts cover most languages.
+**Fonts:** Office's own fonts can't be included. Free ones with the same letter widths stand in for Calibri, Cambria, Arial, Times New Roman and Courier New; `fonts.conf` maps more, and Noto fonts cover most languages.
 
 **Safety:** documents can ask for other files, web addresses or macros. `app/office_convert.py` explains what is refused or switched off. Keep those checks when adding formats, and give each format its own import filter and tests.
 
@@ -311,7 +312,7 @@ filekit-common = { workspace = true }
 | `ORIGIN_SECRET` | none | If set, requests must carry it in the `X-Origin-Verify` header (CloudFront adds it); others get 403 |
 | `RATE_LIMIT_TABLE` | none | If set, the DynamoDB table counting requests per visitor; over the limit gets 429 |
 | `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_HOUR` | `20` / `300` | Tool requests (POST) allowed per visitor |
-| `UPLOAD_BUCKET` | none | If set, the S3 bucket for files and results over 4 MB; otherwise 4 MB is the limit |
+| `UPLOAD_BUCKET` | none | The S3 bucket for files and results over 4 MB. Needed on Lambda; locally the portal sends every file directly |
 | `MAX_UPLOAD_MB` | `50` | With `UPLOAD_BUCKET`: the most one tool call takes, all files together |
 
 Setup: [docs/DEPLOYMENT.md, Parts 6 and 7](docs/DEPLOYMENT.md#6-protect-the-apis).

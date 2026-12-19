@@ -1,12 +1,13 @@
-"""Word documents to PDF with LibreOffice.
+"""Word and PowerPoint documents to PDF with LibreOffice.
 
 The documents come from anyone, and an office file can ask for other files or
 web addresses to be put in it, run macros, and so on. So:
 
-- Only real .docx and .doc files are opened, each with its own import filter: a
+- Only real Word and PowerPoint files are opened, each with its own import filter: a
   web page or other format renamed to .doc never reaches LibreOffice.
 - Word files with web pages embedded in them ("altChunk") are refused: LibreOffice
   would load pictures from this server's disk into those.
+- Other files embedded in a document are left out: their preview pictures are shown.
 - profile.xcu turns off links, macros and network access.
 - LibreOffice runs without this process's environment (it has the AWS keys), in a
   new folder that is deleted afterwards.
@@ -23,6 +24,8 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -32,15 +35,24 @@ logger = logging.getLogger(__name__)
 
 # CloudFront gives up on a request after 60 seconds
 TIMEOUT_SECONDS = 50
-# What a .docx may unpack to: a small file can hide a huge one
+# What a .docx or .pptx may unpack to: a small file can hide a huge one
 MAX_UNPACKED_BYTES = 400 * 1024 * 1024
 MAX_PARTS = 10_000
 
 PROFILE = Path(__file__).with_name("profile.xcu")
-DOCX_MAIN_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
+# Charts count as active content. The newer formats (.docx, .pptx) need it on for them;
+# what else it would allow is taken out by _without_embedded_files. In .doc and .ppt
+# charts have preview pictures, so it stays off.
+ACTIVE_CONTENT_OFF = '"DisableActiveContent" oor:op="fuse"><value>true<'
+ACTIVE_CONTENT_ON = ACTIVE_CONTENT_OFF.replace("true", "false")
 
-NOT_WORD = "Could not read this Word file. Is it a valid .docx or .doc file?"
-HAS_PASSWORD = "This Word file is password-protected. Remove the password in Word and try again."
+EMBEDDED_PAGE = "afchunk"
+# What relations to embedded files, controls and macros end with
+EMBEDDED = {EMBEDDED_PAGE, "oleobject", "package", "control", "activexcontrolbinary", "vbaproject"}
+EMPTY_PART = "filekit/empty.bin"
+# LibreOffice only reads relations whose tags have no prefix
+ElementTree.register_namespace("", "http://schemas.openxmlformats.org/package/2006/relationships")
+
 EMBEDDED_PAGES = (
     "This Word file has web pages embedded in it, which can't be converted. "
     "Open it in Word, save it again as .docx, and try again."
@@ -67,9 +79,59 @@ if sys.platform == "linux":
   _prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)
 
 
+# ---------- Formats ----------
+
+@dataclass(frozen=True)
+class Format:
+  not_valid: str
+  has_password: str
+  # The newer format, a ZIP file
+  main_types: frozenset[str]
+  extension: str
+  import_filter: str
+  # The older one, an OLE file: the stream it must have, and whether that says "encrypted"
+  old_extension: str
+  old_import_filter: str
+  old_stream: str
+  old_encrypted: Callable[[bytes], bool]
+  export_filter: str
+
+
+OPENXML = "application/vnd.openxmlformats-officedocument"
+
+WORD = Format(
+    not_valid="Could not read this Word file. Is it a valid .docx or .doc file?",
+    has_password="This Word file is password-protected. Remove the password in Word and try again.",
+    main_types=frozenset({f"{OPENXML}.wordprocessingml.document.main+xml"}),
+    extension="docx",
+    import_filter="MS Word 2007 XML",
+    old_extension="doc",
+    old_import_filter="MS Word 97",
+    old_stream="WordDocument",
+    old_encrypted=lambda stream: bool(int.from_bytes(stream[10:12], "little") & 0x0100),
+    export_filter="writer_pdf_Export",
+)
+POWERPOINT = Format(
+    not_valid="Could not read this PowerPoint file. Is it a valid .pptx or .ppt file?",
+    has_password="This PowerPoint file is password-protected. Remove the password in PowerPoint and try again.",
+    main_types=frozenset({
+        f"{OPENXML}.presentationml.presentation.main+xml",
+        f"{OPENXML}.presentationml.slideshow.main+xml",  # .ppsx, which opens as a slide show
+    }),
+    extension="pptx",
+    import_filter="Impress MS PowerPoint 2007 XML",
+    old_extension="ppt",
+    old_import_filter="MS PowerPoint 97",
+    old_stream="Current User",
+    old_encrypted=lambda stream: stream[12:16] == bytes.fromhex("dfc4d1f3"),
+    export_filter="impress_pdf_Export",
+)
+
+
 # ---------- What was uploaded ----------
 
-def _check_docx(data: bytes) -> None:
+def _checked_package(data: bytes, kind: Format) -> bytes:
+  """A .docx or .pptx that is safe to open: checked, and without its embedded files."""
   try:
     with zipfile.ZipFile(io.BytesIO(data)) as package:
       parts = package.infolist()
@@ -77,52 +139,81 @@ def _check_docx(data: bytes) -> None:
       if len(parts) > MAX_PARTS or sum(part.file_size for part in parts) > MAX_UNPACKED_BYTES:
         raise OfficeConvertError(TOO_COMPLEX)
       # Two parts with one name: what's checked here may not be what LibreOffice opens
-      if len(set(names)) != len(names):
-        raise OfficeConvertError(NOT_WORD)
+      if len(set(names)) != len(names) or EMPTY_PART in names:
+        raise OfficeConvertError(kind.not_valid)
 
       types = ElementTree.fromstring(package.read("[Content_Types].xml"))
-      if not any(element.get("ContentType") == DOCX_MAIN_TYPE for element in types):
-        raise OfficeConvertError(NOT_WORD)
+      if not any(element.get("ContentType") in kind.main_types for element in types):
+        raise OfficeConvertError(kind.not_valid)
 
+      changed: dict[str, bytes] = {}
       for part, name in zip(parts, names, strict=True):
         if name.endswith(".rels"):
-          for relation in ElementTree.fromstring(package.read(part)):
-            if relation.get("Type", "").strip().lower().endswith("/afchunk"):
-              raise OfficeConvertError(EMBEDDED_PAGES)
+          without = _without_embedded_files(package.read(part), kind)
+          if without is not None:
+            changed[part.filename] = without
+      return _replace_parts(package, changed) if changed else data
   except OfficeConvertError:
     raise
   except Exception as exc:  # damaged files fail in many ways
-    raise OfficeConvertError(NOT_WORD) from exc
+    raise OfficeConvertError(kind.not_valid) from exc
 
 
-def _check_ole(data: bytes) -> None:
-  """A .doc, or a .docx with a password (which is stored in the same kind of container)."""
+def _without_embedded_files(relations: bytes, kind: Format) -> bytes | None:
+  """One part's relations with those to embedded files emptied, or None if it has none."""
+  root = ElementTree.fromstring(relations)
+  embedded = []
+  for relation in root:
+    ending = relation.get("Type", "").strip().lower().rsplit("/", 1)[-1]
+    if ending == EMBEDDED_PAGE and kind is WORD:
+      raise OfficeConvertError(EMBEDDED_PAGES)
+    if ending in EMBEDDED:
+      embedded.append(relation)
+  if not embedded:
+    return None
+  # Word documents don't open when a relation is missing, so these lead to an empty part
+  for relation in embedded:
+    relation.set("Target", f"/{EMPTY_PART}")
+    relation.attrib.pop("TargetMode", None)
+  return ElementTree.tostring(root, encoding="UTF-8", xml_declaration=True)
+
+
+def _replace_parts(package: zipfile.ZipFile, changed: dict[str, bytes]) -> bytes:
+  result = io.BytesIO()
+  with zipfile.ZipFile(result, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as copy:
+    for part in package.infolist():
+      content = changed.get(part.filename)
+      copy.writestr(part.filename, package.read(part) if content is None else content)
+    copy.writestr(EMPTY_PART, b"")
+  return result.getvalue()
+
+
+def _check_ole(data: bytes, kind: Format) -> None:
+  """A .doc or .ppt, or a newer file with a password (stored in the same kind of container)."""
   try:
     with olefile.OleFileIO(io.BytesIO(data)) as ole:
       if ole.exists("EncryptedPackage"):
-        raise OfficeConvertError(HAS_PASSWORD)
-      if not ole.exists("WordDocument"):
-        raise OfficeConvertError(NOT_WORD)
-      header = ole.openstream("WordDocument").read(12)
+        raise OfficeConvertError(kind.has_password)
+      if not ole.exists(kind.old_stream):
+        raise OfficeConvertError(kind.not_valid)
+      stream = ole.openstream(kind.old_stream).read(16)
   except OfficeConvertError:
     raise
   except Exception as exc:
-    raise OfficeConvertError(NOT_WORD) from exc
-  encrypted = 0x0100  # in the flags at byte 10
-  if int.from_bytes(header[10:12], "little") & encrypted:
-    raise OfficeConvertError(HAS_PASSWORD)
+    raise OfficeConvertError(kind.not_valid) from exc
+  if kind.old_encrypted(stream):
+    raise OfficeConvertError(kind.has_password)
 
 
 # ---------- Converting ----------
 
-def word_to_pdf(data: bytes) -> bytes:
+def to_pdf(data: bytes, kind: Format) -> bytes:
   if data.startswith(b"PK"):
-    _check_docx(data)
-    return _convert(data, "docx", "MS Word 2007 XML")
+    return _convert(_checked_package(data, kind), kind, old=False)
   if data.startswith(olefile.MAGIC):
-    _check_ole(data)
-    return _convert(data, "doc", "MS Word 97")
-  raise OfficeConvertError(NOT_WORD)
+    _check_ole(data, kind)
+    return _convert(data, kind, old=True)
+  raise OfficeConvertError(kind.not_valid)
 
 
 def _end_helpers(group: int) -> None:
@@ -135,7 +226,7 @@ def _end_helpers(group: int) -> None:
       os.waitpid(-group, 0)
 
 
-def _convert(data: bytes, extension: str, import_filter: str) -> bytes:
+def _convert(data: bytes, kind: Format, old: bool) -> bytes:
   soffice = shutil.which("soffice")
   if not soffice:
     raise ConverterMissing("LibreOffice isn't installed here. Run this service from its Docker image.")
@@ -145,8 +236,11 @@ def _convert(data: bytes, extension: str, import_filter: str) -> bytes:
     work = Path(folder)
     settings = work / "profile" / "user"
     settings.mkdir(parents=True)
-    shutil.copyfile(PROFILE, settings / "registrymodifications.xcu")
-    source = work / f"document.{extension}"
+    profile = PROFILE.read_text(encoding="utf-8")
+    if not old:
+      profile = profile.replace(ACTIVE_CONTENT_OFF, ACTIVE_CONTENT_ON)
+    (settings / "registrymodifications.xcu").write_text(profile, encoding="utf-8")
+    source = work / f"document.{kind.old_extension if old else kind.extension}"
     source.write_bytes(data)
 
     process = subprocess.Popen(
@@ -154,8 +248,8 @@ def _convert(data: bytes, extension: str, import_filter: str) -> bytes:
             soffice,
             f"-env:UserInstallation={(work / 'profile').as_uri()}",
             "--headless", "--norestore", "--nolockcheck",
-            f"--infilter={import_filter}",
-            "--convert-to", "pdf:writer_pdf_Export",
+            f"--infilter={kind.old_import_filter if old else kind.import_filter}",
+            "--convert-to", f"pdf:{kind.export_filter}",
             "--outdir", str(work),
             str(source),
         ],
@@ -179,5 +273,5 @@ def _convert(data: bytes, extension: str, import_filter: str) -> bytes:
     if process.returncode != 0 or not result.exists() or not result.stat().st_size:
       # LibreOffice's own words, which don't include the document's
       logger.warning("LibreOffice failed (%s): %s", process.returncode, output[-500:].decode(errors="replace"))
-      raise OfficeConvertError(NOT_WORD)
+      raise OfficeConvertError(kind.not_valid)
     return result.read_bytes()

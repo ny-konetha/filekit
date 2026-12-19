@@ -208,4 +208,6 @@ export default {
   'Convert to PDF': 'Convertir a PDF',
   'Converting to PDF…': 'Convirtiendo a PDF…',
   'This usually takes a few seconds.': 'Suele tardar unos segundos.',
+  'Turn a PowerPoint presentation into a PDF that anyone can open, with one page per slide. Fonts, pictures, charts and tables are kept. Works with .pptx, .ppt and slide shows (.ppsx, .pps).': 'Convierte una presentación de PowerPoint en un PDF que cualquiera puede abrir, con una página por diapositiva. Se conservan letras, imágenes, gráficos y tablas. Funciona con .pptx, .ppt y presentaciones con diapositivas (.ppsx, .pps).',
+  'PPTX or PPT · up to 50 MB': 'PPTX o PPT · hasta 50 MB',
 }

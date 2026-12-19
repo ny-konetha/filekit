@@ -159,4 +159,8 @@ export default {
   'Convert DOCX and DOC files to PDF, with their layout kept.': 'Convierte archivos DOCX y DOC a PDF sin perder el diseño.',
   'Word to PDF Converter: DOCX & DOC to PDF, Free': 'Word a PDF: convertir DOCX y DOC a PDF gratis',
   'Convert Word to PDF online for free. DOCX and DOC files keep their fonts, tables, pictures, headers and page numbers. No sign-up, no watermarks.': 'Convierte Word a PDF online y gratis. Los archivos DOCX y DOC conservan letras, tablas, imágenes, encabezados y números de página. Sin registro ni marcas de agua.',
+  'PowerPoint to PDF': 'PowerPoint a PDF',
+  'Convert PPTX and PPT slides to PDF, one page per slide.': 'Convierte diapositivas PPTX y PPT a PDF, una por página.',
+  'PowerPoint to PDF Converter: PPTX & PPT, Free': 'PowerPoint a PDF: convertir PPTX y PPT gratis',
+  'Convert PowerPoint to PDF online for free. PPTX and PPT slides keep their fonts, pictures, charts and tables. No sign-up, no watermarks.': 'Convierte PowerPoint a PDF online y gratis. Las diapositivas PPTX y PPT conservan letras, imágenes, gráficos y tablas. Sin registro ni marcas de agua.',
 }

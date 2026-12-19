@@ -159,4 +159,13 @@ export default {
   'All common ones, including Spanish, Thai, Chinese, Japanese, Korean, Arabic, Hindi and Russian.': 'Todos los habituales, incluidos español, tailandés, chino, japonés, coreano, árabe, hindi y ruso.',
   'Can I convert a Word file with a password?': '¿Puedo convertir un archivo de Word con contraseña?',
   'Not directly. Open it in Word, remove the password under File, Info, Protect Document, save it, and convert it. You can then add a password to the PDF with Protect PDF.': 'No directamente. Ábrelo en Word, quita la contraseña en Archivo, Información, Proteger documento, guárdalo y conviértelo. Después puedes poner una contraseña al PDF con Proteger PDF.',
+  'One presentation at a time, up to 50 MB: PPTX, PPT, PPSX or PPS.': 'Una presentación a la vez, de hasta 50 MB: PPTX, PPT, PPSX o PPS.',
+  'Will the PDF look exactly like my slides?': '¿El PDF será idéntico a mis diapositivas?',
+  'Nearly always very close. Fonts that only come with Office are replaced by similar free ones, so some text may look a little different. Check the PDF before you send it.': 'Casi siempre muy parecido. Los tipos de letra que solo vienen con Office se sustituyen por otros gratuitos similares, así que algún texto puede verse algo distinto. Revisa el PDF antes de enviarlo.',
+  'What happens to animations and videos?': '¿Qué pasa con las animaciones y los vídeos?',
+  'A PDF can\'t play them. Each slide becomes one page with everything on it, as it looks when you edit it.': 'Un PDF no puede reproducirlos. Cada diapositiva se convierte en una página con todo su contenido, tal como se ve al editarla.',
+  'Are speaker notes and hidden slides included?': '¿Se incluyen las notas del orador y las diapositivas ocultas?',
+  'No. Only the slides you would show are in the PDF. To include a hidden slide, unhide it in PowerPoint and save the file first.': 'No. El PDF solo contiene las diapositivas que mostrarías. Para incluir una oculta, vuelve a mostrarla en PowerPoint y guarda el archivo antes.',
+  'Can I convert a presentation with a password?': '¿Puedo convertir una presentación con contraseña?',
+  'Not directly. Open it in PowerPoint, remove the password under File, Info, Protect Presentation, save it, and convert it. You can then add a password to the PDF with Protect PDF.': 'No directamente. Ábrela en PowerPoint, quita la contraseña en Archivo, Información, Proteger presentación, guárdala y conviértela. Después puedes poner una contraseña al PDF con Proteger PDF.',
 }

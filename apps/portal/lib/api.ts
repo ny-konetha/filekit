@@ -18,6 +18,9 @@ export const API_MESSAGES = [
   msg('This document is too complex to convert. Try splitting it into smaller files.'),
   msg('Could not read this Word file. Is it a valid .docx or .doc file?'),
   msg('Expected a Word file'),
+  msg('This PowerPoint file is password-protected. Remove the password in PowerPoint and try again.'),
+  msg('Could not read this PowerPoint file. Is it a valid .pptx or .ppt file?'),
+  msg('Expected a PowerPoint file'),
   msg('Could not create the PDF'),
   msg('Could not compress this PDF'),
   msg('Could not merge \'{name}\''),
@@ -96,7 +99,8 @@ export async function blobApiErrorMessage(err: any, fallback?: string): Promise<
 // Lambda takes at most ~6 MB per request (~4 MB of file once base64-encoded), and
 // returns as much. Bigger files go to S3 first: the tool then gets a small
 // placeholder for each, and sends big results back as a download link.
-// (filekit_common/storage.py on the API side.)
+// (filekit_common/storage.py on the API side.) APIs on this computer (make dev) have
+// no such limit and no S3, so they get every file directly.
 
 export const DIRECT_LIMIT = 4 * 1024 * 1024
 export const MAX_UPLOAD_SIZE = 50 * 1024 * 1024 // per tool call, in total
@@ -107,6 +111,10 @@ interface PresignedUpload {
   key: string
   url: string
   fields: Record<string, string>
+}
+
+function isLocal(baseUrl: string) {
+  return ['localhost', '127.0.0.1'].includes(new URL(baseUrl).hostname)
 }
 
 // An error shaped like a FastAPI one, so apiErrorMessage shows its text
@@ -151,7 +159,7 @@ export async function postFiles(options: {
   const total = files.reduce((sum, [, file]) => sum + file.size, 0)
   if (total > MAX_UPLOAD_SIZE)
     throw serviceError(t('The files are too large; the limit is {max} MB.', { max: MAX_UPLOAD_SIZE / 1024 / 1024 }))
-  if (total > DIRECT_LIMIT)
+  if (total > DIRECT_LIMIT && !isLocal(baseUrl))
     files = await uploadToStorage(baseUrl, files, signal)
 
   const body = new FormData()
