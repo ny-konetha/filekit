@@ -1,6 +1,6 @@
 // Shared components, and messages from the tools and the APIs
 export default {
-  'Free tools for images and PDFs. No sign-up, no watermarks.': 'Herramientas gratis para imágenes y PDF. Sin registro y sin marcas de agua.',
+  'Free tools for PDF, Office files and images. No sign-up, no watermarks.': 'Herramientas gratis para PDF, archivos de Office e imágenes. Sin registro y sin marcas de agua.',
   '{title} tools': 'Herramientas de {title}',
   'About Filekit': 'Acerca de Filekit',
   'Filekit home': 'Inicio de Filekit',

@@ -12,7 +12,7 @@ const year = new Date().getFullYear()
       <div class="space-y-3">
         <AppLogo class="inline-flex" />
         <p class="text-muted-foreground">
-          {{ t('Free tools for images and PDFs. No sign-up, no watermarks.') }}
+          {{ t('Free tools for PDF, Office files and images. No sign-up, no watermarks.') }}
         </p>
       </div>
 

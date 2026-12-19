@@ -5,9 +5,9 @@
 import { msg } from '@/lib/i18n'
 
 export const SITE_NAME = 'Filekit'
-export const SITE_TAGLINE = msg('Free Online Image & PDF Tools')
+export const SITE_TAGLINE = msg('Free Online PDF, Word, Excel & Image Tools')
 export const SITE_DESCRIPTION
-  = msg('Free online tools for your files: extract text from images and PDFs with OCR, compress, resize and convert images, merge, split, organize and compress PDFs and more. Nothing to install: it all works in your browser.')
+  = msg('Free online tools for PDF, Word, Excel, PowerPoint and images: convert, merge, compress, edit and sign files. No sign-up, no watermarks, nothing to install.')
 
 /** Forwarded to the owner's inbox by Cloudflare Email Routing */
 export const SITE_EMAIL = 'contact@filekit.tools'

@@ -31,9 +31,9 @@ async function openFirst() {
 <template>
   <div class="mx-auto max-w-4xl space-y-10">
     <section class="space-y-3 text-center">
-      <h1 class="text-4xl font-bold tracking-tight">{{ t('Free online tools for images and PDFs') }}</h1>
-      <p class="text-muted-foreground text-lg">
-        {{ t('Extract text from images and PDFs, convert images to PDF and more. Nothing to install: it all works in your browser.') }}
+      <h1 class="text-4xl font-bold tracking-tight text-balance">{{ t('Free online tools for PDF, Word, Excel and images') }}</h1>
+      <p class="text-muted-foreground text-lg text-balance">
+        {{ t('Convert, merge, compress, edit and sign your files in a few clicks. No sign-up, no watermarks and nothing to install.') }}
       </p>
       <form role="search" class="relative mx-auto mt-6 max-w-xl" @submit.prevent="openFirst">
         <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2" aria-hidden="true" />

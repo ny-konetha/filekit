@@ -1,7 +1,7 @@
 {
-  "name": "Filekit: Free Online Image & PDF Tools",
+  "name": "Filekit: Free Online PDF, Word, Excel & Image Tools",
   "short_name": "Filekit",
-  "description": "Free online tools for your files: extract text from images and PDFs, convert images to PDF and more.",
+  "description": "Free online tools for PDF, Word, Excel, PowerPoint and images: convert, merge, compress, edit and sign files. No sign-up, no watermarks, nothing to install.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

@@ -7,7 +7,7 @@ import { SITE_NAME, tools } from '@/lib/tools'
 useInfoPageSeo(
   '/about',
   t('About Us'),
-  t('Filekit is a free set of online tools for images and PDFs: no sign-up, no watermarks, and many tools that work entirely in your browser.'),
+  t('Filekit is a free set of online tools for PDF, Word, Excel, PowerPoint and images: no sign-up, no watermarks, and many tools that never upload your files.'),
   'AboutPage',
 )
 
@@ -42,7 +42,7 @@ const PRINCIPLES = [
     <header class="space-y-3">
       <h1 class="text-3xl font-bold tracking-tight">{{ t('About {siteName}', { siteName: SITE_NAME }) }}</h1>
       <p class="text-muted-foreground text-lg">
-        {{ t('{siteName} is a set of free online tools for everyday work with images and PDFs.', { siteName: SITE_NAME }) }}
+        {{ t('{siteName} is a set of free online tools for everyday work with PDFs, Office files and images.', { siteName: SITE_NAME }) }}
       </p>
     </header>
 
