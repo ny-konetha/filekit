@@ -1,9 +1,31 @@
 <script setup lang="ts">
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Search, X } from '@lucide/vue'
 import { localePath, t } from '@/lib/i18n'
-import { navigation } from '@/lib/navigation'
+import { navigation, withIcon } from '@/lib/navigation'
+import { searchTools } from '@/lib/toolSearch'
 
 useHomeSeo()
+
+const query = ref('')
+const inputRef = ref<HTMLInputElement | null>(null)
+const searching = computed(() => query.value.trim() !== '')
+const results = computed(() => searchTools(query.value).map(withIcon))
+const found = computed(() => results.value.length === 1 ? t('1 tool found') : t('{count} tools found', { count: results.value.length }))
+
+// What was typed before the page was ready (it's plain HTML until then)
+onMounted(() => {
+  query.value = inputRef.value?.value ?? ''
+})
+
+function clear() {
+  query.value = ''
+  inputRef.value?.focus()
+}
+
+async function openFirst() {
+  if (results.value[0])
+    await navigateTo(localePath(results.value[0].to))
+}
 </script>
 
 <template>
@@ -13,26 +35,51 @@ useHomeSeo()
       <p class="text-muted-foreground text-lg">
         {{ t('Extract text from images and PDFs, convert images to PDF and more. Nothing to install: it all works in your browser.') }}
       </p>
+      <form role="search" class="relative mx-auto mt-6 max-w-xl" @submit.prevent="openFirst">
+        <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2" aria-hidden="true" />
+        <input
+          ref="inputRef"
+          v-model="query"
+          type="text"
+          :aria-label="t('Search tools')"
+          :placeholder="t('What do you want to do?')"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-12 w-full rounded-xl border bg-transparent px-12 text-base shadow-xs outline-none focus-visible:ring-3"
+          @keydown.esc="clear"
+        >
+        <button
+          v-if="query"
+          type="button"
+          class="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1.5"
+          :aria-label="t('Clear')"
+          @click="clear"
+        >
+          <X class="size-4" />
+        </button>
+      </form>
     </section>
 
-    <section v-for="group in navigation" :key="group.title" class="space-y-4">
-      <h2 class="flex items-center gap-2 text-xl font-semibold">
-        <component :is="group.icon" class="size-5" />
-        {{ t(group.title) }}
-      </h2>
+    <section v-if="searching" class="space-y-4">
+      <p v-if="results.length" class="text-muted-foreground text-sm" role="status">{{ found }}</p>
+      <NoToolsFound v-else :query="query" />
       <div class="grid gap-4 sm:grid-cols-2">
-        <NuxtLink v-for="item in group.items" :key="item.to" :to="localePath(item.to)" class="group">
-          <Card class="group-hover:border-primary/40 h-full transition-colors">
-            <CardHeader>
-              <CardTitle class="flex items-center gap-2">
-                <component :is="item.icon" class="size-4" />
-                {{ t(item.title) }}
-              </CardTitle>
-              <CardDescription>{{ t(item.description) }}</CardDescription>
-            </CardHeader>
-          </Card>
-        </NuxtLink>
+        <ToolCard v-for="item in results" :key="item.to" :item="item" />
       </div>
     </section>
+
+    <template v-else>
+      <section v-for="group in navigation" :key="group.title" class="space-y-4">
+        <h2 class="flex items-center gap-2 text-xl font-semibold">
+          <component :is="group.icon" class="size-5" />
+          {{ t(group.title) }}
+        </h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <ToolCard v-for="item in group.items" :key="item.to" :item="item" />
+        </div>
+      </section>
+    </template>
   </div>
 </template>

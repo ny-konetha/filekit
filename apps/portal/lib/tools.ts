@@ -19,10 +19,11 @@ export const sitePages = [
   { to: '/privacy', title: msg('Privacy Policy') },
 ]
 
-export type ToolGroup = 'Image' | 'PDF'
+export type ToolGroup = 'Image' | 'PDF' | 'Office'
 
 export interface Tool {
   to: string
+  /** Where it's listed on the home page, the footer and the About page (menus: navigation.ts) */
   group: ToolGroup
   /**
    * Where files are processed: 'browser' tools never upload anything,
@@ -33,6 +34,8 @@ export interface Tool {
   title: string
   /** One line for the navbar and the home page cards */
   description: string
+  /** What else people call it, with commas between: for the search box (toolSearch.ts) */
+  keywords: string
   /** Search result title (before " · Filekit"): what people search for, under ~50 characters */
   seoTitle: string
   /** Search result snippet: 120–160 characters */
@@ -46,6 +49,7 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Extract Text from an Image'),
     description: msg('Pull text out of photos, screenshots and scans with OCR.'),
+    keywords: msg('ocr, copy text from photo, picture to text, jpg to text, read text, transcribe, scan'),
     seoTitle: msg('Image to Text Converter: Free Online OCR'),
     seoDescription:
       msg('Extract text from photos, screenshots and scanned images online for free. Upload a JPG, PNG or WebP and copy the text in seconds. English and Chinese.'),
@@ -56,6 +60,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Compress Images'),
     description: msg('Make JPG, PNG, WebP and HEIC images smaller, right in your browser.'),
+    keywords: msg('reduce size, shrink, smaller, optimize, photo, picture, jpg, jpeg, png, webp, heic'),
     seoTitle: msg('Compress Images: Reduce JPG & PNG Size, Free'),
     seoDescription:
       msg('Compress JPG, PNG, WebP and HEIC images online for free. Reduce file size for email and the web. Images are processed in your browser, never uploaded.'),
@@ -66,6 +71,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Resize Images'),
     description: msg('Change image size by percentage or to an exact width and height.'),
+    keywords: msg('change size, dimensions, width, height, pixels, scale, enlarge, smaller, photo, picture'),
     seoTitle: msg('Resize Image: Change Image Size Online, Free'),
     seoDescription:
       msg('Resize JPG, PNG, WebP and HEIC images online for free, by percentage or in pixels. Resize many images at once in your browser. Nothing is uploaded.'),
@@ -76,6 +82,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Crop Image'),
     description: msg('Cut an image to the part you want, in any shape or exact size.'),
+    keywords: msg('cut, trim, square, circle, round, profile photo, picture, aspect ratio'),
     seoTitle: msg('Crop Image Online: Square, 16:9 or Any Size, Free'),
     seoDescription:
       msg('Crop images online for free: drag to select, pick square, 4:3, 16:9 or story shapes, or type an exact size. Rotate and flip too. Nothing is uploaded.'),
@@ -86,6 +93,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Convert Images'),
     description: msg('Convert HEIC to JPG, PNG to WebP, WebP to JPG and more.'),
+    keywords: msg('change format, heic to jpg, png to jpg, jpg to png, webp to jpg, iphone photo, picture, jpeg'),
     seoTitle: msg('Image Converter: HEIC to JPG, PNG to WebP, Free'),
     seoDescription:
       msg('Convert images online for free: HEIC to JPG, PNG to WebP, WebP to JPG or PNG, and more. Converts in your browser, so your photos are never uploaded.'),
@@ -96,6 +104,7 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Convert Images to PDF'),
     description: msg('Combine photos, scans or screenshots into a single PDF.'),
+    keywords: msg('jpg to pdf, jpeg to pdf, png to pdf, heic to pdf, photo to pdf, picture to pdf, scan to pdf'),
     seoTitle: msg('Image to PDF Converter: JPG & PNG to PDF'),
     seoDescription:
       msg('Convert JPG, PNG and other images to PDF online for free. Combine several photos or scans into one PDF, in any order, at full image quality.'),
@@ -106,29 +115,10 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Image to Text PDF'),
     description: msg('Read the text in images with OCR and save it as a clean PDF document.'),
+    keywords: msg('searchable pdf, ocr, scan to pdf, photo to pdf, picture, selectable text'),
     seoTitle: msg('Image to Text PDF: Scans to Searchable PDF'),
     seoDescription:
       msg('Turn photos and scans into a PDF with real, selectable text. Keep the original layout, tables, font sizes and colours, or get clean paragraphs. Free.'),
-  },
-  {
-    to: '/image/to-excel',
-    group: 'Image',
-    runs: 'server',
-    title: msg('Image to Excel'),
-    description: msg('Turn a photo or screenshot of a table into an Excel spreadsheet.'),
-    seoTitle: msg('Image to Excel: Convert Table Images to XLSX'),
-    seoDescription:
-      msg('Convert photos, scans and screenshots of tables to Excel online for free. Rows, columns and numbers are kept, ready to edit and calculate.'),
-  },
-  {
-    to: '/image/to-word',
-    group: 'Image',
-    runs: 'server',
-    title: msg('Image to Word'),
-    description: msg('Turn a photo or scan of a document into an editable Word file.'),
-    seoTitle: msg('Image to Word: Convert Photos and Scans to DOCX'),
-    seoDescription:
-      msg('Convert photos, scans and screenshots of documents to editable Word files online for free. OCR keeps headings, bold text, alignment and tables.'),
   },
   {
     to: '/image/qr-code',
@@ -136,6 +126,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('QR Code Generator'),
     description: msg('Make a QR code for a link, Wi-Fi, contact and more.'),
+    keywords: msg('qr maker, create qr, barcode, link, url, wifi, contact card'),
     seoTitle: msg('Free QR Code Generator: Links, Wi-Fi, Contacts'),
     seoDescription:
       msg('Create QR codes for free: links, text, Wi-Fi, email, phone and contact cards. Custom colours, PNG and SVG download. No sign-up, never expires.'),
@@ -146,6 +137,7 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Merge PDF'),
     description: msg('Combine several PDFs into one file, in the order you choose.'),
+    keywords: msg('combine, join, put together, unite, add pdf, several into one'),
     seoTitle: msg('Merge PDF: Combine PDF Files Online, Free'),
     seoDescription:
       msg('Merge PDF files online for free. Combine up to 20 PDFs into one document in any order. Pages, text and quality are kept exactly as they are.'),
@@ -156,6 +148,7 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Split PDF'),
     description: msg('Split a PDF into pages or ranges, or extract just the pages you need.'),
+    keywords: msg('separate, divide, extract pages, cut, break up, save pages'),
     seoTitle: msg('Split PDF: Extract Pages from a PDF, Free'),
     seoDescription:
       msg('Split a PDF online for free: save every page as its own PDF, split by page ranges, or extract selected pages into a new PDF. No quality loss.'),
@@ -166,6 +159,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Organize PDF'),
     description: msg('Reorder, rotate and delete PDF pages with a visual page view.'),
+    keywords: msg('reorder pages, rearrange, move pages, sort, insert pages, arrange, order'),
     seoTitle: msg('Organize PDF: Reorder, Rotate & Delete Pages'),
     seoDescription:
       msg('Organize PDF pages online for free: drag pages into a new order, rotate and delete them, then save. Works in your browser, so your PDF is never uploaded.'),
@@ -176,6 +170,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Rotate PDF'),
     description: msg('Turn PDF pages the right way up, one page or all of them.'),
+    keywords: msg('turn, sideways, upside down, landscape, portrait, flip, orientation'),
     seoTitle: msg('Rotate PDF: Rotate PDF Pages Online, Free'),
     seoDescription:
       msg('Rotate PDF pages online for free. Turn all pages or only the sideways ones, and save the rotation permanently. No upload: it runs in your browser.'),
@@ -186,6 +181,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Delete PDF Pages'),
     description: msg('Remove unwanted pages from a PDF in a few clicks.'),
+    keywords: msg('remove pages, erase, take out, cut pages'),
     seoTitle: msg('Delete PDF Pages: Remove Pages from a PDF, Free'),
     seoDescription:
       msg('Delete pages from a PDF online for free. See every page, select the ones to remove and save a new PDF. Your file never leaves your device.'),
@@ -196,6 +192,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Add Page Numbers'),
     description: msg('Number the pages of a PDF, with the position and style you choose.'),
+    keywords: msg('number pages, numbering, pagination, footer'),
     seoTitle: msg('Add Page Numbers to PDF Online, Free'),
     seoDescription:
       msg('Add page numbers to a PDF for free. Choose the position, format and size, skip the cover page or start at any number. Runs in your browser: nothing is uploaded.'),
@@ -206,6 +203,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Watermark PDF'),
     description: msg('Stamp text or your logo across the pages of a PDF.'),
+    keywords: msg('stamp, logo, draft, confidential, copy protection, text over pages'),
     seoTitle: msg('Watermark PDF Online: Add Text or Logo, Free'),
     seoDescription:
       msg('Add a watermark to a PDF for free: text like CONFIDENTIAL or DRAFT, or your logo. Choose size, angle, colour and transparency. Nothing is uploaded.'),
@@ -216,6 +214,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Edit PDF'),
     description: msg('Add text, pictures and signatures, white-out, highlights and boxes.'),
+    keywords: msg('write on pdf, add text, type, fill in form, change, annotate, draw, picture, highlight, whiteout'),
     seoTitle: msg('Edit PDF Online: Add Text, White-out & Images, Free'),
     seoDescription:
       msg('Edit a PDF for free in your browser: add text, pictures and your signature, cover mistakes with white-out, highlight and draw boxes. Nothing is uploaded.'),
@@ -226,6 +225,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Redact PDF'),
     description: msg('Black out private information and remove it for good.'),
+    keywords: msg('black out, hide text, censor, remove private information, cover, anonymize'),
     seoTitle: msg('Redact PDF Online: Black Out Text for Good, Free'),
     seoDescription:
       msg('Redact a PDF for free: black out names, numbers and pictures, or find and mark a word on every page. Really removed, not just covered. Nothing is uploaded.'),
@@ -236,6 +236,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Sign PDF'),
     description: msg('Draw, type or upload your signature and place it on a PDF.'),
+    keywords: msg('signature, e-sign, esign, electronic signature, initials, autograph, contract'),
     seoTitle: msg('Sign PDF Online: Add Your Signature, Free'),
     seoDescription:
       msg('Sign a PDF for free without printing: draw, type or upload your signature, place it on any page and add the date. Nothing is uploaded.'),
@@ -246,6 +247,7 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Compress PDF'),
     description: msg('Make a PDF smaller for email and uploads, with sharp text.'),
+    keywords: msg('reduce size, shrink, smaller, make pdf smaller, optimize, email attachment, too large'),
     seoTitle: msg('Compress PDF: Reduce PDF File Size Online, Free'),
     seoDescription:
       msg('Compress PDF files online for free. Shrink scanned and image-heavy PDFs by up to 90% for email and uploads. Text stays sharp and selectable.'),
@@ -256,6 +258,7 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Protect PDF'),
     description: msg('Add a password to a PDF and restrict printing or copying.'),
+    keywords: msg('password, lock, encrypt, secure, security, add password'),
     seoTitle: msg('Protect PDF: Add a Password to a PDF, Free'),
     seoDescription:
       msg('Password protect a PDF online for free with AES-256 encryption. Optionally block printing, copying and editing. Files are deleted right after.'),
@@ -266,6 +269,7 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Unlock PDF'),
     description: msg('Remove the password and restrictions from a PDF you can open.'),
+    keywords: msg('remove password, decrypt, open locked pdf, restrictions, security'),
     seoTitle: msg('Unlock PDF: Remove a PDF Password, Free'),
     seoDescription:
       msg('Remove the password and printing or copying restrictions from a PDF online for free. Enter the password once and get a PDF that opens freely.'),
@@ -276,6 +280,7 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('PDF to Images'),
     description: msg('Save PDF pages as JPG or PNG images, right in your browser.'),
+    keywords: msg('pdf to jpg, pdf to jpeg, pdf to png, photo, picture, save pages as pictures'),
     seoTitle: msg('PDF to JPG & PNG: Convert PDF Pages to Images'),
     seoDescription:
       msg('Convert PDF pages to JPG or PNG images online for free, at up to 300 DPI. Choose the pages you need. Runs in your browser: your PDF is never uploaded.'),
@@ -286,59 +291,87 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Extract Text from PDF'),
     description: msg('Get the text out of any PDF, including scanned documents.'),
+    keywords: msg('pdf to text, copy text, txt, ocr, scan, read'),
     seoTitle: msg('Extract Text from PDF: Free PDF to Text'),
     seoDescription:
       msg('Copy the text from any PDF online for free, including scanned PDFs with OCR. Upload a PDF and get its text page by page in seconds.'),
   },
   {
-    to: '/pdf/to-excel',
-    group: 'PDF',
-    runs: 'server',
-    title: msg('PDF to Excel'),
-    description: msg('Convert the tables in a PDF, even a scanned one, into Excel.'),
-    seoTitle: msg('PDF to Excel Converter: Tables to XLSX, Free'),
-    seoDescription:
-      msg('Convert PDF tables to Excel online for free, including scanned PDFs with OCR. Keeps rows, columns, numbers and formatting. One sheet per page.'),
-  },
-  {
     to: '/pdf/from-word',
-    group: 'PDF',
+    group: 'Office',
     runs: 'server',
     title: msg('Word to PDF'),
     description: msg('Convert DOCX and DOC files to PDF, with their layout kept.'),
+    keywords: msg('docx to pdf, doc to pdf, document, office, microsoft'),
     seoTitle: msg('Word to PDF Converter: DOCX & DOC to PDF, Free'),
     seoDescription:
       msg('Convert Word to PDF online for free. DOCX and DOC files keep their fonts, tables, pictures, headers and page numbers. No sign-up, no watermarks.'),
   },
   {
     to: '/pdf/from-powerpoint',
-    group: 'PDF',
+    group: 'Office',
     runs: 'server',
     title: msg('PowerPoint to PDF'),
     description: msg('Convert PPTX and PPT slides to PDF, one page per slide.'),
+    keywords: msg('pptx to pdf, ppt to pdf, slides to pdf, presentation, slideshow, office, microsoft'),
     seoTitle: msg('PowerPoint to PDF Converter: PPTX & PPT, Free'),
     seoDescription:
       msg('Convert PowerPoint to PDF online for free. PPTX and PPT slides keep their fonts, pictures, charts and tables. No sign-up, no watermarks.'),
   },
   {
     to: '/pdf/from-excel',
-    group: 'PDF',
+    group: 'Office',
     runs: 'server',
     title: msg('Excel to PDF'),
     description: msg('Convert XLSX and XLS sheets to PDF, with all columns on the page.'),
+    keywords: msg('xlsx to pdf, xls to pdf, spreadsheet to pdf, workbook, sheet, table, office, microsoft'),
     seoTitle: msg('Excel to PDF Converter: Fit Columns, XLSX & XLS, Free'),
     seoDescription:
       msg('Convert Excel to PDF online for free. All columns fit on the page, and charts, colours and number formats are kept. No sign-up, no watermarks.'),
   },
   {
     to: '/pdf/to-word',
-    group: 'PDF',
+    group: 'Office',
     runs: 'server',
     title: msg('PDF to Word'),
     description: msg('Convert a PDF, even a scanned one, into an editable Word document.'),
+    keywords: msg('pdf to docx, pdf to doc, editable document, office, microsoft'),
     seoTitle: msg('PDF to Word Converter: Editable DOCX, Free'),
     seoDescription:
       msg('Convert PDF to Word online for free. Keeps paragraphs, headings, fonts, colours and tables, and reads scanned PDFs with OCR.'),
+  },
+  {
+    to: '/pdf/to-excel',
+    group: 'Office',
+    runs: 'server',
+    title: msg('PDF to Excel'),
+    description: msg('Convert the tables in a PDF, even a scanned one, into Excel.'),
+    keywords: msg('pdf to xlsx, pdf to spreadsheet, table, xls, csv, office'),
+    seoTitle: msg('PDF to Excel Converter: Tables to XLSX, Free'),
+    seoDescription:
+      msg('Convert PDF tables to Excel online for free, including scanned PDFs with OCR. Keeps rows, columns, numbers and formatting. One sheet per page.'),
+  },
+  {
+    to: '/image/to-word',
+    group: 'Office',
+    runs: 'server',
+    title: msg('Image to Word'),
+    description: msg('Turn a photo or scan of a document into an editable Word file.'),
+    keywords: msg('photo to word, picture to word, jpg to word, docx, editable document, ocr, scan'),
+    seoTitle: msg('Image to Word: Convert Photos and Scans to DOCX'),
+    seoDescription:
+      msg('Convert photos, scans and screenshots of documents to editable Word files online for free. OCR keeps headings, bold text, alignment and tables.'),
+  },
+  {
+    to: '/image/to-excel',
+    group: 'Office',
+    runs: 'server',
+    title: msg('Image to Excel'),
+    description: msg('Turn a photo or screenshot of a table into an Excel spreadsheet.'),
+    keywords: msg('photo to excel, picture to excel, jpg to excel, table, spreadsheet, xlsx, ocr, receipt'),
+    seoTitle: msg('Image to Excel: Convert Table Images to XLSX'),
+    seoDescription:
+      msg('Convert photos, scans and screenshots of tables to Excel online for free. Rows, columns and numbers are kept, ready to edit and calculate.'),
   },
 ]
 

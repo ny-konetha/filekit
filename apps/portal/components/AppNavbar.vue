@@ -17,11 +17,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
-import { localePath, t } from '@/lib/i18n'
-import { navigation } from '@/lib/navigation'
+import { localePath, splitPath, t } from '@/lib/i18n'
+import { menus } from '@/lib/navigation'
 
 const route = useRoute()
 const mobileOpen = ref(false)
+// The home page has its own search box
+const isHome = computed(() => splitPath(route.path).path === '/')
 
 // Close the mobile menu after navigating
 watch(() => route.path, () => {
@@ -37,33 +39,36 @@ watch(() => route.path, () => {
       <!-- Desktop -->
       <NavigationMenu :viewport="false" class="hidden md:flex">
         <NavigationMenuList>
-          <NavigationMenuItem v-for="group in navigation" :key="group.title">
+          <NavigationMenuItem v-for="menu in menus" :key="menu.title">
             <NavigationMenuTrigger>
-              <component :is="group.icon" class="mr-1.5 size-4" />
-              {{ t(group.title) }}
+              <component :is="menu.icon" class="mr-1.5 size-4" />
+              {{ t(menu.title) }}
             </NavigationMenuTrigger>
             <NavigationMenuContent>
-              <ul class="grid gap-1 p-1" :class="group.items.length > 4 ? 'w-[36rem] grid-cols-2' : 'w-80'">
-                <li v-for="item in group.items" :key="item.to">
-                  <NavigationMenuLink as-child :active="route.path === localePath(item.to)">
-                    <NuxtLink :to="localePath(item.to)" class="flex-row items-start gap-3">
-                      <component :is="item.icon" class="mt-0.5 shrink-0" />
-                      <div class="space-y-1">
-                        <div class="font-medium leading-none">{{ t(item.title) }}</div>
-                        <p class="text-muted-foreground line-clamp-2 text-xs leading-snug">
-                          {{ t(item.description) }}
-                        </p>
-                      </div>
-                    </NuxtLink>
-                  </NavigationMenuLink>
-                </li>
-              </ul>
+              <div class="grid w-[24rem] grid-cols-2 lg:w-[30rem] gap-x-2 gap-y-4 p-2">
+                <div v-for="section in menu.sections" :key="section.title">
+                  <p class="text-muted-foreground px-2 pb-1 text-xs font-medium">{{ t(section.title) }}</p>
+                  <ul>
+                    <li v-for="item in section.items" :key="item.to">
+                      <NavigationMenuLink as-child :active="route.path === localePath(item.to)">
+                        <NuxtLink :to="localePath(item.to)" class="flex-row items-center gap-2.5">
+                          <component :is="item.icon" class="shrink-0" />
+                          {{ t(item.title) }}
+                        </NuxtLink>
+                      </NavigationMenuLink>
+                    </li>
+                  </ul>
+                </div>
+              </div>
             </NavigationMenuContent>
           </NavigationMenuItem>
         </NavigationMenuList>
       </NavigationMenu>
 
-      <LanguageSwitcher class="ml-auto" />
+      <div class="ml-auto flex items-center gap-2 sm:gap-4">
+        <ToolSearch v-if="!isHome" />
+        <LanguageSwitcher />
+      </div>
 
       <!-- Mobile -->
       <Sheet v-model:open="mobileOpen">
@@ -72,27 +77,30 @@ watch(() => route.path, () => {
             <Menu />
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" class="w-72">
+        <SheetContent side="left" class="w-72 gap-0">
           <SheetHeader>
             <SheetTitle><AppLogo /></SheetTitle>
             <SheetDescription class="sr-only">{{ t('Site navigation') }}</SheetDescription>
           </SheetHeader>
-          <nav class="space-y-6 px-4">
-            <div v-for="group in navigation" :key="group.title" class="space-y-1">
-              <div class="text-muted-foreground flex items-center gap-2 px-2 text-xs font-medium uppercase tracking-wide">
-                <component :is="group.icon" class="size-3.5" />
-                {{ t(group.title) }}
+          <nav class="space-y-6 overflow-y-auto px-4 pb-6">
+            <div v-for="menu in menus" :key="menu.title" class="space-y-3">
+              <div class="flex items-center gap-2 px-2 font-semibold">
+                <component :is="menu.icon" class="size-4" />
+                {{ t(menu.title) }}
               </div>
-              <NuxtLink
-                v-for="item in group.items"
-                :key="item.to"
-                :to="localePath(item.to)"
-                class="hover:bg-accent flex items-center gap-2 rounded-md px-2 py-2 text-sm"
-                active-class="bg-accent font-medium"
-              >
-                <component :is="item.icon" class="text-muted-foreground size-4" />
-                {{ t(item.title) }}
-              </NuxtLink>
+              <div v-for="section in menu.sections" :key="section.title">
+                <p class="text-muted-foreground px-2 pb-1 text-xs font-medium">{{ t(section.title) }}</p>
+                <NuxtLink
+                  v-for="item in section.items"
+                  :key="item.to"
+                  :to="localePath(item.to)"
+                  class="hover:bg-accent flex items-center gap-2 rounded-md px-2 py-2 text-sm"
+                  active-class="bg-accent font-medium"
+                >
+                  <component :is="item.icon" class="text-muted-foreground size-4" />
+                  {{ t(item.title) }}
+                </NuxtLink>
+              </div>
             </div>
           </nav>
         </SheetContent>

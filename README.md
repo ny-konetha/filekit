@@ -247,8 +247,8 @@ After deploying, submit `https://filekit.tools/sitemap.xml` in [Google Search Co
 
 ### Adding a menu or tool
 
-1. Add the tool to `apps/portal/lib/tools.ts`: its path, menu (`group`), title, short description, and the search result title and description. It then appears in the navbar, mobile menu, home page and sitemap.
-2. Give it an icon in `TOOL_ICONS` in `apps/portal/lib/navigation.ts`. A new menu (e.g. Video) also goes in `GROUPS` there and in `ToolGroup` in `tools.ts`.
+1. Add the tool to `apps/portal/lib/tools.ts`: its path, `group`, title, short description, `keywords` (other words people use for it, for the search box), and the search result title and description. It then appears on the home page, in the footer, the search and the sitemap.
+2. Give it an icon in `TOOL_ICONS` and a place in `MENUS` in `apps/portal/lib/navigation.ts` (navbar and mobile menu). A new menu (e.g. Video) also goes in `GROUPS` there and in `ToolGroup` in `tools.ts`.
 3. Create the page under `apps/portal/pages/`, e.g. `pages/pdf/extract-text.vue`, and call `useToolSeo('/pdf/extract-text')` in it.
 
 ### Languages

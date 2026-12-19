@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
-import { ArrowRightLeft, Combine, Crop, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Image, ImageDown, LayoutGrid, Lock, LockOpen, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
-import { type Tool, type ToolGroup, tools } from '@/lib/tools'
+import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Image, ImageDown, LayoutGrid, Lock, LockOpen, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
+import { msg } from '@/lib/i18n'
+import { findTool, type Tool, type ToolGroup, tools } from '@/lib/tools'
 
 export interface NavItem extends Tool {
   icon: Component
@@ -12,9 +13,14 @@ export interface NavGroup {
   items: NavItem[]
 }
 
-// Tools are listed in lib/tools.ts; here they get their icons and menus.
-// Add a new group (e.g. Video, Audio) here and in ToolGroup, and it appears in
-// the desktop navbar, the mobile menu and the home page.
+export interface NavMenu {
+  title: ToolGroup
+  icon: Component
+  sections: { title: string, items: NavItem[] }[]
+}
+
+// Tools are listed in lib/tools.ts; here they get their icons and menus. Add a new
+// tool to TOOL_ICONS and MENUS; a new group (e.g. Video) to GROUPS and ToolGroup too.
 const TOOL_ICONS: Record<string, Component> = {
   '/image/extract-text': ScanText,
   '/image/compress': ImageDown,
@@ -51,11 +57,39 @@ const TOOL_ICONS: Record<string, Component> = {
 const GROUPS: { title: ToolGroup, icon: Component }[] = [
   { title: 'Image', icon: Image },
   { title: 'PDF', icon: FileText },
+  { title: msg('Office') as ToolGroup, icon: BriefcaseBusiness },
 ]
 
+// A tool can be in two menus, where people may look for it in either
+const MENUS: Record<ToolGroup, { title: string, tools: string[] }[]> = {
+  Image: [
+    { title: msg('Edit and create'), tools: ['/image/compress', '/image/resize', '/image/crop', '/image/convert', '/image/qr-code'] },
+    { title: msg('To text and documents'), tools: ['/image/extract-text', '/image/to-pdf', '/image/to-text-pdf', '/image/to-word', '/image/to-excel'] },
+  ],
+  PDF: [
+    { title: msg('Organize|pages'), tools: ['/pdf/merge', '/pdf/split', '/pdf/organize', '/pdf/rotate', '/pdf/delete-pages'] },
+    { title: msg('Edit and sign'), tools: ['/pdf/edit', '/pdf/sign', '/pdf/page-numbers', '/pdf/watermark', '/pdf/redact'] },
+    { title: msg('Compress and protect'), tools: ['/pdf/compress', '/pdf/protect', '/pdf/unlock'] },
+    { title: msg('Convert from PDF'), tools: ['/pdf/to-word', '/pdf/to-excel', '/pdf/to-images', '/pdf/extract-text'] },
+  ],
+  Office: [
+    { title: msg('To PDF'), tools: ['/pdf/from-word', '/pdf/from-powerpoint', '/pdf/from-excel'] },
+    { title: msg('To Word or Excel'), tools: ['/pdf/to-word', '/pdf/to-excel', '/image/to-word', '/image/to-excel'] },
+  ],
+}
+
+export function withIcon(tool: Tool): NavItem {
+  return { ...tool, icon: TOOL_ICONS[tool.to] ?? FileText }
+}
+
+/** Every tool once, in its own group: the home page, the footer and the About page. */
 export const navigation: NavGroup[] = GROUPS.map(group => ({
   ...group,
-  items: tools
-    .filter(tool => tool.group === group.title)
-    .map(tool => ({ ...tool, icon: TOOL_ICONS[tool.to] ?? FileText })),
+  items: tools.filter(tool => tool.group === group.title).map(withIcon),
+}))
+
+/** The navbar and the mobile menu. */
+export const menus: NavMenu[] = GROUPS.map(group => ({
+  ...group,
+  sections: MENUS[group.title].map(({ title, tools }) => ({ title, items: tools.map(to => withIcon(findTool(to))) })),
 }))
