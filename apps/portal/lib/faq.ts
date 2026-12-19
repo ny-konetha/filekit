@@ -385,6 +385,23 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/from-word': {
+    limits: msg('One Word file at a time, up to 50 MB: DOCX or DOC.'),
+    extra: [
+      {
+        question: msg('Will the PDF look exactly like my Word document?'),
+        answer: msg('Nearly always very close. Some of Word\'s fonts, such as Calibri and Cambria, are replaced by free ones with the same letter widths, so lines break in the same places. Other fonts may look a little different, so check the PDF before you send it.'),
+      },
+      {
+        question: msg('Which languages work?'),
+        answer: msg('All common ones, including Spanish, Thai, Chinese, Japanese, Korean, Arabic, Hindi and Russian.'),
+      },
+      {
+        question: msg('Can I convert a Word file with a password?'),
+        answer: msg('Not directly. Open it in Word, remove the password under File, Info, Protect Document, save it, and convert it. You can then add a password to the PDF with Protect PDF.'),
+      },
+    ],
+  },
   '/pdf/to-word': {
     limits: msg('One PDF at a time, up to 50 MB and 50 pages. Scanned pages are read with text recognition, up to 10 per PDF.'),
     extra: [

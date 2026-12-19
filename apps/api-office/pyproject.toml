@@ -1,0 +1,20 @@
+[project]
+name = "api-office"
+version = "0.1.0"
+description = "Office documents to PDF, with LibreOffice"
+requires-python = ">=3.12"
+dependencies = [
+    "olefile>=0.47",
+    "filekit-common",
+    "uvicorn>=0.55.0",
+    # Runs the handler on Lambda: this image isn't based on AWS's Python image
+    "awslambdaric>=3.0.0; sys_platform == 'linux'",
+]
+
+[tool.uv.sources]
+filekit-common = { workspace = true }
+
+[tool.pytest.ini_options]
+# Tests import the service as `app`, like the Lambda handler does
+pythonpath = ["."]
+testpaths = ["tests"]

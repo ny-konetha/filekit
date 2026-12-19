@@ -301,6 +301,16 @@ export const tools: Tool[] = [
       msg('Convert PDF tables to Excel online for free, including scanned PDFs with OCR. Keeps rows, columns, numbers and formatting. One sheet per page.'),
   },
   {
+    to: '/pdf/from-word',
+    group: 'PDF',
+    runs: 'server',
+    title: msg('Word to PDF'),
+    description: msg('Convert DOCX and DOC files to PDF, with their layout kept.'),
+    seoTitle: msg('Word to PDF Converter: DOCX & DOC to PDF, Free'),
+    seoDescription:
+      msg('Convert Word to PDF online for free. DOCX and DOC files keep their fonts, tables, pictures, headers and page numbers. No sign-up, no watermarks.'),
+  },
+  {
     to: '/pdf/to-word',
     group: 'PDF',
     runs: 'server',

@@ -67,9 +67,10 @@ export default defineNuxtConfig({
       // the sitemap and robots.txt are pre-rendered).
       siteUrl: 'https://filekit.tools',
       // Base URLs of the API services. Override in production with
-      // NUXT_PUBLIC_API_OCR_URL and NUXT_PUBLIC_API_CONVERT_URL.
+      // NUXT_PUBLIC_API_OCR_URL, NUXT_PUBLIC_API_CONVERT_URL and NUXT_PUBLIC_API_OFFICE_URL.
       apiOcrUrl: 'http://localhost:3001',
       apiConvertUrl: 'http://localhost:3000',
+      apiOfficeUrl: 'http://localhost:3002',
       pdfjsVersion,
     },
   },

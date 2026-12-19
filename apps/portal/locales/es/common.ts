@@ -245,4 +245,9 @@ export default {
   'Blue': 'Azul',
   'Could not create the signature.': 'No se pudo crear la firma.',
   'Black box': 'Recuadro negro',
+  'This Word file is password-protected. Remove the password in Word and try again.': 'Este archivo de Word está protegido con contraseña. Quita la contraseña en Word e inténtalo de nuevo.',
+  'This Word file has web pages embedded in it, which can\'t be converted. Open it in Word, save it again as .docx, and try again.': 'Este archivo de Word tiene páginas web incrustadas, que no se pueden convertir. Ábrelo en Word, guárdalo de nuevo como .docx e inténtalo otra vez.',
+  'This document is too complex to convert. Try splitting it into smaller files.': 'Este documento es demasiado complejo para convertirlo. Prueba a dividirlo en archivos más pequeños.',
+  'Could not read this Word file. Is it a valid .docx or .doc file?': 'No se pudo leer este archivo de Word. ¿Es un archivo .docx o .doc válido?',
+  'Expected a Word file': 'Se esperaba un archivo de Word',
 }

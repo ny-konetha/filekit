@@ -29,6 +29,7 @@ APIs are split by **what they need to run**, not by file type. The portal's menu
 | Nothing a browser can't do (canvas, small JS libraries) | the portal only, no API | image compress, resize, convert (incl. HEIC), PDF → images, organize, edit, sign and redact PDFs |
 | OCR models (ONNX Runtime, OpenCV) | `api-ocr` | image → text, scanned PDF → text |
 | Only light libraries (Pillow, pypdf, pdfplumber) | `api-convert` | PDF → text, image → PDF, merge, split, compress |
+| LibreOffice | `api-office` | Word → PDF |
 | A heavy new dependency (ffmpeg, a speech model) | a new `apps/api-<name>` | `api-media` (video/audio), `api-transcribe` (speech → text) |
 
 Inside a service, group routes by file type: `app/routers/image.py` serves `/image/...`, `app/routers/pdf.py` serves `/pdf/...`.
@@ -61,7 +62,7 @@ To put Filekit online (Namecheap domain, Cloudflare DNS and Pages, AWS Lambda), 
 ## Run everything
 
 ```bash
-make dev    # api-convert :3000, api-ocr :3001, portal :8000
+make dev    # api-convert :3000, api-ocr :3001, api-office :3002 (in Docker), portal :8000
 ```
 
 Then open http://localhost:8000.
@@ -177,6 +178,34 @@ All OCR routes restore word spaces the recogniser drops (e.g. "JaneDoe" → "Jan
 
 ---
 
+## api-office
+
+Office documents to PDF with [LibreOffice](https://www.libreoffice.org/).
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/health` | Health check |
+| POST | `/word/to-pdf` | Upload a `.docx` or `.doc` in the `file` form field; returns the PDF |
+
+LibreOffice and the fonts are only in the Docker image, so it runs from there (port 3002):
+
+```bash
+make api-office        # build the image and run it
+make test-api-office   # all its tests, inside the image; plain pytest skips those that convert documents
+```
+
+On Windows, Docker Desktop sometimes loses the start of a reply on its way to Chrome, and the page says it couldn't reach the service. It only happens locally: convert again.
+
+```bash
+curl -F "file=@letter.docx" http://localhost:3002/word/to-pdf -o letter.pdf
+```
+
+**Fonts:** Word's own fonts can't be included. Free ones with the same letter widths stand in for Calibri, Cambria, Arial, Times New Roman and Courier New; `fonts.conf` maps more, and Noto fonts cover most languages.
+
+**Safety:** documents can ask for other files, web addresses or macros. `app/office_convert.py` explains what is refused or switched off. Keep those checks when adding formats, and give each format its own import filter and tests.
+
+---
+
 ## portal
 
 Nuxt 3 frontend with Tailwind and shadcn-vue.
@@ -203,6 +232,7 @@ The browser calls the APIs directly. Their base URLs default to the local ports;
 | --- | --- |
 | `NUXT_PUBLIC_API_OCR_URL` | `http://localhost:3001` |
 | `NUXT_PUBLIC_API_CONVERT_URL` | `http://localhost:3000` |
+| `NUXT_PUBLIC_API_OFFICE_URL` | `http://localhost:3002` |
 | `NUXT_PUBLIC_SITE_URL` | `https://filekit.tools` (the portal's own address; set it **at build time**) |
 
 ### SEO
@@ -247,7 +277,7 @@ pnpm dlx wrangler login    # opens the browser to sign in to Cloudflare
 Every deploy:
 
 ```bash
-make portal-deploy   API_OCR_URL=https://<id>.lambda-url.<region>.on.aws   API_CONVERT_URL=https://<id>.lambda-url.<region>.on.aws
+make portal-deploy   API_OCR_URL=https://<id>.lambda-url.<region>.on.aws   API_CONVERT_URL=https://<id>.lambda-url.<region>.on.aws   API_OFFICE_URL=https://<id>.lambda-url.<region>.on.aws
 ```
 
 The first deploy creates the `filekit` Pages project, served at `https://filekit.pages.dev`. Then, in the Cloudflare dashboard, add the custom domain under Workers & Pages → filekit → Custom domains. `public/_headers` sets security headers and long-term caching for build files.
@@ -314,7 +344,7 @@ make build                                                   # all API images
 make push AWS_ACCOUNT_ID=<account-id> AWS_REGION=<region>    # log in to ECR, build, tag, push
 ```
 
-Each API needs its own ECR repository (`api-convert`, `api-ocr`). The Lambda handler is `app.main.handler` for every API.
+Each API needs its own ECR repository (`api-convert`, `api-ocr`, `api-office`). The Lambda handler is `app.main.handler` for every API.
 
 ## Lint
 
@@ -326,6 +356,7 @@ make lint    # ruff on apps/ and packages/
 
 ```bash
 make test       # pytest: packages/common, then each API (they each have an `app` package, so separate runs)
+make test-api-office  # api-office in its Docker image, LibreOffice included
 make typecheck  # vue-tsc on the portal
 make check      # lint + test + typecheck
 ```

@@ -10,7 +10,7 @@ useInfoPageSeo(
 )
 
 // Update when this policy changes
-const LAST_UPDATED = t('15 December 2026')
+const LAST_UPDATED = t('19 December 2026')
 
 const browserTools = tools.filter(tool => tool.runs === 'browser')
 const serverTools = tools.filter(tool => tool.runs === 'server')
@@ -52,7 +52,7 @@ const serverTools = tools.filter(tool => tool.runs === 'server')
       <p>{{ t('For these tools:') }}</p>
       <ul>
         <li>{{ t('Your file is sent over an encrypted (HTTPS) connection.') }}</li>
-        <li>{{ t('It is processed in memory on servers run by Amazon Web Services (AWS) in Singapore.') }}</li>
+        <li>{{ t('It is processed on servers run by Amazon Web Services (AWS) in Singapore, in memory or in a temporary folder that is deleted right after.') }}</li>
         <li>
           {{ t('The result is sent straight back to your browser. Your file and the result are discarded as soon as the request is finished, usually within seconds.') }}
         </li>

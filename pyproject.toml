@@ -18,6 +18,8 @@ known-first-party = ["app", "filekit_common"]
 dev = [
     "httpx>=0.29.0",
     "moto[dynamodb,s3]>=5.2.7",
+    "msoffcrypto-tool>=5.4.2",
+    "pypdfium2>=4.30.0",
     "pytest>=9.2.0",
     "requests>=2.34.2",
 ]

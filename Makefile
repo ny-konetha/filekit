@@ -1,14 +1,14 @@
 # Run from the repo root. See README.md for details.
 #
 #   make install                       install Python + Node deps
-#   make dev                           run both APIs and the portal
+#   make dev                           run the APIs (api-office needs Docker) and the portal
 #   make build                         build all API images
 #   make push AWS_ACCOUNT_ID=... AWS_REGION=...   log in to ECR and push
 #   make deploy AWS_ACCOUNT_ID=... AWS_REGION=... build, push and update the Lambda functions
-#   make portal-deploy API_OCR_URL=... API_CONVERT_URL=...  build the portal and upload it to Cloudflare Pages
+#   make portal-deploy API_OCR_URL=... API_CONVERT_URL=... API_OFFICE_URL=...  build the portal and upload it to Cloudflare Pages
 #   make check                         lint, tests and type check (what CI runs)
 
-APIS := api-convert api-ocr
+APIS := api-convert api-ocr api-office
 TAG  ?= latest
 
 AWS_REGION     ?=
@@ -22,8 +22,9 @@ PAGES_PROJECT   ?= filekit
 SITE_URL        ?= https://filekit.tools
 API_OCR_URL     ?=
 API_CONVERT_URL ?=
+API_OFFICE_URL  ?=
 
-.PHONY: install dev api-convert api-ocr portal \
+.PHONY: install dev api-convert api-ocr api-office test-api-office portal \
         build $(addprefix build-,$(APIS)) portal-build portal-generate portal-deploy check-portal \
         ecr-login ecr-repos $(addprefix ecr-repo-,$(APIS)) push $(addprefix push-,$(APIS))         deploy $(addprefix deploy-,$(APIS)) lint test typecheck check check-aws
 
@@ -36,13 +37,17 @@ install:
 # ---------- Run locally ----------
 
 dev:
-	@$(MAKE) -j3 api-convert api-ocr portal
+	@$(MAKE) -j4 api-convert api-ocr api-office portal
 
 api-convert:
 	uv run --package api-convert uvicorn app.main:app --app-dir apps/api-convert --reload --port 3000
 
 api-ocr:
 	uv run --package api-ocr uvicorn app.main:app --app-dir apps/api-ocr --reload --port 3001
+
+# LibreOffice is in the image, so this one runs in Docker (rebuild after changes)
+api-office: build-api-office
+	docker run --rm -p 3002:3002 --entrypoint uvicorn api-office:$(TAG) app.main:app --host 0.0.0.0 --port 3002
 
 portal:
 	pnpm --filter portal dev
@@ -65,6 +70,7 @@ portal-build:
 portal-generate: export NUXT_PUBLIC_SITE_URL = $(SITE_URL)
 portal-generate: export NUXT_PUBLIC_API_OCR_URL = $(API_OCR_URL)
 portal-generate: export NUXT_PUBLIC_API_CONVERT_URL = $(API_CONVERT_URL)
+portal-generate: export NUXT_PUBLIC_API_OFFICE_URL = $(API_OFFICE_URL)
 portal-generate: check-portal
 	pnpm --filter portal generate
 
@@ -74,6 +80,9 @@ ifeq ($(strip $(API_OCR_URL)),)
 endif
 ifeq ($(strip $(API_CONVERT_URL)),)
 	$(error Set API_CONVERT_URL to the api-convert Lambda Function URL)
+endif
+ifeq ($(strip $(API_OFFICE_URL)),)
+	$(error Set API_OFFICE_URL too, e.g. API_OFFICE_URL=https://api-office.filekit.tools)
 endif
 
 # ---------- Deploy (AWS ECR) ----------
@@ -125,7 +134,13 @@ test:
 	uv run pytest packages/common
 	uv run pytest apps/api-convert
 	uv run pytest apps/api-ocr
+	uv run pytest apps/api-office
 	pnpm --filter portal test
+
+# All of api-office's tests: those that convert documents are skipped without LibreOffice
+test-api-office: build-api-office
+	docker build --platform linux/amd64 --provenance=false -f apps/api-office/Dockerfile.test --build-arg IMAGE=api-office:$(TAG) -t api-office-test .
+	docker run --rm --read-only --tmpfs /tmp:size=512m,exec --user 1000 --memory 2048m api-office-test
 
 typecheck:
 	pnpm --filter portal typecheck

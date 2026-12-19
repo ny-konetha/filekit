@@ -152,4 +152,11 @@ export default {
   'Can I undo a redaction?': '¿Puedo deshacer la censura?',
   'Not in the saved PDF: the content is gone from it. Your original file isn\'t changed, so keep it if you may need it, and make sure the redacted copy is the one you share.': 'En el PDF guardado, no: el contenido ya no está. Tu archivo original no cambia, así que consérvalo si puedes necesitarlo y asegúrate de compartir la copia censurada.',
   'No. It hides it on the page, but the text is still in the file and can be copied or found by searching. To hide private information, use Redact PDF instead.': 'No. Lo oculta en la página, pero el texto sigue en el archivo y se puede copiar o encontrar al buscar. Para ocultar información privada, usa Censurar PDF.',
+  'One Word file at a time, up to 50 MB: DOCX or DOC.': 'Un archivo de Word a la vez, de hasta 50 MB: DOCX o DOC.',
+  'Will the PDF look exactly like my Word document?': '¿El PDF será idéntico a mi documento de Word?',
+  'Nearly always very close. Some of Word\'s fonts, such as Calibri and Cambria, are replaced by free ones with the same letter widths, so lines break in the same places. Other fonts may look a little different, so check the PDF before you send it.': 'Casi siempre muy parecido. Algunos tipos de letra de Word, como Calibri y Cambria, se sustituyen por otros gratuitos con el mismo ancho de letra, para que las líneas se corten en los mismos sitios. Otros pueden verse algo distintos, así que revisa el PDF antes de enviarlo.',
+  'Which languages work?': '¿Qué idiomas funcionan?',
+  'All common ones, including Spanish, Thai, Chinese, Japanese, Korean, Arabic, Hindi and Russian.': 'Todos los habituales, incluidos español, tailandés, chino, japonés, coreano, árabe, hindi y ruso.',
+  'Can I convert a Word file with a password?': '¿Puedo convertir un archivo de Word con contraseña?',
+  'Not directly. Open it in Word, remove the password under File, Info, Protect Document, save it, and convert it. You can then add a password to the PDF with Protect PDF.': 'No directamente. Ábrelo en Word, quita la contraseña en Archivo, Información, Proteger documento, guárdalo y conviértelo. Después puedes poner una contraseña al PDF con Proteger PDF.',
 }

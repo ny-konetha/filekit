@@ -1,7 +1,7 @@
 // Privacy Policy
 export default {
   'How Filekit handles your files and data: browser tools never upload your files, and files sent to our servers are deleted as soon as they are processed.': 'Cómo trata Filekit tus archivos y datos: las herramientas del navegador nunca suben tus archivos, y los que se envían a nuestros servidores se eliminan en cuanto se procesan.',
-  '15 December 2026': '15 de diciembre de 2026',
+  '19 December 2026': '19 de diciembre de 2026',
   'Last updated: {lastUpdated}': 'Última actualización: {lastUpdated}',
   '{siteName} (“we”, “us”) runs the website filekit.tools. This policy explains what happens to the files you process and to the little information we collect about visits. In short:': '{siteName} («nosotros») gestiona el sitio web filekit.tools. Esta política explica qué ocurre con los archivos que procesas y con la poca información que recogemos sobre las visitas. En resumen:',
   'We never keep your files.': 'Nunca guardamos tus archivos.',
@@ -16,7 +16,7 @@ export default {
   'These tools need more computing power, so your file is sent to our servers to be processed:': 'Estas herramientas necesitan más potencia, así que tu archivo se envía a nuestros servidores para procesarlo:',
   'For these tools:': 'En estas herramientas:',
   'Your file is sent over an encrypted (HTTPS) connection.': 'Tu archivo se envía por una conexión cifrada (HTTPS).',
-  'It is processed in memory on servers run by Amazon Web Services (AWS) in Singapore.': 'Se procesa en memoria en servidores de Amazon Web Services (AWS) en Singapur.',
+  'It is processed on servers run by Amazon Web Services (AWS) in Singapore, in memory or in a temporary folder that is deleted right after.': 'Se procesa en servidores de Amazon Web Services (AWS) en Singapur, en memoria o en una carpeta temporal que se elimina justo después.',
   'The result is sent straight back to your browser. Your file and the result are discarded as soon as the request is finished, usually within seconds.': 'El resultado se envía directamente a tu navegador. Tu archivo y el resultado se descartan en cuanto termina la solicitud, normalmente en unos segundos.',
   'Files over 4 MB, and results over 4 MB, are too big to send in one request. They pass through private, temporary storage (Amazon S3, also in Singapore) instead. An uploaded file is deleted as soon as it has been read for processing. A result is kept only so your browser can download it, through a private link that expires after 15 minutes. Anything left behind is deleted automatically within a day.': 'Los archivos y los resultados de más de 4 MB son demasiado grandes para enviarlos en una sola solicitud. En su lugar, pasan por un almacenamiento privado y temporal (Amazon S3, también en Singapur). El archivo subido se elimina en cuanto se ha leído para procesarlo. El resultado se conserva solo para que tu navegador pueda descargarlo, mediante un enlace privado que caduca a los 15 minutos. Todo lo que quede se elimina automáticamente en el plazo de un día.',
   'No person looks at your files, and they are not used for any other purpose, such as training AI models or advertising.': 'Ninguna persona mira tus archivos, y no se usan para ningún otro fin, como entrenar modelos de IA o hacer publicidad.',

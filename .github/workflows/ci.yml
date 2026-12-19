@@ -28,6 +28,9 @@ jobs:
         run: uv run pytest apps/api-convert
       - name: Test api-ocr
         run: uv run pytest apps/api-ocr
+      # LibreOffice comes with this one's image, which is also what gets deployed
+      - name: Test api-office
+        run: make test-api-office
 
   portal:
     name: Portal (build, tests and type check)

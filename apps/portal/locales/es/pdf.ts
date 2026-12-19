@@ -203,4 +203,9 @@ export default {
   'Selected box': 'Recuadro seleccionado',
   'Drag to move it, or drag a corner to resize it. It\'s see-through here so you can check it, and solid black in the saved PDF.': 'Arrastra para moverlo, o arrastra una esquina para cambiar su tamaño. Aquí se ve transparente para que puedas revisarlo; en el PDF guardado es negro por completo.',
   'Pages with boxes are saved as pictures, so their text can\'t be selected or searched afterwards. Check every page before you save: the same name may appear in headers, tables or pictures too.': 'Las páginas con recuadros se guardan como imágenes, así que después no se puede seleccionar ni buscar su texto. Revisa todas las páginas antes de guardar: el mismo nombre puede aparecer también en encabezados, tablas o imágenes.',
+  'Turn a Word document into a PDF that looks the same on every device. Fonts, pictures, tables, headers and page numbers are kept. Works with .docx and older .doc files.': 'Convierte un documento de Word en un PDF que se ve igual en todos los dispositivos. Se conservan letras, imágenes, tablas, encabezados y números de página. Funciona con .docx y con archivos .doc antiguos.',
+  'DOCX or DOC · up to 50 MB': 'DOCX o DOC · hasta 50 MB',
+  'Convert to PDF': 'Convertir a PDF',
+  'Converting to PDF…': 'Convirtiendo a PDF…',
+  'This usually takes a few seconds.': 'Suele tardar unos segundos.',
 }

@@ -8,6 +8,7 @@ Step-by-step setup for production: the domain at **Namecheap**, DNS and the port
                  │   filekit.tools              → Cloudflare Pages (static portal)       │
                  │   api-ocr.filekit.tools      → CloudFront → Lambda filekit-api-ocr     │
                  │   api-convert.filekit.tools  → CloudFront → Lambda filekit-api-convert │
+                 │   api-office.filekit.tools   → CloudFront → Lambda filekit-api-office  │
                  └───────────────────────────────────────────────────────────────────────┘
  Namecheap: only registers the domain; its nameservers point to Cloudflare.
 ```
@@ -24,8 +25,9 @@ Do the parts in order. Part 1 starts DNS propagation early, which can take a few
 5. [Final checks](#5-final-checks)
 6. [Protect the APIs](#6-protect-the-apis)
 7. [Large files (S3)](#7-large-files-s3)
-8. [Deploying updates](#8-deploying-updates)
-9. [Troubleshooting](#9-troubleshooting)
+8. [Word to PDF (api-office)](#8-word-to-pdf-api-office)
+9. [Deploying updates](#9-deploying-updates)
+10. [Troubleshooting](#10-troubleshooting)
 
 ---
 
@@ -271,9 +273,10 @@ pnpm dlx wrangler login
 Keep the command on one line (PowerShell and cmd don't understand `\` line breaks):
 
 ```bash
-make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=https://api-convert.filekit.tools
+make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=https://api-convert.filekit.tools API_OFFICE_URL=https://api-office.filekit.tools
 ```
 
+- Word to PDF works once you've done [Part 8](#8-word-to-pdf-api-office).
 - The first run asks to create the Pages project `filekit`: answer yes. Production branch: `main`.
 - The site goes live at **https://filekit.pages.dev**. If that name is taken, Cloudflare adds a suffix (e.g. `filekit-abc.pages.dev`); then add that address to `CORS_ALLOW_ORIGINS` (see [Changing environment variables](#changing-environment-variables)).
 
@@ -463,7 +466,7 @@ aws lambda update-function-configuration --function-name filekit-api-convert --r
 Then deploy the portal:
 
 ```bash
-make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=https://api-convert.filekit.tools
+make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=https://api-convert.filekit.tools API_OFFICE_URL=https://api-office.filekit.tools
 ```
 
 ### 7.7 Test
@@ -481,12 +484,70 @@ Then on filekit.tools, merge two PDFs that are bigger than 4 MB together. In the
 
 ---
 
-## 8. Deploying updates
+## 8. Word to PDF (api-office)
+
+A third API, with LibreOffice in it. It uses the same role, rate limits, bucket and secret as the other two. Deploy the portal last: until then, nothing on the site changes.
+
+### 8.1 Image
+
+With the `export` lines from Part 2 set and Docker Desktop running:
 
 ```bash
-make deploy                 # rebuild and update both Lambda functions
+aws ecr create-repository --repository-name api-office --region $AWS_REGION
+make push-api-office
+```
+
+### 8.2 Function
+
+The first command copies the variables of api-convert (CORS, secret, rate limits, bucket) to a file, so you don't have to type the secret. The last one deletes that file:
+
+```bash
+aws lambda get-function-configuration --function-name filekit-api-convert --region $AWS_REGION \
+  --query '{Variables:Environment.Variables}' --output json > office-env.json
+aws lambda create-function --function-name filekit-api-office --package-type Image \
+  --code ImageUri=$REG/api-office:latest --role $ROLE --architectures x86_64 \
+  --memory-size 2048 --timeout 60 --region $AWS_REGION \
+  --environment file://office-env.json --query State --output text
+rm office-env.json
+aws lambda wait function-active-v2 --function-name filekit-api-office --region $AWS_REGION
+```
+
+Then limit its logs like the others: CloudWatch → Log groups → `/aws/lambda/filekit-api-office` (it appears after the first request) → Actions → Edit retention.
+
+### 8.3 Function URL
+
+As in 2.5: Lambda console → `filekit-api-office` → Configuration → **Function URL** → Create. Auth type **NONE**, CORS **off**.
+
+### 8.4 Certificate
+
+Certificate Manager in **us-east-1** → **Request** → public certificate for `api-office.filekit.tools` → DNS validation. Add its CNAME record in Cloudflare (**DNS only**) and wait for *Issued*, as in 3.1.
+
+### 8.5 CloudFront distribution
+
+Create one as in 3.2, with the same settings as api-ocr (response timeout **60** s), this function's URL host as the origin, `api-office.filekit.tools` as the alternate domain name, and the new certificate. Also add the `X-Origin-Verify` custom header with your secret (6.4).
+
+### 8.6 DNS record
+
+Cloudflare → DNS → Add record: CNAME, `api-office`, *the new distribution's domain*, **DNS only**.
+
+### 8.7 Test, then deploy the portal
+
+```bash
+curl https://api-office.filekit.tools/health
+curl -F "file=@some-document.docx" https://api-office.filekit.tools/word/to-pdf -o test.pdf
+make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=https://api-convert.filekit.tools API_OFFICE_URL=https://api-office.filekit.tools
+```
+
+Open `test.pdf`, then try the tool on the site, also with a file over 4 MB.
+
+---
+
+## 9. Deploying updates
+
+```bash
+make deploy                 # rebuild and update all Lambda functions
 make deploy-api-ocr         # or only one
-make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=https://api-convert.filekit.tools
+make portal-deploy API_OCR_URL=https://api-ocr.filekit.tools API_CONVERT_URL=https://api-convert.filekit.tools API_OFFICE_URL=https://api-office.filekit.tools
 ```
 
 `make deploy` and `make push` need `AWS_ACCOUNT_ID` and `AWS_REGION`: either the `export` lines from Part 2, or pass them: `make deploy AWS_ACCOUNT_ID=... AWS_REGION=...`.
@@ -499,7 +560,7 @@ Or edit them in the console: Lambda → function → Configuration → Environme
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |

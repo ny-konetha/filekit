@@ -1,0 +1,15 @@
+# The api-office image plus its tests, run as Lambda runs it (see make test-api-office)
+ARG IMAGE=api-office
+FROM ${IMAGE}
+WORKDIR /build
+COPY pyproject.toml uv.lock ./
+COPY apps/api-office/pyproject.toml apps/api-office/
+COPY packages/common packages/common
+RUN uv export --frozen --package filekit --only-dev --no-hashes -o requirements.txt \
+ && uv pip install --system --no-cache --no-deps -r requirements.txt \
+ && rm -rf /build
+WORKDIR /var/task
+COPY apps/api-office/pyproject.toml ./
+COPY apps/api-office/tests ./tests
+ENTRYPOINT ["python", "-m", "pytest", "-p", "no:cacheprovider"]
+CMD []
