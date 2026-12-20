@@ -59,6 +59,23 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/image/remove-background': {
+    limits: msg('One image at a time, up to 50 MB: JPG, PNG, WebP, HEIC (iPhone), GIF, BMP or AVIF. The result keeps the size of your photo, up to 16 megapixels; larger ones are reduced to that.'),
+    extra: [
+      {
+        question: msg('Which photos work best?'),
+        answer: msg('Photos with one clear subject, such as a person, an animal, a car or a product, that stands out from what\'s behind it. Busy scenes, close-ups that fill the whole photo, and see-through things like glass are harder, so check the edges before you use the result.'),
+      },
+      {
+        question: msg('How do I get a transparent background?'),
+        answer: msg('Keep "Transparent" selected and download the image. It is saved as a PNG, because JPG files can\'t be transparent. The grey and white squares only show where the image is see-through: they are not in the file.'),
+      },
+      {
+        question: msg('Can I put the photo on a white background?'),
+        answer: msg('Yes. Choose "White", or "Colour" to pick any colour, and download the image as a JPG. You can switch as often as you like without sending the photo again.'),
+      },
+    ],
+  },
   '/image/crop': {
     limits: msg('One image at a time, up to 50 MB. JPG, PNG, WebP, HEIC (iPhone), GIF, BMP and AVIF all work.'),
     extra: [

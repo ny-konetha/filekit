@@ -11,3 +11,5 @@
 .env
 **/.env
 apps/portal
+# The image downloads its own
+apps/api-ocr/models

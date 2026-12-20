@@ -24,6 +24,8 @@ describe('search', () => {
     ['jpg to pdf', '/image/to-pdf'],
     ['pdf to jpg', '/pdf/to-images'],
     ['heic', '/image/convert'],
+    ['transparent background', '/image/remove-background'],
+    ['background remover', '/image/remove-background'],
     ['remove password', '/pdf/unlock'],
     ['how do I rotate my file', '/pdf/rotate'],
     ['  QR!  ', '/image/qr-code'],
@@ -56,6 +58,7 @@ describe('search', () => {
       ['pdf a word', '/pdf/to-word'],
       ['cómo firmar un documento', '/pdf/sign'],
       ['merge', '/pdf/merge'],
+      ['quitar fondo', '/image/remove-background'],
     ] as const)
       expect([query, first(query)]).toEqual([query, tool])
     expect(tools.filter(tool => first(messages[tool.title]!) !== tool.to).map(tool => tool.title)).toEqual([])

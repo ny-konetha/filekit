@@ -88,6 +88,17 @@ export const tools: Tool[] = [
       msg('Crop images online for free: drag to select, pick square, 4:3, 16:9 or story shapes, or type an exact size. Rotate and flip too. Nothing is uploaded.'),
   },
   {
+    to: '/image/remove-background',
+    group: 'Image',
+    runs: 'server',
+    title: msg('Remove Background'),
+    description: msg('Cut out the subject of a photo, with a transparent or coloured background.'),
+    keywords: msg('background remover, transparent png, cut out, erase, white background, product photo, picture, image'),
+    seoTitle: msg('Remove Image Background Online, Free'),
+    seoDescription:
+      msg('Remove the background from photos online for free. Cut out people, animals and products, then download a transparent PNG or add a white or coloured background.'),
+  },
+  {
     to: '/image/convert',
     group: 'Image',
     runs: 'browser',

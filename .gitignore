@@ -28,6 +28,9 @@ wheels/
 .coverage.*
 htmlcov/
 
+# Downloaded by apps/api-ocr/get_model.py
+apps/api-ocr/models/
+
 # ---------- Node / Nuxt (pnpm) ----------
 node_modules/
 .nuxt/

@@ -43,6 +43,7 @@ api-convert:
 	uv run --package api-convert uvicorn app.main:app --app-dir apps/api-convert --reload --port 3000
 
 api-ocr:
+	uv run apps/api-ocr/get_model.py
 	uv run --package api-ocr uvicorn app.main:app --app-dir apps/api-ocr --reload --port 3001
 
 # LibreOffice is in the image, so this one runs in Docker (rebuild after changes)
@@ -131,6 +132,7 @@ lint:
 
 # Each API has its own `app` package, so each gets its own pytest run
 test:
+	uv run apps/api-ocr/get_model.py
 	uv run pytest packages/common
 	uv run pytest apps/api-convert
 	uv run pytest apps/api-ocr

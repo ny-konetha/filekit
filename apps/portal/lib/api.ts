@@ -13,6 +13,8 @@ export const API_MESSAGES = [
   msg('Could not read the PDF file'),
   msg('Could not read image \'{name}\''),
   msg('Could not read \'{name}\'. Is it a valid PDF?'),
+  msg('No clear subject was found in this image. Try a photo where it stands out more.'),
+  msg('The image is too large; the limit is {max} megapixels'),
   msg('This Word file is password-protected. Remove the password in Word and try again.'),
   msg('This Word file has web pages embedded in it, which can\'t be converted. Open it in Word, save it again as .docx, and try again.'),
   msg('This document is too complex to convert. Try splitting it into smaller files.'),

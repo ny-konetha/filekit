@@ -3,6 +3,10 @@ FROM public.ecr.aws/lambda/python:3.12
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
+# The background-removal model, before the rest: it's big and never changes
+COPY apps/api-ocr/get_model.py ${LAMBDA_TASK_ROOT}/
+RUN python ${LAMBDA_TASK_ROOT}/get_model.py
+
 WORKDIR /build
 
 # Workspace files needed to resolve this service from the lockfile

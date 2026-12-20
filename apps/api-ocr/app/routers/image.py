@@ -4,7 +4,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from PIL import Image
 
+from app.background import MAX_MEGAPIXELS, ImageTooLarge, NoSubject, subject_mask
 from app.layout_pdf import PageLayout, analyze_page, build_layout_pdf, straighten
 from app.ocr import crop_to_paper, lines_to_text, load_image, run_ocr, upscale_small
 from app.pdf_fonts import PageSize
@@ -171,3 +173,29 @@ async def to_word(files: Annotated[list[UploadFile], File(description="Images, i
       media_type=DOCX_TYPE,
       headers={"Content-Disposition": 'attachment; filename="document.docx"'},
   )
+
+
+@router.post(
+    "/background-mask",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}, "description": "The mask, as a PNG's transparency"}},
+)
+async def background_mask(file: Annotated[UploadFile, File()]):
+  """Find the subject of a photo, to remove its background.
+
+  Returns only a mask: a PNG of the same size, opaque on the subject and transparent
+  elsewhere. The page sends a reduced copy of the photo and cuts out the original
+  itself, so big photos keep their size and little data is sent either way.
+  """
+  data = await read_upload(file, IMAGE_TYPES, "an image file")
+  try:
+    mask = await run_in_threadpool(subject_mask, data)
+  except NoSubject as exc:
+    raise HTTPException(
+        status_code=400, detail="No clear subject was found in this image. Try a photo where it stands out more."
+    ) from exc
+  except ImageTooLarge as exc:
+    raise HTTPException(status_code=400, detail=f"The image is too large; the limit is {MAX_MEGAPIXELS} megapixels") from exc
+  except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+    raise HTTPException(status_code=400, detail=f"Could not read image '{file.filename or 'image'}'") from exc
+  return Response(content=mask, media_type="image/png")

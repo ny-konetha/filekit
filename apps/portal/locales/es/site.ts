@@ -197,4 +197,9 @@ export default {
   'pptx to pdf, ppt to pdf, slides to pdf, presentation, slideshow, office, microsoft': 'pptx a pdf, ppt a pdf, diapositivas a pdf, presentación, office, microsoft',
   'xlsx to pdf, xls to pdf, spreadsheet to pdf, workbook, sheet, table, office, microsoft': 'xlsx a pdf, xls a pdf, hoja de cálculo a pdf, libro, tabla, office, microsoft',
   'pdf to docx, pdf to doc, editable document, office, microsoft': 'pdf a docx, pdf a doc, documento editable, office, microsoft',
+  'Remove Background': 'Quitar fondo',
+  'Cut out the subject of a photo, with a transparent or coloured background.': 'Recorta el sujeto de una foto, con fondo transparente o de color.',
+  'background remover, transparent png, cut out, erase, white background, product photo, picture, image': 'eliminar fondo, borrar fondo, png transparente, recortar silueta, fondo blanco, foto de producto, imagen',
+  'Remove Image Background Online, Free': 'Quitar el fondo de una imagen online, gratis',
+  'Remove the background from photos online for free. Cut out people, animals and products, then download a transparent PNG or add a white or coloured background.': 'Quita el fondo de tus fotos online y gratis. Recorta personas, animales y productos, y descarga un PNG transparente o añade un fondo blanco o de color.',
 }

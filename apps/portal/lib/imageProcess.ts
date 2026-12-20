@@ -103,7 +103,7 @@ export function canvasOf(width: number, height: number) {
  * Draw at the new size. Large reductions are done in halving steps: one big
  * jump in a single draw skips pixels and looks jagged.
  */
-function draw(source: ImageBitmap, width: number, height: number, opaque: boolean): HTMLCanvasElement {
+export function drawScaled(source: ImageBitmap, width: number, height: number, opaque: boolean): HTMLCanvasElement {
   let current: CanvasImageSource = source
   let w = source.width
   let h = source.height
@@ -153,7 +153,7 @@ export async function processImage(file: File, options: ProcessOptions): Promise
     if (width * height > 100_000_000)
       throw new ImageProcessError(t('{width} × {height} pixels is too large. Choose a smaller size.', { width, height }))
 
-    const blob = await encodeImage(draw(bitmap, width, height, type === 'image/jpeg'), type, options.quality)
+    const blob = await encodeImage(drawScaled(bitmap, width, height, type === 'image/jpeg'), type, options.quality)
     const name = outputName(file, type, options.suffix)
     const sameFile = type === file.type && width === original.width && height === original.height
     if (options.keepSmaller && sameFile && blob.size >= file.size)

@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Image, ImageDown, LayoutGrid, Lock, LockOpen, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
+import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Image, ImageDown, LayoutGrid, Lock, LockOpen, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
 import { msg } from '@/lib/i18n'
 import { findTool, type Tool, type ToolGroup, tools } from '@/lib/tools'
 
@@ -29,6 +29,7 @@ const TOOL_ICONS: Record<string, Component> = {
   '/image/to-pdf': FileImage,
   '/image/to-text-pdf': FileType,
   '/image/crop': Crop,
+  '/image/remove-background': Eraser,
   '/image/to-excel': Sheet,
   '/image/to-word': FilePenLine,
   '/image/qr-code': QrCode,
@@ -63,7 +64,7 @@ const GROUPS: { title: ToolGroup, icon: Component }[] = [
 // A tool can be in two menus, where people may look for it in either
 const MENUS: Record<ToolGroup, { title: string, tools: string[] }[]> = {
   Image: [
-    { title: msg('Edit and create'), tools: ['/image/compress', '/image/resize', '/image/crop', '/image/convert', '/image/qr-code'] },
+    { title: msg('Edit and create'), tools: ['/image/compress', '/image/resize', '/image/crop', '/image/remove-background', '/image/convert', '/image/qr-code'] },
     { title: msg('To text and documents'), tools: ['/image/extract-text', '/image/to-pdf', '/image/to-text-pdf', '/image/to-word', '/image/to-excel'] },
   ],
   PDF: [

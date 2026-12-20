@@ -5,7 +5,7 @@ Simple tools for your files. Monorepo with Python APIs (FastAPI, deployed to AWS
 ```
 apps/
   portal/        Nuxt frontend (menus: Image, later PDF / Video / Audio)
-  api-ocr/       OCR workloads (image → text, image → text PDF, scanned PDF → text, image/PDF → Excel)
+  api-ocr/       OCR workloads (image → text, image → text PDF, scanned PDF → text, image/PDF → Excel, background removal)
   api-convert/   Lightweight conversions (PDF → text, images → PDF, merge, split, compress, protect and unlock PDFs)
 packages/
   common/        Shared Python code for the APIs (filekit-common)
@@ -124,9 +124,12 @@ Text recognition with [RapidOCR](https://github.com/RapidAI/RapidOCR) (ONNX Runt
 | POST | `/image/to-text-pdf` | Upload images in `files` (repeat the field; order = page order), optional `layout` (`original`, `flow`) and `page_size` (`a4`, `letter`); OCRs them and returns a PDF of real, selectable text (no images) |
 | POST | `/image/to-excel` | Upload images in `files` (repeat the field); returns an Excel workbook (`.xlsx`) of their tables, one sheet per image |
 | POST | `/image/to-word` | Upload images in `files` (repeat the field, up to 10); returns an editable Word document (`.docx`), one page per image |
+| POST | `/image/background-mask` | Upload a photo in the `file` form field; returns a PNG mask of the same size, opaque on the subject and transparent elsewhere (the portal cuts out the photo itself) |
 | POST | `/pdf/extract-text` | Upload a PDF in the `file` form field; OCRs every page (works on scanned PDFs) and returns full text plus per-page text and lines |
 | POST | `/pdf/to-excel` | Upload a PDF in the `file` form field; returns an Excel workbook of its tables, one sheet per page (works on scanned PDFs) |
 | POST | `/pdf/to-word` | Upload a PDF in the `file` form field; returns an editable Word document (`.docx`) with its text, formatting and tables (up to 50 text pages, or 10 scanned pages) |
+
+Background removal uses ISNet from [DIS](https://github.com/xuebinqin/DIS) (Apache-2.0), a 170 MB model. [get_model.py](apps/api-ocr/get_model.py) downloads it once and checks its SHA-256; `make api-ocr`, `make test` and the Docker build run it. It's loaded on first use and needs about 1 GB of memory while it works.
 
 ### Run locally
 
@@ -365,6 +368,6 @@ make check      # lint + test + typecheck
 
 - `packages/common/tests`: the protections (origin secret, rate limits) and large files through S3, against [moto](https://github.com/getmoto/moto) in place of AWS
 - `apps/api-convert/tests`: merge, split, text, compress, protect and unlock, on PDFs made in the tests
-- `apps/api-ocr/tests`: OCR, PDF/Image to Word and to Excel, on a report PDF made with reportlab (and its scan); about 20 seconds
+- `apps/api-ocr/tests`: OCR, PDF/Image to Word and to Excel, on a report PDF made with reportlab (and its scan), and background removal; about 30 seconds
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same checks, and builds the portal, on every push to `main` and every pull request.
