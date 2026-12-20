@@ -5,6 +5,24 @@ import { t } from '@/lib/i18n'
 useToolSeo('/pdf/to-excel')
 
 const config = useRuntimeConfig()
+
+const STEPS = [
+  { title: t('Choose your PDF'), text: t('Drag it onto the page or pick it from your device. Digital and scanned PDFs both work, up to 10 pages.') },
+  { title: t('Convert it'), text: t('Press "Convert to Excel". Reading the tables takes a few seconds per page.') },
+  { title: t('Download the spreadsheet'), text: t('You get an XLSX file with one sheet for each page. It opens in Excel, Google Sheets and LibreOffice.') },
+]
+
+const WORKS_WELL = [
+  t('Tables with clear rows and columns, with or without lines around the cells'),
+  t('Price lists, invoices, reports and bank statements'),
+  t('Amounts, percentages and numbers with thousands separators'),
+]
+
+const CHECK = [
+  t('Important figures: every page is read with text recognition (OCR), which can make mistakes, above all on blurry scans'),
+  t('Merged cells and cells with several lines of text, which may need some tidying'),
+  t('A table that continues on the next page: each page is a separate sheet'),
+]
 </script>
 
 <template>
@@ -16,7 +34,7 @@ const config = useRuntimeConfig()
         {{ t('PDF to Excel') }}
       </h1>
       <p class="text-muted-foreground">
-        {{ t('Convert the tables in a PDF into an Excel spreadsheet, one sheet per page. Works on scanned PDFs too: pages are read with OCR (English and Chinese, up to 10 pages). Numbers become real numbers, and bold text and cell colours are kept.') }}
+        {{ t('Convert a PDF to an Excel spreadsheet online, for free. Tables keep their rows and columns, numbers become real numbers you can calculate with, and bold text and cell colours are kept. Scanned PDFs work too.') }}
       </p>
     </header>
 
@@ -32,5 +50,35 @@ const config = useRuntimeConfig()
       :busy-label="t('Reading tables…')"
       :busy-hint="t('This takes a few seconds per page.')"
     />
+
+    <section aria-labelledby="steps-heading" class="mx-auto mt-16 max-w-3xl">
+      <h2 id="steps-heading" class="mb-4 text-xl font-semibold tracking-tight">{{ t('How to convert a PDF to Excel') }}</h2>
+      <ol class="grid gap-6 sm:grid-cols-3">
+        <li v-for="(step, index) in STEPS" :key="step.title" class="space-y-1">
+          <h3 class="font-medium">{{ index + 1 }}. {{ step.title }}</h3>
+          <p class="text-muted-foreground text-sm leading-6">{{ step.text }}</p>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="expect-heading" class="mx-auto mt-16 max-w-3xl">
+      <h2 id="expect-heading" class="mb-4 text-xl font-semibold tracking-tight">{{ t('What to expect from your spreadsheet') }}</h2>
+      <div class="grid gap-6 sm:grid-cols-2">
+        <div class="space-y-2">
+          <h3 class="font-medium">{{ t('Works well') }}</h3>
+          <ul class="text-muted-foreground list-disc space-y-1 pl-5 text-sm leading-6">
+            <li v-for="item in WORKS_WELL" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+        <div class="space-y-2">
+          <h3 class="font-medium">{{ t('Check afterwards') }}</h3>
+          <ul class="text-muted-foreground list-disc space-y-1 pl-5 text-sm leading-6">
+            <li v-for="item in CHECK" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <RelatedTools :tools="['/image/to-excel', '/pdf/from-excel', '/pdf/to-word', '/pdf/split']" />
   </div>
 </template>

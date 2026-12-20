@@ -407,6 +407,19 @@ const toolFaqs: Record<string, ToolFaq> = {
         question: msg('Can I calculate with the numbers?'),
         answer: msg('Yes. Numbers become real numbers in Excel, so formulas like SUM work straight away.'),
       },
+      {
+        question: msg('Can I open the result in Google Sheets?'),
+        answer: msg('Yes. Upload the XLSX file to Google Drive and open it with Google Sheets. It also opens in LibreOffice and in Excel on phones.'),
+      },
+      {
+        question: msg('My PDF has more than 10 pages. What can I do?'),
+        answer: msg('Use Split PDF first to save the pages with your tables as a smaller PDF, then convert that one.'),
+      },
+      {
+        question: msg('Can I convert a PDF with a password?'),
+        answer: msg('Not directly. If you know the password, remove it with Unlock PDF first, then convert the unlocked file.'),
+      },
+      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES },
     ],
   },
   '/pdf/from-word': {

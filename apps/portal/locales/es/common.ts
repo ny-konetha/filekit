@@ -272,4 +272,5 @@ export default {
   'No tools found for “{query}”.': 'No hay herramientas para «{query}».',
   'Try another word, such as “compress”, “sign” or “Word”.': 'Prueba con otra palabra, como «comprimir», «firmar» o «Word».',
   'Find a tool by name or by what you want to do': 'Encuentra una herramienta por su nombre o por lo que quieres hacer',
+  'Related tools': 'Herramientas relacionadas',
 }

@@ -32,5 +32,7 @@ const config = useRuntimeConfig()
       :busy-label="t('Converting to Word…')"
       :busy-hint="t('Text PDFs take a moment. Scanned pages take a few seconds each.')"
     />
+
+    <RelatedTools :tools="['/pdf/to-excel', '/pdf/from-word']" />
   </div>
 </template>

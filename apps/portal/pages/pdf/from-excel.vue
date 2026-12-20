@@ -50,5 +50,7 @@ const fields = computed(() => ({ layout: layout.value }))
         <OptionPicker v-model="layout" :group="LAYOUTS" :disabled="disabled" />
       </template>
     </FileConvertTool>
+
+    <RelatedTools :tools="['/pdf/to-excel', '/pdf/merge']" />
   </div>
 </template>

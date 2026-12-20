@@ -33,5 +33,7 @@ const config = useRuntimeConfig()
       :busy-label="t('Reading tables…')"
       :busy-hint="t('This takes a few seconds per image.')"
     />
+
+    <RelatedTools :tools="['/pdf/to-excel', '/image/to-word']" />
   </div>
 </template>

@@ -185,4 +185,10 @@ export default {
   'Can I put the photo on a white background?': '¿Puedo poner la foto sobre un fondo blanco?',
   'Yes. Choose "White", or "Colour" to pick any colour, and download the image as a JPG. You can switch as often as you like without sending the photo again.': 'Sí. Elige "Blanco", o "Color" para usar el color que quieras, y descarga la imagen como JPG. Puedes cambiar todas las veces que quieras sin volver a enviar la foto.',
   'English, Chinese and Khmer. The language is found automatically; if it is wrong, choose it under "Language of the text". English words and numbers in Khmer text are read too, but not Khmer and Chinese in the same image. Printed text gives the best results; handwriting and decorative fonts are often read wrong.': 'Inglés, chino y jemer. El idioma se detecta automáticamente; si no acierta, elígelo en "Idioma del texto". En un texto en jemer también se leen las palabras en inglés y los números, pero no jemer y chino en la misma imagen. El texto impreso da los mejores resultados; la escritura a mano y las letras decorativas a menudo se leen mal.',
+  'Can I open the result in Google Sheets?': '¿Puedo abrir el resultado en Google Sheets?',
+  'My PDF has more than 10 pages. What can I do?': 'Mi PDF tiene más de 10 páginas. ¿Qué puedo hacer?',
+  'Can I convert a PDF with a password?': '¿Puedo convertir un PDF con contraseña?',
+  'Yes. Upload the XLSX file to Google Drive and open it with Google Sheets. It also opens in LibreOffice and in Excel on phones.': 'Sí. Sube el archivo XLSX a Google Drive y ábrelo con Hojas de cálculo de Google. También se abre en LibreOffice y en Excel para móviles.',
+  'Use Split PDF first to save the pages with your tables as a smaller PDF, then convert that one.': 'Usa primero Dividir PDF para guardar las páginas con tus tablas en un PDF más pequeño y convierte ese.',
+  'Not directly. If you know the password, remove it with Unlock PDF first, then convert the unlocked file.': 'No directamente. Si conoces la contraseña, quítala primero con Desbloquear PDF y convierte el archivo desbloqueado.',
 }

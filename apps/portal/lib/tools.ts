@@ -357,10 +357,10 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('PDF to Excel'),
     description: msg('Convert the tables in a PDF, even a scanned one, into Excel.'),
-    keywords: msg('pdf to xlsx, pdf to spreadsheet, table, xls, csv, office'),
-    seoTitle: msg('PDF to Excel Converter: Tables to XLSX, Free'),
+    keywords: msg('pdf to xlsx, pdf to spreadsheet, pdf to google sheets, table, xls, csv, office'),
+    seoTitle: msg('PDF to Excel Online Free: Convert Tables to XLSX'),
     seoDescription:
-      msg('Convert PDF tables to Excel online for free, including scanned PDFs with OCR. Keeps rows, columns, numbers and formatting. One sheet per page.'),
+      msg('Convert PDF to Excel online for free. Turn PDF tables, even scanned ones, into a spreadsheet you can edit and calculate with. No sign-up, no watermarks.'),
   },
   {
     to: '/image/to-word',
