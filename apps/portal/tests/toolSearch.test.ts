@@ -24,6 +24,7 @@ describe('search', () => {
     ['jpg to pdf', '/image/to-pdf'],
     ['pdf to jpg', '/pdf/to-images'],
     ['heic', '/image/convert'],
+    ['khmer pdf', '/image/to-text-pdf'],
     ['transparent background', '/image/remove-background'],
     ['background remover', '/image/remove-background'],
     ['remove password', '/pdf/unlock'],
@@ -34,6 +35,10 @@ describe('search', () => {
 
   it.each([['exel to pdf', '/pdf/from-excel'], ['mereg', '/pdf/merge'], ['watermrk', '/pdf/watermark'], ['pasword', '/pdf/protect']])(
     'forgives a typo: %s', (query, tool) => expect(first(query)).toBe(tool))
+
+  it('finds the tools that read Khmer', () => {
+    expect(searchTools('khmer').map(tool => tool.to).sort()).toEqual(['/image/extract-text', '/image/to-text-pdf'])
+  })
 
   it('finds nothing for other things', () => {
     expect(searchTools('')).toEqual([])

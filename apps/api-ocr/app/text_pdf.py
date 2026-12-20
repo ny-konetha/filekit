@@ -7,9 +7,19 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate
+from reportlab.platypus import Flowable, PageBreak, Paragraph, SimpleDocTemplate
 
-from app.pdf_fonts import CID_FONT, PAGE_SIZES, PageSize, font_runs, is_cjk
+from app.khmer import clusters, draw_khmer, has_khmer, is_khmer
+from app.pdf_fonts import (
+  BOLD_FONTS,
+  CID_FONT,
+  KHMER_FONTS,
+  PAGE_SIZES,
+  PageSize,
+  font_runs,
+  is_cjk,
+  run_width,
+)
 
 BODY_STYLE = ParagraphStyle("body", fontName="Helvetica", fontSize=11, leading=15, spaceAfter=8)
 HEADING_STYLE = ParagraphStyle("heading", fontName="Helvetica-Bold", fontSize=15, leading=19, spaceBefore=4, spaceAfter=10)
@@ -25,6 +35,10 @@ FULL_WIDTH = 0.8
 # ...and at least this long (CJK characters count double), so short list items
 # and receipt lines keep their breaks
 MIN_PROSE_LENGTH = 30
+# Khmer has few spaces: wrap at the last one if that leaves the line at least this full,
+# else between two letters
+KHMER_WRAP_AT_SPACE = 0.7
+KHMER_LEADING = 1.35  # extra line spacing, for vowels above and subscripts below
 
 
 @dataclass
@@ -100,8 +114,8 @@ def _join(left: str, right: str) -> str:
   """Join two wrapped lines of prose."""
   if left.endswith("-") and right[:1].islower():
     return left[:-1] + right  # re-join a hyphenated word
-  if is_cjk(left[-1]) and is_cjk(right[0]):
-    return left + right  # CJK text has no spaces between words
+  if (is_cjk(left[-1]) and is_cjk(right[0])) or (is_khmer(left[-1]) and is_khmer(right[0])):
+    return left + right  # no spaces between words
   return f"{left} {right}"
 
 
@@ -126,7 +140,76 @@ def _wraps_into_next(row: Row, following: Row, column_width: float) -> bool:
   )
 
 
-def _block_paragraph(block: Block, column_width: float) -> Paragraph:
+class KhmerParagraph(Flowable):
+  """Wrapped text with Khmer in it (ReportLab's Paragraph can't place Khmer letters)."""
+
+  def __init__(self, lines: list[str], style: ParagraphStyle):
+    super().__init__()
+    self.source, self.style = lines, style
+    self.leading = style.leading * KHMER_LEADING
+    self.spaceBefore, self.spaceAfter = style.spaceBefore, style.spaceAfter
+
+  def _runs(self, text: str) -> list[tuple[str, str]]:
+    bold = self.style.fontName.endswith("Bold")
+    return [(BOLD_FONTS.get(font, font) if bold else font, chunk) for font, chunk in font_runs(text)]
+
+  def _width(self, text: str) -> float:
+    return sum(run_width(chunk, font, self.style.fontSize) for font, chunk in self._runs(text))
+
+  def _wrap_line(self, text: str, width: float) -> list[str]:
+    # Pieces that stay whole: a Khmer letter with its marks, a Latin word or number, a space
+    pieces = []
+    for cluster in clusters(text):
+      whole = pieces and cluster != " " and pieces[-1] != " " and not any(is_khmer(c) or is_cjk(c) for c in cluster + pieces[-1])
+      if whole:
+        pieces[-1] += cluster
+      else:
+        pieces.append(cluster)
+    lines, current = [], ""
+    for piece in pieces:
+      if current and self._width((current + piece).rstrip()) > width:
+        before, space, after = current.rpartition(" ")
+        if space and self._width(before) >= KHMER_WRAP_AT_SPACE * width:
+          lines.append(before)
+          current = after
+        else:
+          lines.append(current.rstrip())
+          current = ""
+        piece = piece if current else piece.lstrip()
+      current += piece
+    return [*lines, current.rstrip()] if current.strip() else lines
+
+  def wrap(self, available_width: float, _available_height: float) -> tuple[float, float]:
+    self.width = available_width
+    self.lines = [part for line in self.source for part in self._wrap_line(line, available_width)]
+    self.height = len(self.lines) * self.leading
+    return self.width, self.height
+
+  def split(self, _available_width: float, available_height: float) -> list[Flowable]:
+    fits = int(available_height // self.leading)
+    if not fits:
+      return []
+    if fits >= len(self.lines):
+      return [self]
+    return [KhmerParagraph(self.lines[:fits], self.style), KhmerParagraph(self.lines[fits:], self.style)]
+
+  def draw(self) -> None:
+    size = self.style.fontSize
+    for number, line in enumerate(self.lines):
+      x, y = 0.0, self.height - number * self.leading - size * 1.1
+      text = self.canv.beginText(x, y)
+      for font, chunk in self._runs(line):
+        if font in KHMER_FONTS:
+          x += draw_khmer(text, chunk, font, size, x, y)
+        else:
+          text.setTextOrigin(x, y)
+          text.setFont(font, size)
+          text.textOut(chunk)
+          x += run_width(chunk, font, size)
+      self.canv.drawText(text)
+
+
+def _block_paragraph(block: Block, column_width: float) -> Flowable:
   # Rebuild the block's lines: wrapped prose is joined, other lines keep their break
   lines: list[str] = []
   for index, row in enumerate(block.rows):
@@ -136,15 +219,17 @@ def _block_paragraph(block: Block, column_width: float) -> Paragraph:
     else:
       lines.append(row.text)
 
-  markup = "<br/>".join(_to_markup(line) for line in lines)
   style = HEADING_STYLE if block.heading else BODY_STYLE
+  if any(map(has_khmer, lines)):
+    return KhmerParagraph(lines, style)
+  markup = "<br/>".join(_to_markup(line) for line in lines)
   text = "".join(lines)
   if text and sum(is_cjk(ch) for ch in text) / len(text) > 0.3:
     style = ParagraphStyle(f"{style.name}-cjk", parent=style, wordWrap="CJK")
   return Paragraph(markup, style)
 
 
-def layout_paragraphs(lines: list[dict]) -> list[Paragraph]:
+def layout_paragraphs(lines: list[dict]) -> list[Flowable]:
   """Turn one image's OCR lines into typeset paragraphs."""
   rows = _group_rows(lines)
   if not rows:

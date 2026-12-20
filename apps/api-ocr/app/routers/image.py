@@ -7,8 +7,15 @@ from fastapi.concurrency import run_in_threadpool
 from PIL import Image
 
 from app.background import MAX_MEGAPIXELS, ImageTooLarge, NoSubject, subject_mask
-from app.layout_pdf import PageLayout, analyze_page, build_layout_pdf, straighten
-from app.ocr import crop_to_paper, lines_to_text, load_image, run_ocr, upscale_small
+from app.language import Language, read_lines
+from app.layout_pdf import (
+  PageLayout,
+  analyze_page,
+  build_layout_pdf,
+  even_light,
+  straighten,
+)
+from app.ocr import crop_to_paper, lines_to_text, load_image, upscale_small
 from app.pdf_fonts import PageSize
 from app.pdf_word import WordPage
 from app.table_excel import XLSX_TYPE, build_workbook
@@ -32,18 +39,39 @@ IMAGE_TYPES = {
 MAX_TEXT_PDF_IMAGES = 10
 
 
+def _extract(data: bytes, language: Language) -> tuple[list[dict], Language]:
+  image = load_image(data)
+  larger = upscale_small(image)  # for Khmer, with its small marks
+  lines, language = read_lines(image, language, khmer_image=larger)
+  if language is Language.KHMER:
+    scale = larger.width / image.width
+    lines = [
+        {
+            "text": line["text"],
+            "confidence": line["confidence"],
+            "bbox": [[round(x / scale), round(y / scale)] for x, y in line["bbox"]],  # in the upload's pixels
+        }
+        for line in lines
+    ]
+  return lines, language
+
+
 @router.post("/extract-text")
-async def extract_text(file: Annotated[UploadFile, File()]):
+async def extract_text(
+    file: Annotated[UploadFile, File()],
+    language: Annotated[Language, Form()] = Language.AUTO,
+):
   data = await read_upload(file, IMAGE_TYPES, "an image file")
 
   try:
-    lines = await run_in_threadpool(run_ocr, data)
+    lines, language = await run_in_threadpool(_extract, data, language)
   except Exception as exc:
     raise HTTPException(status_code=400, detail=f"Could not process image: {exc}") from exc
 
   full_text = lines_to_text(lines)
   return {
       "service": "api-ocr",
+      "language": language,  # the one it was read in
       "line_count": len(lines),
       "has_text": bool(full_text.strip()),
       "text": full_text,
@@ -56,13 +84,12 @@ class Layout(StrEnum):
   FLOW = "flow"  # plain text reflowed into headings and paragraphs
 
 
-def _ocr_page(data: bytes, layout: Layout) -> list[dict] | PageLayout:
+def _ocr_page(data: bytes, layout: Layout, language: Language = Language.ENGLISH_CHINESE) -> list[dict] | PageLayout:
   # Decode once, upright and level, so OCR coordinates and colour sampling refer
   # to the same pixels
-  image = straighten(crop_to_paper(upscale_small(load_image(data))))
-  if layout is Layout.ORIGINAL:
-    return analyze_page(image, run_ocr(image, words=True))
-  return run_ocr(image)
+  image = straighten(even_light(crop_to_paper(upscale_small(load_image(data)))))
+  lines, _ = read_lines(image, language, words=layout is Layout.ORIGINAL)
+  return analyze_page(image, lines) if layout is Layout.ORIGINAL else lines
 
 
 @router.post(
@@ -74,12 +101,14 @@ async def to_text_pdf(
     files: Annotated[list[UploadFile], File(description="Images, in page order")],
     page_size: Annotated[PageSize, Form()] = PageSize.A4,
     layout: Annotated[Layout, Form()] = Layout.ORIGINAL,
+    language: Annotated[Language, Form()] = Language.AUTO,
 ):
   """OCR one or more images and write their text as a PDF document (text only, no images).
 
   `original` keeps each line's position, size and colour plus table lines;
-  `flow` rebuilds plain headings and paragraphs. One page per image; images with
-  no text are skipped.
+  `flow` rebuilds plain headings and paragraphs. `language` is what the text is in:
+  `en-zh` (English, Chinese), `km` (Khmer, English) or `auto` (found out for each image).
+  One page per image; images with no text are skipped.
   """
   if len(files) > MAX_TEXT_PDF_IMAGES:
     raise HTTPException(status_code=400, detail=f"Too many images; the maximum is {MAX_TEXT_PDF_IMAGES}")
@@ -89,7 +118,7 @@ async def to_text_pdf(
   pages = []
   for name, data in images:
     try:
-      pages.append(await run_in_threadpool(_ocr_page, data, layout))
+      pages.append(await run_in_threadpool(_ocr_page, data, layout, language))
     except Exception as exc:
       raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
 

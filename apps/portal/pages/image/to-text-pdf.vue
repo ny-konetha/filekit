@@ -9,6 +9,15 @@ const config = useRuntimeConfig()
 
 const OPTIONS: OptionGroup[] = [
   {
+    name: 'language',
+    label: t('Language of the text'),
+    options: [
+      { value: 'auto', label: t('Automatic'), hint: t('Finds out the language of each image') },
+      { value: 'en-zh', label: t('English or Chinese'), hint: t('Also numbers and other Latin letters') },
+      { value: 'km', label: t('Khmer'), hint: t('Khmer, also with English in it') },
+    ],
+  },
+  {
     name: 'layout',
     label: t('Layout'),
     options: [
@@ -36,7 +45,7 @@ const OPTIONS: OptionGroup[] = [
         {{ t('Image to Text PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        {{ t('Read the text in photos, scans or screenshots with OCR and get a typed PDF document with real, selectable text. Keep the original layout (alignment, tables, font sizes, bold and colours) or get plain paragraphs. Pictures and logos are not included. English and Chinese are supported.') }}
+        {{ t('Read the text in photos, scans or screenshots with OCR and get a typed PDF document with real, selectable text. Keep the original layout (alignment, tables, font sizes, bold and colours) or get plain paragraphs. Pictures and logos are not included. English, Chinese and Khmer are supported.') }}
       </p>
     </header>
 
@@ -44,12 +53,13 @@ const OPTIONS: OptionGroup[] = [
       :base-url="config.public.apiOcrUrl"
       endpoint="/image/to-text-pdf"
       :option-groups="OPTIONS"
+      one-per-request
       :max-files="10"
       :accept="['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff']"
       file-name-suffix="-text"
       default-file-name="text.pdf"
       :busy-label="t('Reading text…')"
-      :busy-hint="t('This takes a few seconds per image.')"
+      :busy-hint="t('This takes a few seconds per image, and longer for a full page of Khmer.')"
     />
   </div>
 </template>

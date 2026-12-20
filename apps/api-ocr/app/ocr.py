@@ -32,6 +32,7 @@ FULL_WIDTH = {code: code - 0xFEE0 for code in range(0xFF01, 0xFF5F)} | {ord("。
 # Small images (e.g. screenshots) are upscaled first: OCR and layout measurements
 # are much more reliable when body text is at least ~20 px tall
 UPSCALE_BELOW = 1600  # pixels, longest side
+MIN_SCORE = 0.5  # lines the recogniser is less sure of are dropped
 
 
 def load_image(data: bytes) -> Image.Image:
@@ -199,7 +200,7 @@ def _restore_spaces(gray: np.ndarray, box, chars: list[str], char_boxes: list) -
   return " ".join(word["text"] for word in words), words
 
 
-def run_ocr(image: bytes | Image.Image, words: bool = False) -> list[dict]:
+def run_ocr(image: bytes | Image.Image, words: bool = False, min_score: float = MIN_SCORE) -> list[dict]:
   """OCR an encoded image or a PIL image; returns one entry per detected line.
 
   With `words`, each line also gets "words": [{"text", "x0", "x1"}] (pixels),
@@ -208,12 +209,15 @@ def run_ocr(image: bytes | Image.Image, words: bool = False) -> list[dict]:
   if isinstance(image, bytes):
     image = load_image(image)
   image = image.convert("RGB")
-  results, _ = engine(image, return_word_box=True)
+  # The engine keeps its options between calls, also for other threads: always the same ones
+  results, _ = engine(image, return_word_box=True, text_score=0)
   gray = np.asarray(image.convert("L"))
 
   lines = []
   for result in results or []:
     box, text, score = _level_short_box(result[0]), result[1], result[2]
+    if score < min_score:
+      continue
     restored = _restore_spaces(gray, box, result[4], result[3]) if len(result) >= 5 else None
     line = {
         "text": restored[0] if restored else text,

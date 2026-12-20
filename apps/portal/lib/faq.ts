@@ -22,11 +22,15 @@ interface ToolFaq {
 const OCR_LANGUAGES
   = msg('English and Chinese. Printed text gives the best results; neat handwriting is sometimes recognised, but expect mistakes.')
 
+// In the tools that can read Khmer too
+const OCR_LANGUAGES_KHMER
+  = msg('English, Chinese and Khmer. The language is found automatically; if it is wrong, choose it under "Language of the text". English words and numbers in Khmer text are read too, but not Khmer and Chinese in the same image. Printed text gives the best results; handwriting and decorative fonts are often read wrong.')
+
 const toolFaqs: Record<string, ToolFaq> = {
   '/image/extract-text': {
     limits: msg('One image at a time, up to 50 MB: PNG, JPEG, WebP, BMP or TIFF.'),
     extra: [
-      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES },
+      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES_KHMER },
       {
         question: msg('How do I get the best results?'),
         answer: msg('Use a sharp, well-lit image where the text is straight and fills most of the picture. Screenshots and scans work better than photos taken at an angle.'),
@@ -123,7 +127,10 @@ const toolFaqs: Record<string, ToolFaq> = {
         question: msg('How is this different from Image to PDF?'),
         answer: msg('Image to PDF puts the pictures themselves in the PDF. This tool reads the text in your images and writes it into the PDF as real text that you can select, copy and search, in a much smaller file.'),
       },
-      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES },
+      {
+        question: msg('Which languages can it read?'),
+        answer: OCR_LANGUAGES_KHMER,
+      },
     ],
   },
   '/image/to-excel': {

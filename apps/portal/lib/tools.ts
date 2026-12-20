@@ -49,10 +49,10 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Extract Text from an Image'),
     description: msg('Pull text out of photos, screenshots and scans with OCR.'),
-    keywords: msg('ocr, copy text from photo, picture to text, jpg to text, read text, transcribe, scan'),
+    keywords: msg('ocr, copy text from photo, picture to text, jpg to text, read text, transcribe, scan, khmer ocr, khmer'),
     seoTitle: msg('Image to Text Converter: Free Online OCR'),
     seoDescription:
-      msg('Extract text from photos, screenshots and scanned images online for free. Upload a JPG, PNG or WebP and copy the text in seconds. English and Chinese.'),
+      msg('Extract text from photos, screenshots and scans online for free. Upload a JPG, PNG or WebP and copy the text in seconds. English, Chinese and Khmer.'),
   },
   {
     to: '/image/compress',
@@ -126,10 +126,10 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Image to Text PDF'),
     description: msg('Read the text in images with OCR and save it as a clean PDF document.'),
-    keywords: msg('searchable pdf, ocr, scan to pdf, photo to pdf, picture, selectable text'),
+    keywords: msg('searchable pdf, ocr, scan to pdf, photo to pdf, picture, selectable text, khmer ocr, khmer'),
     seoTitle: msg('Image to Text PDF: Scans to Searchable PDF'),
     seoDescription:
-      msg('Turn photos and scans into a PDF with real, selectable text. Keep the original layout, tables, font sizes and colours, or get clean paragraphs. Free.'),
+      msg('Turn photos and scans in English, Chinese or Khmer into a PDF with real, selectable text. Keep the original layout or get clean paragraphs. Free.'),
   },
   {
     to: '/image/qr-code',

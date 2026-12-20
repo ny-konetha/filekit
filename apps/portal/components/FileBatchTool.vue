@@ -5,6 +5,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import type { OptionGroup } from '@/components/OptionPicker.vue'
 import { MAX_UPLOAD_SIZE, blobApiErrorMessage, isAbortError, postFiles } from '@/lib/api'
 import { t } from '@/lib/i18n'
+import { pdfFromEach } from '@/lib/pagePdfs'
 
 // Shared UI for tools that upload several files and get one file back (images
 // to a PDF or an Excel workbook, PDFs merged into one, ...): pick, reorder and
@@ -14,6 +15,7 @@ const props = withDefaults(defineProps<{
   baseUrl: string
   endpoint: string // POST, multipart: `files` (repeated) + one field per option group; returns the file
   optionGroups?: OptionGroup[]
+  onePerRequest?: boolean // send each file on its own and join the PDFs here (slow tools)
   maxFiles: number
   minFiles?: number
   itemName?: 'image' | 'PDF' // "3 images", "Add more images"
@@ -116,25 +118,32 @@ async function create() {
   if (tooFew.value || overLimit.value)
     return
   controller?.abort()
-  controller = new AbortController()
+  const { signal } = controller = new AbortController()
 
   loading.value = true
   error.value = null
   clearResult()
 
   try {
-    const blob = await postFiles({
+    const files = picked.value.map(img => img.file)
+    const fields = { ...choices.value }
+    const send = (sent: File[]) => postFiles({
       baseUrl: props.baseUrl,
       endpoint: props.endpoint,
-      files: picked.value.map((img): [string, File] => ['files', img.file]),
-      fields: choices.value,
-      signal: controller.signal,
+      files: sent.map((file): [string, File] => ['files', file]),
+      fields,
+      signal,
     })
+    const blob = props.onePerRequest ? await pdfFromEach(files, file => send([file])) : await send(files)
+    if (signal.aborted)
+      return
     result.value = { url: URL.createObjectURL(blob), size: blob.size }
   }
   catch (err: any) {
-    if (isAbortError(err))
+    if (signal.aborted || isAbortError(err))
       return
+    // Other pages may still be on their way
+    controller?.abort()
     error.value = await blobApiErrorMessage(err)
   }
   finally {

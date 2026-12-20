@@ -15,16 +15,17 @@ from dataclasses import dataclass, field
 import cv2  # from rapidocr's dependencies (opencv-python-headless in the image)
 import numpy as np
 from PIL import Image
-from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
+from app.khmer import draw_khmer, has_khmer, is_khmer, shape
 from app.pdf_fonts import (
-  LATIN_BOLD_FONT,
-  LATIN_FONT,
+  BOLD_FONTS,
+  KHMER_FONTS,
   PAGE_SIZES,
   PageSize,
   font_runs,
   is_cjk,
+  run_width,
 )
 
 PAGE_MARGIN_PT = 28  # about 1 cm
@@ -60,6 +61,11 @@ RULE_CONTRAST = 15  # line pixels are at least this much darker than their surro
 MAX_ANGLE_FOR_INK = 3  # degrees; rotated lines use the box-based fallback
 ROW_GAP = 0.15  # blank rows (× box height) that separate a line's ink from stray marks
 MIN_H_SCALE = 60  # % narrowest squeeze of letters (for condensed fonts)
+LIGHT_TILES = 16  # per side of the page, to find how the light falls on a photo
+LIGHT_TOLERANCE = 10  # paper is at most this far from the smooth slope of the light (0–255)
+MIN_PAPER_SHARE = 0.6  # with less plain paper than this, the light can't be judged
+EVEN_ENOUGH = 0.92  # darkest ÷ brightest paper: scans and screenshots are left untouched
+MAX_KHMER_H_SCALE = 1.3  # widest stretch of Khmer letters (fonts differ a lot in width)
 MAX_SKEW = 8  # degrees; photos tilted further than this are left as they are
 MIN_SKEW = 0.2  # degrees; smaller tilts aren't worth resampling the image for
 
@@ -107,6 +113,50 @@ class PageLayout:
   rules: list[Shape]  # lines: borders, dividers, underlines
 
 
+# ---------- Light ----------
+
+def _paper_brightness(gray: np.ndarray) -> np.ndarray | None:
+  """Brightness of the paper across a photo, as a smooth slope; None if it can't be told.
+
+  Fitted to the brightest part of each tile of the page. Coloured areas don't follow
+  the slope of the others, so they are left out, and stay coloured.
+  """
+  height, width = gray.shape
+  tiles = [
+      (x / LIGHT_TILES - 0.5, y / LIGHT_TILES - 0.5, float(np.percentile(
+          gray[y * height // LIGHT_TILES:(y + 1) * height // LIGHT_TILES, x * width // LIGHT_TILES:(x + 1) * width // LIGHT_TILES], 80)))
+      for y in range(LIGHT_TILES) for x in range(LIGHT_TILES)
+  ]
+  x, y, light = np.array(tiles).T + np.array([[0.5 / LIGHT_TILES], [0.5 / LIGHT_TILES], [0]])
+
+  def terms(x, y):
+    return np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], axis=-1)
+
+  # Least absolute differences (by reweighting): unlike least squares, a dark banner
+  # doesn't pull the slope towards itself
+  weights = np.ones(len(light))
+  for _ in range(30):
+    fit, *_ = np.linalg.lstsq(terms(x, y) * weights[:, None], light * weights, rcond=None)
+    off = np.abs(light - terms(x, y) @ fit)
+    weights = 1 / np.sqrt(np.maximum(off, 0.5))
+  if (off < LIGHT_TOLERANCE).mean() < MIN_PAPER_SHARE:
+    return None
+  columns, rows = np.meshgrid(np.arange(width) / width - 0.5, np.arange(height) / height - 0.5)
+  return (terms(columns.astype(np.float32), rows.astype(np.float32)) @ fit.astype(np.float32)).clip(1, 255)
+
+
+def even_light(image: Image.Image) -> Image.Image:
+  """Undo a shadow that darkens one side of a photo, which would look like a shaded
+  area, and make the text in it look bold."""
+  if min(image.size) < 2 * LIGHT_TILES:
+    return image
+  paper = _paper_brightness(np.asarray(image.convert("L")))
+  if paper is None or paper.min() > EVEN_ENOUGH * paper.max():
+    return image
+  pixels = np.asarray(image.convert("RGB"), np.float32) * (paper.max() / paper)[..., None]
+  return Image.fromarray(pixels.clip(0, 255).astype(np.uint8))
+
+
 # ---------- Straightening ----------
 
 def _estimate_skew(gray: np.ndarray) -> float:
@@ -118,7 +168,9 @@ def _estimate_skew(gray: np.ndarray) -> float:
   """
   scale = 1000 / max(gray.shape)
   small = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1 else gray
-  _, ink = cv2.threshold(small, 0, 1, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+  # Darker than its surroundings, not than the whole page: a shadow across a photo
+  # isn't text, and its edge would be mistaken for the direction of the lines
+  ink = cv2.adaptiveThreshold(small, 1, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, RULE_CONTRAST)
   height, width = ink.shape
   centre = (width / 2, height / 2)
 
@@ -147,6 +199,10 @@ def _text_metrics(text: str) -> tuple[float, float]:
   """(ink top, descender) in em for this particular text."""
   if any(is_cjk(ch) for ch in text):
     return CJK_TOP, CJK_DESCENDER
+  if has_khmer(text):
+    # Depends on the vowels above and subscripts below: measure this text in our font
+    shaped = [shape(chunk) for font, chunk in font_runs(text) if font in KHMER_FONTS]
+    return max(ASCENDER, *(s.top for s in shaped)), max(s.descender for s in shaped)
   top = ASCENDER if any(ch in ASCENDER_CHARS for ch in text) else X_HEIGHT
   if any(ch in DESCENDER_CHARS for ch in text):
     descender = DESCENDER
@@ -259,7 +315,7 @@ def _analyze_line(rgb: np.ndarray, gray: np.ndarray, ocr_line: dict) -> TextLine
     ink_bottom = y0 + rows[1] + 1  # bottom of the descenders (or the baseline if none)
     line.baseline = (bly - ink_bottom) + descender * line.size
     # (needs a few letters: in a lone "4" the biggest drop is under its bar)
-    measurable = _letters(text) >= MIN_BOLD_CHARS and not any(is_cjk(ch) for ch in text)
+    measurable = _letters(text) >= MIN_BOLD_CHARS and not any(is_cjk(ch) or is_khmer(ch) for ch in text)
     base_row = _baseline_row(row_counts[rows[0]:rows[1] + 1]) if measurable else None
     if base_row is not None:
       # Measure from the baseline itself: glyphs that dip below it in some fonts
@@ -487,11 +543,13 @@ def analyze_page(image: Image.Image, ocr_lines: list[dict]) -> PageLayout:
 
 # ---------- PDF drawing ----------
 
-def _draw_text(pdf: canvas.Canvas, text: str, bold: bool, x: float, width: float | None, size: float) -> canvas.PDFTextObject:
+def _draw_text(pdf: canvas.Canvas, text: str, bold: bool, x: float, width: float | None, size: float, last: bool = True) -> canvas.PDFTextObject:
   """Text object for `text` starting at ink-left `x`, matched to ink `width` if given."""
-  runs = [(LATIN_BOLD_FONT if bold and font == LATIN_FONT else font, chunk) for font, chunk in font_runs(text)]
-  natural = sum(stringWidth(chunk, font, size) for font, chunk in runs)
+  runs = [(BOLD_FONTS.get(font, font) if bold else font, chunk) for font, chunk in font_runs(text)]
+  natural = sum(run_width(chunk, font, size) for font, chunk in runs)
   natural_ink = natural - 2 * SIDE_BEARING * size
+  if has_khmer(text):
+    return _draw_khmer_text(pdf, runs, x, width, size, natural_ink, last)
   h_scale, char_space = 100.0, 0.0
   start = x - SIDE_BEARING * size
 
@@ -518,6 +576,30 @@ def _draw_text(pdf: canvas.Canvas, text: str, bold: bool, x: float, width: float
   for font, chunk in runs:
     text_object.setFont(font, size)
     text_object.textOut(chunk)
+  if not last:
+    text_object.textOut(" ")  # viewers don't always see a narrow gap as a space
+  return text_object
+
+
+def _draw_khmer_text(pdf: canvas.Canvas, runs: list[tuple[str, str]], x: float, width: float | None, size: float, natural_ink: float, last: bool) -> canvas.PDFTextObject:
+  """Like _draw_text, for text with Khmer. Its stacked letters can't be spaced out, so
+  the width is matched by stretching only."""
+  h_scale = 1.0
+  if width is not None and natural_ink > 0:
+    h_scale = min(max(width / natural_ink, MIN_H_SCALE / 100), MAX_KHMER_H_SCALE)
+    x += (width - natural_ink * h_scale) / 2  # what stretching couldn't fill
+  position = x - SIDE_BEARING * size * h_scale
+  text_object = pdf.beginText(position, 0)
+  for index, (font, chunk) in enumerate(runs):
+    if font in KHMER_FONTS:
+      space_after = not last and index == len(runs) - 1  # before the next word, when copied
+      position += draw_khmer(text_object, chunk, font, size, position, h_scale=h_scale, space_after=space_after)
+    else:
+      text_object.setTextOrigin(position, 0)
+      text_object.setHorizScale(h_scale * 100)
+      text_object.setFont(font, size)
+      text_object.textOut(chunk if last or index < len(runs) - 1 else chunk + " ")
+      position += run_width(chunk, font, size) * h_scale
   return text_object
 
 
@@ -535,7 +617,8 @@ def _draw_line(pdf: canvas.Canvas, line: TextLine, to_pt, scale: float) -> None:
   pdf.setFillColorRGB(*line.color)
   if line.words:
     for word in line.words:
-      pdf.drawText(_draw_text(pdf, word.text, word.bold, (word.x0 - blx) * scale, (word.x1 - word.x0) * scale, size))
+      last = word is line.words[-1]
+      pdf.drawText(_draw_text(pdf, word.text, word.bold, (word.x0 - blx) * scale, (word.x1 - word.x0) * scale, size, last))
   else:
     # Rotated or unmeasurable line: fit the whole line to its box
     box_width = math.hypot(trx - tlx, try_ - tly) * scale / BOX_WIDTH_PADDING

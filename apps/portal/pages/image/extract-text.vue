@@ -14,6 +14,7 @@ interface OcrLine {
 }
 
 interface OcrResponse {
+  language: string // the one it was read in
   line_count: number
   has_text: boolean
   text: string
@@ -22,8 +23,15 @@ interface OcrResponse {
 
 const ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff']
 
+const LANGUAGES = [
+  { value: 'auto', label: t('Automatic') },
+  { value: 'en-zh', label: t('English or Chinese') },
+  { value: 'km', label: t('Khmer') },
+]
+
 const config = useRuntimeConfig()
 
+const language = ref('auto')
 const file = ref<File | null>(null)
 const previewUrl = ref<string | null>(null)
 const result = ref<OcrResponse | null>(null)
@@ -58,29 +66,36 @@ async function extract() {
   if (!file.value)
     return
   controller?.abort()
-  controller = new AbortController()
+  const current = controller = new AbortController()
 
   loading.value = true
   error.value = null
   result.value = null
 
   try {
-    result.value = await postFilesForJson<OcrResponse>({
+    const response = await postFilesForJson<OcrResponse>({
       baseUrl: config.public.apiOcrUrl,
       endpoint: '/image/extract-text',
       files: [['file', file.value]],
-      signal: controller.signal,
+      fields: { language: language.value },
+      signal: current.signal,
     })
+    if (!current.signal.aborted)
+      result.value = response
   }
   catch (err: any) {
-    if (isAbortError(err))
+    if (current.signal.aborted || isAbortError(err))
       return
     error.value = await blobApiErrorMessage(err)
   }
   finally {
-    loading.value = false
+    if (controller === current) // not when another one has started
+      loading.value = false
   }
 }
+
+// The same image again, in the chosen language
+watch(language, extract)
 
 function reset() {
   controller?.abort()
@@ -103,11 +118,29 @@ onBeforeUnmount(reset)
         {{ t('Extract Text from an Image') }}
       </h1>
       <p class="text-muted-foreground">
-        {{ t('Upload a photo, screenshot or scan to pull out its text. English and Chinese are supported.') }}
+        {{ t('Upload a photo, screenshot or scan to pull out its text. English, Chinese and Khmer are supported.') }}
       </p>
     </header>
 
     <ErrorAlert v-if="error" :message="error" @dismiss="error = null" />
+
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <h2 id="language-label" class="text-sm font-semibold">{{ t('Language of the text') }}</h2>
+      <div role="radiogroup" aria-labelledby="language-label" class="flex flex-wrap gap-1.5">
+        <button
+          v-for="option in LANGUAGES"
+          :key="option.value"
+          type="button"
+          role="radio"
+          :aria-checked="language === option.value"
+          class="rounded-md border px-3 py-1.5 text-sm transition-colors"
+          :class="language === option.value ? 'border-primary bg-accent font-medium' : 'hover:bg-accent/50'"
+          @click="language = option.value"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+    </div>
 
     <FileDropzone
       v-if="!file"
@@ -150,6 +183,7 @@ onBeforeUnmount(reset)
             <template v-else-if="result?.has_text">
               {{ result.line_count }} {{ result.line_count === 1 ? t('line') : t('lines') }}
               <template v-if="avgConfidence !== null"> {{ t('· {avgConfidence}% avg. confidence', { avgConfidence }) }}</template>
+              <template v-if="language === 'auto'"> · {{ result.language === 'km' ? t('Detected: Khmer') : t('Detected: English or Chinese') }}</template>
             </template>
             <template v-else-if="result">{{ t('No text found') }}</template>
             <template v-else-if="error">{{ t('Extraction failed') }}</template>

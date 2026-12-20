@@ -87,17 +87,22 @@ export function apiErrorMessage(err: any, fallback = t('Could not reach the serv
   return fallback
 }
 
-// For requests made with responseType: 'blob', the error body arrives as a Blob.
-export async function blobApiErrorMessage(err: any, fallback?: string): Promise<string> {
+/** The API's own error text, in English. With responseType: 'blob' it arrives as a Blob. */
+export async function blobApiErrorText(err: any): Promise<string | null> {
   if (err?.data instanceof Blob) {
     try {
       const detail = JSON.parse(await err.data.text())?.detail
       if (typeof detail === 'string')
-        return translateMessage(detail, API_MESSAGES)
+        return detail
     }
     catch {}
   }
-  return apiErrorMessage(err, fallback)
+  return null
+}
+
+export async function blobApiErrorMessage(err: any, fallback?: string): Promise<string> {
+  const detail = await blobApiErrorText(err)
+  return detail === null ? apiErrorMessage(err, fallback) : translateMessage(detail, API_MESSAGES)
 }
 
 // ---------- Sending files ----------

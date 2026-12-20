@@ -115,13 +115,13 @@ Images to PDF uses [img2pdf](https://gitlab.mister-muffin.de/josch/img2pdf): JPE
 
 ## api-ocr
 
-Text recognition with [RapidOCR](https://github.com/RapidAI/RapidOCR) (ONNX Runtime). The bundled models read **English and Chinese**.
+Text recognition with [RapidOCR](https://github.com/RapidAI/RapidOCR) (ONNX Runtime). The bundled models read **English and Chinese**. `/image/extract-text` and `/image/to-text-pdf` also read **Khmer**, with the recogniser of [anaksor-ocr](https://huggingface.co/Sokheng/anaksor-ocr) (Apache-2.0, 80 MB) on the lines RapidOCR finds. The language is found automatically: when RapidOCR's model is unsure of some lines, the Khmer model looks at a few of them ([language.py](apps/api-ocr/app/language.py)).
 
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/health` | Health check |
-| POST | `/image/extract-text` | Upload an image (PNG, JPEG, BMP, TIFF, WebP) in the `file` form field; returns full text plus each line with confidence and bounding box |
-| POST | `/image/to-text-pdf` | Upload images in `files` (repeat the field; order = page order), optional `layout` (`original`, `flow`) and `page_size` (`a4`, `letter`); OCRs them and returns a PDF of real, selectable text (no images) |
+| POST | `/image/extract-text` | Upload an image (PNG, JPEG, BMP, TIFF, WebP) in the `file` form field, and optional `language` (`auto`, the default; `en-zh`: English and Chinese; `km`: Khmer and English); returns full text, the `language` it was read in, plus each line with confidence and bounding box |
+| POST | `/image/to-text-pdf` | Upload images in `files` (repeat the field; order = page order), optional `layout` (`original`, `flow`), `language` (`auto`, the default; `en-zh`: English and Chinese; `km`: Khmer and English) and `page_size` (`a4`, `letter`); OCRs them and returns a PDF of real, selectable text (no images) |
 | POST | `/image/to-excel` | Upload images in `files` (repeat the field); returns an Excel workbook (`.xlsx`) of their tables, one sheet per image |
 | POST | `/image/to-word` | Upload images in `files` (repeat the field, up to 10); returns an editable Word document (`.docx`), one page per image |
 | POST | `/image/background-mask` | Upload a photo in the `file` form field; returns a PNG mask of the same size, opaque on the subject and transparent elsewhere (the portal cuts out the photo itself) |
@@ -129,7 +129,7 @@ Text recognition with [RapidOCR](https://github.com/RapidAI/RapidOCR) (ONNX Runt
 | POST | `/pdf/to-excel` | Upload a PDF in the `file` form field; returns an Excel workbook of its tables, one sheet per page (works on scanned PDFs) |
 | POST | `/pdf/to-word` | Upload a PDF in the `file` form field; returns an editable Word document (`.docx`) with its text, formatting and tables (up to 50 text pages, or 10 scanned pages) |
 
-Background removal uses ISNet from [DIS](https://github.com/xuebinqin/DIS) (Apache-2.0), a 170 MB model. [get_model.py](apps/api-ocr/get_model.py) downloads it once and checks its SHA-256; `make api-ocr`, `make test` and the Docker build run it. It's loaded on first use and needs about 1 GB of memory while it works.
+Background removal uses ISNet from [DIS](https://github.com/xuebinqin/DIS) (Apache-2.0), a 170 MB model. [get_model.py](apps/api-ocr/get_model.py) downloads it and the Khmer model once and checks their SHA-256; `make api-ocr`, `make test` and the Docker build run it. It's loaded on first use and needs about 1 GB of memory while it works.
 
 ### Run locally
 
@@ -163,7 +163,7 @@ PDF pages are rendered at 200 DPI with [pypdfium2](https://github.com/pypdfium2-
 - `original` (default) redraws each OCR line where it was in the image: same position, font size, bold/regular weight and colour, stretched to its original width so alignment holds. Shaded areas (e.g. table header rows, zebra rows) and ruling lines (table borders, underlines) are detected with OpenCV and redrawn as vector shapes. A dark frame around the page (a screenshot border) is cropped away and slightly tilted photos are straightened first.
 - `flow` rebuilds plain text with [ReportLab](https://www.reportlab.com/): taller lines become headings, vertical gaps split paragraphs, wrapped prose is joined back together, and lists and multi-column rows keep their line breaks.
 
-Both start a new page per image and skip images without text. Latin text uses Helvetica and Chinese uses ReportLab's built-in STSong-Light font (no font files to ship). Pictures and logos are not included, and fonts are approximated with Helvetica. Up to 10 images per request. Like `api-convert`'s `/image/to-pdf`, it returns binary data (see the API Gateway note there).
+Both start a new page per image and skip images without text. Latin text uses Helvetica, Chinese uses ReportLab's built-in STSong-Light font, and Khmer uses Battambang ([app/fonts](apps/api-ocr/app/fonts), SIL Open Font License), with HarfBuzz placing its stacked letters. Pictures and logos are not included, and fonts are approximated with Helvetica. Up to 10 images per request. Like `api-convert`'s `/image/to-pdf`, it returns binary data (see the API Gateway note there).
 
 **Image or PDF to Excel** uses the same layout analysis as the `original` text PDF. Lines are split into cells at wide gaps and table borders, cells at the same height form rows, and neighbouring rows with several cells are lined up into columns. One spreadsheet row is written per text row:
 
