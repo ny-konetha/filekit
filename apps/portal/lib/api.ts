@@ -7,7 +7,6 @@ import { msg, t, translateMessage } from '@/lib/i18n'
 export const API_MESSAGES = [
   msg('This PDF is password-protected. Remove the password and try again.'),
   msg('This PDF is password-protected. Remove the password (Unlock PDF) and try again.'),
-  msg('PDF is password-protected'),
   msg('\'{name}\' is password-protected. Remove the password and try again.'),
   msg('Could not read this PDF. Is it a valid PDF?'),
   msg('Could not read the PDF file'),

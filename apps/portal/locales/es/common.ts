@@ -157,7 +157,6 @@ export default {
   'Could not show this page.': 'No se pudo mostrar esta página.',
   'This PDF is password-protected. Remove the password and try again.': 'Este PDF está protegido con contraseña. Quita la contraseña e inténtalo de nuevo.',
   'This PDF is password-protected. Remove the password (Unlock PDF) and try again.': 'Este PDF está protegido con contraseña. Quita la contraseña (Desbloquear PDF) e inténtalo de nuevo.',
-  'PDF is password-protected': 'El PDF está protegido con contraseña',
   '\'{name}\' is password-protected. Remove the password and try again.': '«{name}» está protegido con contraseña. Quita la contraseña e inténtalo de nuevo.',
   'Could not read this PDF. Is it a valid PDF?': 'No se pudo leer este PDF. ¿Es un PDF válido?',
   'Could not read the PDF file': 'No se pudo leer el archivo PDF',

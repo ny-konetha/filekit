@@ -204,4 +204,9 @@ export default {
   'Remove the background from photos online for free. Cut out people, animals and products, then download a transparent PNG or add a white or coloured background.': 'Quita el fondo de tus fotos online y gratis. Recorta personas, animales y productos, y descarga un PNG transparente o añade un fondo blanco o de color.',
   'Who runs {siteName}': 'Quién está detrás de {siteName}',
   '{siteName} is built and run by an independent developer. There is no company behind it and no investors: just someone who wanted these tools to be free, simple and respectful of your files.': '{siteName} es un proyecto independiente, creado y gestionado por una sola persona. No hay ninguna empresa ni inversores detrás: solo alguien que quería que estas herramientas fueran gratuitas, sencillas y respetuosas con tus archivos.',
+  'Bank Statement to Excel': 'Extracto bancario a Excel',
+  'Turn a PDF bank statement into a spreadsheet of transactions.': 'Convierte el extracto bancario en PDF en una hoja con tus movimientos.',
+  'bank statement to csv, statement pdf to excel, credit card statement, transactions, bookkeeping, accounting, budget, taxes, xlsx': 'extracto bancario, extracto a excel, estado de cuenta, extracto de tarjeta, movimientos, contabilidad, presupuesto, impuestos, xlsx, csv',
+  'Convert Bank Statement PDF to Excel Online Free': 'Extracto bancario PDF a Excel online gratis',
+  'Convert bank statement PDFs to Excel online for free. Dates, descriptions, debits, credits and balances in their own columns, as numbers. Scans work too.': 'Convierte extractos bancarios en PDF a Excel online y gratis. Fechas, conceptos, cargos, abonos y saldos en sus columnas, como números. También escaneados.',
 }

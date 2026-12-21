@@ -29,6 +29,8 @@ XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 CELL_GAP = 1.2  # blank gaps wider than this (× line height) split a line into cells
 ROW_OVERLAP = 0.5  # cells sharing this much of their height are on the same row
 BLOCK_FIT = 0.5  # a row joins a table block when this share of its cells fit its columns
+WRAP_GAP = 0.6  # a lone line closer than this (× row height) under a table row continues one of its cells
+JOIN_GAP = 0.5  # columns closer than this (× row height) that never share a row are one column
 SECTION_GAP = 1.2  # vertical gaps wider than this (× row height) leave a blank spreadsheet row
 MAX_COLUMN_WIDTH = 60  # characters
 MIN_COLUMN_WIDTH = 6
@@ -168,6 +170,31 @@ def _place(row: Row, block: Block) -> None:
   block.rows.append(row)
 
 
+def _join_split_columns(block: Block) -> None:
+  """One column for a header and the values under it that are aligned differently.
+
+  A left-aligned "Debit" over right-aligned amounts overlaps few of them, so each
+  side gets a column of its own. Two neighbouring columns that never both have
+  text in the same row, with hardly any space between them, are one column.
+  """
+  if len(block.rows) < 2:
+    return
+  height = statistics.median(row.height for row in block.rows)
+  joined = True
+  while joined:
+    joined = False
+    _assign_columns(block)
+    used = [{cell.column for cell in row.cells} for row in block.rows]
+    for i in range(len(block.columns) - 1):
+      left, right = block.columns[i], block.columns[i + 1]
+      if right[0] - left[1] > JOIN_GAP * height or any(i in u and i + 1 in u for u in used):
+        continue
+      block.columns[i] = [min(left[0], right[0]), max(left[1], right[1])]
+      del block.columns[i + 1]
+      joined = True
+      break
+
+
 def _assign_columns(block: Block) -> None:
   for row in block.rows:
     for cell in row.cells:
@@ -178,10 +205,39 @@ def _assign_columns(block: Block) -> None:
       )
 
 
+def _continued_cell(row: Row, block: Block) -> Cell | None:
+  """The cell of the block's last row that this lone line continues, if it does.
+
+  A long description often wraps onto a second line inside its column ("Salary
+  DECEMBER ACME" / "TRADING CO LTD"). That line is part of the cell above, not
+  the end of the table. Numbers never continue a cell, and the first column (a
+  date, an item number) doesn't wrap this way.
+  """
+  above = block.rows[-1]
+  if len(row.cells) != 1 or len(above.cells) < 2:
+    return None
+  cell = row.cells[0]
+  if cell.y0 - above.y1 > WRAP_GAP * above.height or not isinstance(cell_value(cell.text)[0], str):
+    return None
+  matches = [i for i, col in enumerate(block.columns) if _overlaps(cell, col)]
+  if len(matches) != 1 or matches[0] == 0:
+    return None
+  column = block.columns[matches[0]]
+  targets = [c for c in above.cells if _overlaps(c, column)]
+  if len(targets) != 1 or not isinstance(cell_value(targets[0].text)[0], str):
+    return None
+  return targets[0]
+
+
 def _blocks(rows: list[Row]) -> list[Block]:
   blocks: list[Block] = []
   for row in rows:
     current = blocks[-1] if blocks else None
+    if current and (target := _continued_cell(row, current)):
+      target.text += " " + row.cells[0].text
+      target.y1 = max(target.y1, row.cells[0].y1)
+      target.x1 = max(target.x1, row.cells[0].x1)
+      continue
     if current and len(current.rows[-1].cells) >= 2 and _fits(row, current):
       _place(row, current)
     else:
@@ -189,6 +245,7 @@ def _blocks(rows: list[Row]) -> list[Block]:
       _place(row, block)
       blocks.append(block)
   for block in blocks:
+    _join_split_columns(block)
     _assign_columns(block)
   return blocks
 
@@ -207,13 +264,37 @@ PERCENT = re.compile(r"^(?P<num>[-+]?\d+(?:\.\d+)?)\s?%$")
 CURRENCY = "$€£¥฿₩₹"
 
 
+# How statements and accounts write negative amounts, and amounts in credit or debit
+PARENTHESES = re.compile(r"^\((?P<num>[^()]+)\)$")  # (3.00)
+CREDIT_DEBIT = re.compile(r"^(?P<num>.+?)\s*(?P<side>CR|DR|Cr|Dr)$")  # 1,245.50 CR
+TRAILING_MINUS = re.compile(r"^(?P<num>[^-].*\d)-$")  # 45.00-
+
+
 def cell_value(text: str) -> tuple[object, str | None]:
   """The value to store, and its Excel number format (None: keep the default).
 
   Only unambiguous numbers are converted. Text that merely looks numeric stays
   text: codes with leading zeros ("082 345"), dates ("25/01/2030") and comma
-  decimals ("100,00").
+  decimals ("100,00"). Negative amounts written as "(3.00)" or "45.00-", and
+  amounts marked CR (in credit: positive) or DR (in debit: negative), become
+  numbers that are shown the same way.
   """
+  value = text.strip()
+  for pattern in (PARENTHESES, CREDIT_DEBIT, TRAILING_MINUS):
+    if (match := pattern.match(value)) and not match["num"].lstrip().startswith(("-", "+")):
+      number, number_format = _plain_value(match["num"])
+      if not isinstance(number, (int, float)) or isinstance(number, bool):
+        return text, None
+      shown = number_format or "0"
+      if pattern is PARENTHESES:
+        return -number, f"{shown};({shown})"
+      if pattern is CREDIT_DEBIT:
+        return (-number if match["side"].upper() == "DR" else number), f'{shown}" CR";{shown}" DR";{shown}'
+      return -number, f"{shown};{shown}-"
+  return _plain_value(value)
+
+
+def _plain_value(text: str) -> tuple[object, str | None]:
   value = text.strip()
   symbol = ""
   if value[:1] in CURRENCY:

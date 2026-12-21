@@ -24,7 +24,7 @@ def render_pages(data: bytes) -> Iterator[Image.Image]:
   except pdfium.PdfiumError as exc:
     message = str(exc).lower()
     if "password" in message:
-      raise PdfError("PDF is password-protected") from exc
+      raise PdfError("This PDF is password-protected. Remove the password (Unlock PDF) and try again.") from exc
     raise PdfError("Could not read the PDF file") from exc
 
   try:

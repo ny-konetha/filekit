@@ -79,6 +79,6 @@ const CHECK = [
       </div>
     </section>
 
-    <RelatedTools :tools="['/image/to-excel', '/pdf/from-excel', '/pdf/to-word', '/pdf/split']" />
+    <RelatedTools :tools="['/pdf/bank-statement-to-excel', '/image/to-excel', '/pdf/from-excel', '/pdf/split']" />
   </div>
 </template>

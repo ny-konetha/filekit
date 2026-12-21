@@ -364,6 +364,17 @@ export const tools: Tool[] = [
       msg('Convert PDF to Excel online for free. Turn PDF tables, even scanned ones, into a spreadsheet you can edit and calculate with. No sign-up, no watermarks.'),
   },
   {
+    to: '/pdf/bank-statement-to-excel',
+    group: 'Office',
+    runs: 'server',
+    title: msg('Bank Statement to Excel'),
+    description: msg('Turn a PDF bank statement into a spreadsheet of transactions.'),
+    keywords: msg('bank statement to csv, statement pdf to excel, credit card statement, transactions, bookkeeping, accounting, budget, taxes, xlsx'),
+    seoTitle: msg('Convert Bank Statement PDF to Excel Online Free'),
+    seoDescription:
+      msg('Convert bank statement PDFs to Excel online for free. Dates, descriptions, debits, credits and balances in their own columns, as numbers. Scans work too.'),
+  },
+  {
     to: '/image/to-word',
     group: 'Office',
     runs: 'server',

@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Image, ImageDown, LayoutGrid, Lock, LockOpen, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
+import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Landmark, Image, ImageDown, LayoutGrid, Lock, LockOpen, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
 import { msg } from '@/lib/i18n'
 import { findTool, type Tool, type ToolGroup, tools } from '@/lib/tools'
 
@@ -53,6 +53,7 @@ const TOOL_ICONS: Record<string, Component> = {
   '/pdf/redact': EyeOff,
   '/pdf/to-excel': FileSpreadsheet,
   '/pdf/to-word': ScrollText,
+  '/pdf/bank-statement-to-excel': Landmark,
 }
 
 const GROUPS: { title: ToolGroup, icon: Component }[] = [
@@ -75,7 +76,7 @@ const MENUS: Record<ToolGroup, { title: string, tools: string[] }[]> = {
   ],
   Office: [
     { title: msg('To PDF'), tools: ['/pdf/from-word', '/pdf/from-powerpoint', '/pdf/from-excel'] },
-    { title: msg('To Word or Excel'), tools: ['/pdf/to-word', '/pdf/to-excel', '/image/to-word', '/image/to-excel'] },
+    { title: msg('To Word or Excel'), tools: ['/pdf/to-word', '/pdf/to-excel', '/pdf/bank-statement-to-excel', '/image/to-word', '/image/to-excel'] },
   ],
 }
 

@@ -20,6 +20,8 @@ describe('search', () => {
     ['docx', '/pdf/from-word'],
     ['xlsx to pdf', '/pdf/from-excel'],
     ['pdf to excel', '/pdf/to-excel'],
+    ['bank statement', '/pdf/bank-statement-to-excel'],
+    ['transactions', '/pdf/bank-statement-to-excel'],
     ['slides', '/pdf/from-powerpoint'],
     ['jpg to pdf', '/image/to-pdf'],
     ['pdf to jpg', '/pdf/to-images'],

@@ -159,6 +159,31 @@ const toolFaqs: Record<string, ToolFaq> = {
       { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES },
     ],
   },
+  '/pdf/bank-statement-to-excel': {
+    limits: msg('One statement at a time, up to 50 MB and 10 pages. Each page becomes its own sheet.'),
+    extra: [
+      {
+        question: msg('My statement has a password. What can I do?'),
+        answer: msg('Many banks protect statements with a password, such as your date of birth or part of your account number. If you know it, remove it first with Unlock PDF, then convert the unlocked file.'),
+      },
+      {
+        question: msg('Does it work with my bank?'),
+        answer: msg('It reads the layout of each page rather than knowing particular banks, so it works with most statements that list transactions in rows and columns. Unusual layouts may need some tidying, so check the result.'),
+      },
+      {
+        question: msg('How are debits, credits and negative amounts shown?'),
+        answer: msg('Each column stays as on your statement. Amounts with a minus sign or in brackets become negative numbers, amounts marked CR are positive and those marked DR negative, and they still look the same as on the statement.'),
+      },
+      {
+        question: msg('My statement has several pages. Can I get one list?'),
+        answer: msg('Each page becomes its own sheet with the same columns. To get one list, copy the transactions from each sheet under those on the first.'),
+      },
+      {
+        question: msg('Can I convert a photo or screenshot of my statement?'),
+        answer: msg('Yes, with Image to Excel, which reads photos and screenshots the same way.'),
+      },
+    ],
+  },
   '/image/to-word': {
     limits: msg('Up to 10 images at a time, 50 MB in total. Each image becomes a page.'),
     extra: [

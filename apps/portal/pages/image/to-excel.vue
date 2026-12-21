@@ -80,6 +80,6 @@ const CHECK = [
       </div>
     </section>
 
-    <RelatedTools :tools="['/pdf/to-excel', '/image/extract-text', '/image/to-word', '/image/crop']" />
+    <RelatedTools :tools="['/pdf/to-excel', '/pdf/bank-statement-to-excel', '/image/extract-text', '/image/crop']" />
   </div>
 </template>
