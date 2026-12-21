@@ -134,7 +134,7 @@ const toolFaqs: Record<string, ToolFaq> = {
     ],
   },
   '/image/to-excel': {
-    limits: msg('Up to 10 images at a time, 50 MB in total. Each image becomes its own sheet.'),
+    limits: msg('Up to 10 images at a time, 50 MB in total. Each image becomes its own sheet, or all go on one sheet.'),
     extra: [
       {
         question: msg('Can I calculate with the numbers?'),
@@ -150,7 +150,7 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
       {
         question: msg('My table is spread over several screenshots. Can I combine them?'),
-        answer: msg('Add all the screenshots in order and convert them together. Each one becomes its own sheet in the same file, so you can copy the rows into one sheet afterwards.'),
+        answer: msg('Yes. Add the screenshots in order and choose "All images on one sheet". Their rows follow each other in one table, and column headings that repeat in each screenshot are kept only once.'),
       },
       {
         question: msg('Can I open the result in Google Sheets?'),
@@ -160,7 +160,7 @@ const toolFaqs: Record<string, ToolFaq> = {
     ],
   },
   '/pdf/bank-statement-to-excel': {
-    limits: msg('One statement at a time, up to 50 MB and 10 pages. Each page becomes its own sheet.'),
+    limits: msg('One statement at a time, up to 50 MB and 10 pages. All pages go on one sheet, or each on its own.'),
     extra: [
       {
         question: msg('My statement has a password. What can I do?'),
@@ -176,7 +176,7 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
       {
         question: msg('My statement has several pages. Can I get one list?'),
-        answer: msg('Each page becomes its own sheet with the same columns. To get one list, copy the transactions from each sheet under those on the first.'),
+        answer: msg('Yes. Leave "All pages on one sheet" chosen: the transactions from every page follow each other in the same columns, and the account details and column headings that repeat on each page are kept only once.'),
       },
       {
         question: msg('Can I convert a photo or screenshot of my statement?'),
@@ -435,7 +435,7 @@ const toolFaqs: Record<string, ToolFaq> = {
     ],
   },
   '/pdf/to-excel': {
-    limits: msg('One PDF at a time, up to 50 MB and 10 pages. Each page becomes its own sheet.'),
+    limits: msg('One PDF at a time, up to 50 MB and 10 pages. Each page becomes its own sheet, or all go on one sheet.'),
     extra: [
       {
         question: msg('Does it work on scanned PDFs?'),
@@ -448,6 +448,10 @@ const toolFaqs: Record<string, ToolFaq> = {
       {
         question: msg('Can I open the result in Google Sheets?'),
         answer: msg('Yes. Upload the XLSX file to Google Drive and open it with Google Sheets. It also opens in LibreOffice and in Excel on phones.'),
+      },
+      {
+        question: msg('My table continues over several pages. Can I get it as one table?'),
+        answer: msg('Yes. Choose "All pages on one sheet". The rows from every page follow each other in the same columns, and headings that repeat at the top of each page are kept only once.'),
       },
       {
         question: msg('My PDF has more than 10 pages. What can I do?'),

@@ -1,15 +1,28 @@
 <script setup lang="ts">
 import { FileSpreadsheet } from '@lucide/vue'
+import type { OptionGroup } from '@/components/OptionPicker.vue'
 import { t } from '@/lib/i18n'
 
 useToolSeo('/pdf/to-excel')
 
 const config = useRuntimeConfig()
 
+const SHEETS: OptionGroup = {
+  name: 'sheets',
+  label: t('Sheets'),
+  options: [
+    { value: 'per-page', label: t('One sheet for each page'), hint: t('Each page of the PDF on a sheet of its own') },
+    { value: 'one', label: t('All pages on one sheet'), hint: t('One long table: headings and page headers that repeat on every page are kept once') },
+  ],
+}
+
+const sheets = ref('per-page')
+const fields = computed(() => ({ sheets: sheets.value }))
+
 const STEPS = [
   { title: t('Choose your PDF'), text: t('Drag it onto the page or pick it from your device. Digital and scanned PDFs both work, up to 10 pages.') },
   { title: t('Convert it'), text: t('Press "Convert to Excel". Reading the tables takes a few seconds per page.') },
-  { title: t('Download the spreadsheet'), text: t('You get an XLSX file with one sheet for each page. It opens in Excel, Google Sheets and LibreOffice.') },
+  { title: t('Download the spreadsheet'), text: t('You get an XLSX file with one sheet for each page, or all pages on one sheet. It opens in Excel, Google Sheets and LibreOffice.') },
 ]
 
 const WORKS_WELL = [
@@ -21,7 +34,7 @@ const WORKS_WELL = [
 const CHECK = [
   t('Important figures: every page is read with text recognition (OCR), which can make mistakes, above all on blurry scans'),
   t('Merged cells and cells with several lines of text, which may need some tidying'),
-  t('A table that continues on the next page: each page is a separate sheet'),
+  t('With all pages on one sheet: page headers that change from page to page, such as dates, which are kept on every page'),
 ]
 </script>
 
@@ -43,13 +56,18 @@ const CHECK = [
       endpoint="/pdf/to-excel"
       :accept="['application/pdf']"
       :hint="t('PDF · up to 10 pages, 50 MB')"
+      :fields="fields"
       result-extension="xlsx"
       result-label="Excel"
       :action-label="t('Convert to Excel')"
       :new-file-label="t('New PDF')"
       :busy-label="t('Reading tables…')"
       :busy-hint="t('This takes a few seconds per page.')"
-    />
+    >
+      <template #default="{ disabled }">
+        <OptionPicker v-model="sheets" :group="SHEETS" :disabled="disabled" />
+      </template>
+    </FileConvertTool>
 
     <section aria-labelledby="steps-heading" class="mx-auto mt-16 max-w-3xl">
       <h2 id="steps-heading" class="mb-4 text-xl font-semibold tracking-tight">{{ t('How to convert a PDF to Excel') }}</h2>

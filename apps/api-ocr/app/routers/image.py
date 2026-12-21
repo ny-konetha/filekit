@@ -18,7 +18,7 @@ from app.layout_pdf import (
 from app.ocr import crop_to_paper, lines_to_text, load_image, upscale_small
 from app.pdf_fonts import PageSize
 from app.pdf_word import WordPage
-from app.table_excel import XLSX_TYPE, build_workbook
+from app.table_excel import XLSX_TYPE, Sheets, build_workbook
 from app.text_pdf import build_text_pdf
 from app.word_docx import DOCX_TYPE, build_docx
 from filekit_common import read_upload
@@ -140,11 +140,15 @@ async def to_text_pdf(
     response_class=Response,
     responses={200: {"content": {XLSX_TYPE: {}}, "description": "The Excel workbook"}},
 )
-async def to_excel(files: Annotated[list[UploadFile], File(description="Images; one sheet each")]):
+async def to_excel(
+    files: Annotated[list[UploadFile], File(description="Images; one sheet each, or all on one sheet")],
+    sheets: Annotated[Sheets, Form()] = Sheets.PER_PAGE,
+):
   """Rebuild the tables (and other text) in images as an Excel workbook.
 
   Rows and columns are kept, numbers become real numbers, and bold, text
-  colours and cell shading are copied. One sheet per image, named after it.
+  colours and cell shading are copied. One sheet per image, named after it,
+  or all images on one sheet with the headings each repeats kept once.
   """
   if len(files) > MAX_TEXT_PDF_IMAGES:
     raise HTTPException(status_code=400, detail=f"Too many images; the maximum is {MAX_TEXT_PDF_IMAGES}")
@@ -160,7 +164,7 @@ async def to_excel(files: Annotated[list[UploadFile], File(description="Images; 
 
   if not any(page.lines for _, page in pages):
     raise HTTPException(status_code=400, detail="No text was found in the images")
-  workbook = await run_in_threadpool(build_workbook, pages)
+  workbook = await run_in_threadpool(build_workbook, pages, sheets)
   return Response(
       content=workbook,
       media_type=XLSX_TYPE,

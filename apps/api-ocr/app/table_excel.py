@@ -17,12 +17,19 @@ import io
 import re
 import statistics
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from app.layout_pdf import PageLayout, Shape, TextLine
+
+
+class Sheets(StrEnum):
+  PER_PAGE = "per-page"  # one sheet per page
+  ONE = "one"  # all pages on one sheet
+
 
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -31,6 +38,7 @@ ROW_OVERLAP = 0.5  # cells sharing this much of their height are on the same row
 BLOCK_FIT = 0.5  # a row joins a table block when this share of its cells fit its columns
 WRAP_GAP = 0.6  # a lone line closer than this (× row height) under a table row continues one of its cells
 JOIN_GAP = 0.5  # columns closer than this (× row height) that never share a row are one column
+HEADING_GAP = 1.2  # ...or this, when one is only a heading and the other has no heading
 SECTION_GAP = 1.2  # vertical gaps wider than this (× row height) leave a blank spreadsheet row
 MAX_COLUMN_WIDTH = 60  # characters
 MIN_COLUMN_WIDTH = 6
@@ -175,7 +183,8 @@ def _join_split_columns(block: Block) -> None:
 
   A left-aligned "Debit" over right-aligned amounts overlaps few of them, so each
   side gets a column of its own. Two neighbouring columns that never both have
-  text in the same row, with hardly any space between them, are one column.
+  text in the same row, with hardly any space between them, are one column; a
+  heading with nothing under it beside values with no heading may be further away.
   """
   if len(block.rows) < 2:
     return
@@ -187,7 +196,11 @@ def _join_split_columns(block: Block) -> None:
     used = [{cell.column for cell in row.cells} for row in block.rows]
     for i in range(len(block.columns) - 1):
       left, right = block.columns[i], block.columns[i + 1]
-      if right[0] - left[1] > JOIN_GAP * height or any(i in u and i + 1 in u for u in used):
+      if any(i in u and i + 1 in u for u in used):
+        continue
+      rows_of = [{n for n, u in enumerate(used) if column in u} for column in (i, i + 1)]
+      heading_and_values = {0} in rows_of and any(0 not in rows and rows for rows in rows_of)
+      if right[0] - left[1] > (HEADING_GAP if heading_and_values else JOIN_GAP) * height:
         continue
       block.columns[i] = [min(left[0], right[0]), max(left[1], right[1])]
       del block.columns[i + 1]
@@ -385,16 +398,111 @@ def _sheet_title(name: str, used: set[str]) -> str:
   return title
 
 
-def build_workbook(pages: list[tuple[str, PageLayout]]) -> bytes:
-  """One sheet per page (named after it); pages without text are skipped."""
+def _is_table(block: Block) -> bool:
+  return len(block.columns) > 1 and len(block.rows) > 1
+
+
+def _signature(row: Row) -> str:
+  return re.sub(r"\s+", " ", " ".join(c.text for c in row.cells)).strip().lower()
+
+
+def _head_rows(blocks: list[Block]) -> set[str]:
+  """The text above a page's first table, and that table's column headings."""
+  tables = [n for n, block in enumerate(blocks) if _is_table(block)]
+  if not tables:
+    return set()
+  rows = [row for block in blocks[: tables[0]] for row in block.rows] + [blocks[tables[0]].rows[0]]
+  return {_signature(row) for row in rows}
+
+
+def _tail_rows(blocks: list[Block]) -> list[Row]:
+  """The text below a page's last table."""
+  tables = [n for n, block in enumerate(blocks) if _is_table(block)]
+  return [row for block in blocks[tables[-1] + 1 :] for row in block.rows] if tables else []
+
+
+def _without_digits(row: Row) -> str:
+  return re.sub(r"\d+", "#", _signature(row))  # "page 1 of 3" and "page 2 of 3" are alike
+
+
+def _drop_rows(blocks: list[Block], drop) -> list[Block]:
+  kept = []
+  for block in blocks:
+    rows = [row for row in block.rows if not drop(block, row)]
+    if rows:
+      kept.append(Block(rows=rows, columns=block.columns))
+  return kept
+
+
+def _line_up(block: Block, reference: Block) -> None:
+  """Put a table continued from an earlier page in the earlier table's
+  columns, by position: a page with no debits still has a credit column."""
+  def overlap(a: list[float], b: list[float]) -> float:
+    return min(a[1], b[1]) - max(a[0], b[0])
+
+  if len(block.columns) > len(reference.columns):
+    return
+  mapping = []
+  for column in block.columns:
+    best = max(range(len(reference.columns)), key=lambda j: overlap(column, reference.columns[j]))
+    if overlap(column, reference.columns[best]) <= 0:
+      return
+    mapping.append(best)
+  if mapping != sorted(set(mapping)):
+    return  # two columns in one, or out of order: keep the page's own columns
+  for row in block.rows:
+    for cell in row.cells:
+      cell.column = mapping[cell.column]
+  block.columns = list(reference.columns)
+
+
+def _one_sheet_blocks(pages: list[PageLayout]) -> list[Block]:
+  """Every page's blocks in order, with what each page repeats kept once: the
+  letterhead and column headings from the first page, the footer (page
+  numbers too) from the last."""
+  found = [page_blocks(page) for page in pages]
+  first = next((n for n, blocks in enumerate(found) if _head_rows(blocks)), None)
+  if first is None:
+    return [block for blocks in found for block in blocks]  # no tables: nothing to line up
+  head = _head_rows(found[first])
+  seen: dict[str, int] = {}
+  for blocks in found:
+    for key in {_without_digits(row) for row in _tail_rows(blocks)}:
+      seen[key] = seen.get(key, 0) + 1
+  footer = {key for key, count in seen.items() if count > 1}
+
+  result: list[Block] = []
+  reference: Block | None = None
+  for n, blocks in enumerate(found):
+    tail = {id(row) for row in _tail_rows(blocks)}
+
+    def drop(block: Block, row: Row, n=n, tail=tail) -> bool:
+      if n > first and _signature(row) in head and not (_is_table(block) and row is not block.rows[0]):
+        return True
+      return n < len(found) - 1 and id(row) in tail and _without_digits(row) in footer
+
+    blocks = _drop_rows(blocks, drop)
+    tables = [block for block in blocks if len(block.columns) > 1]
+    if tables and reference is not None:
+      _line_up(tables[0], reference)
+    if tables:
+      reference = tables[-1]
+    result += blocks
+  return result
+
+
+def build_workbook(pages: list[tuple[str, PageLayout]], sheets: Sheets = Sheets.PER_PAGE) -> bytes:
+  """One sheet per page (named after it), or all pages on one sheet; pages
+  without text are skipped."""
   workbook = Workbook()
   workbook.remove(workbook.active)
-  used: set[str] = set()
-  for name, page in pages:
-    if not page.lines:
-      continue
-    sheet = workbook.create_sheet(_sheet_title(name, used))
-    _write_sheet(sheet, page_blocks(page))
+  pages = [(name, page) for name, page in pages if page.lines]
+  if sheets is Sheets.ONE:
+    _write_sheet(workbook.create_sheet("All pages"), _one_sheet_blocks([page for _, page in pages]))
+  else:
+    used: set[str] = set()
+    for name, page in pages:
+      _write_sheet(workbook.create_sheet(_sheet_title(name, used)), page_blocks(page))
   workbook.properties.creator = "Filekit"
   buffer = io.BytesIO()
   workbook.save(buffer)

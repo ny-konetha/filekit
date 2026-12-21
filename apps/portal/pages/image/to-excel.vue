@@ -1,15 +1,27 @@
 <script setup lang="ts">
 import { Sheet } from '@lucide/vue'
+import type { OptionGroup } from '@/components/OptionPicker.vue'
 import { t } from '@/lib/i18n'
 
 useToolSeo('/image/to-excel')
 
 const config = useRuntimeConfig()
 
+const OPTIONS: OptionGroup[] = [
+  {
+    name: 'sheets',
+    label: t('Sheets'),
+    options: [
+      { value: 'per-page', label: t('One sheet for each image'), hint: t('Each image on a sheet of its own, named after it') },
+      { value: 'one', label: t('All images on one sheet'), hint: t('One long table in the order of the images: headings that repeat in each image are kept once') },
+    ],
+  },
+]
+
 const STEPS = [
   { title: t('Add your images'), text: t('Drag in photos, scans or screenshots of tables: PNG, JPEG, WebP, BMP or TIFF. Add up to 10 and put them in the order you want.') },
   { title: t('Convert them'), text: t('Press "Convert to Excel". Reading the tables takes a few seconds per image.') },
-  { title: t('Download the spreadsheet'), text: t('You get one XLSX file with a sheet for each image, named after it. It opens in Excel, Google Sheets and LibreOffice.') },
+  { title: t('Download the spreadsheet'), text: t('You get one XLSX file with a sheet for each image, named after it, or all images on one sheet. It opens in Excel, Google Sheets and LibreOffice.') },
 ]
 
 const WORKS_WELL = [
@@ -34,7 +46,7 @@ const CHECK = [
         {{ t('Image to Excel') }}
       </h1>
       <p class="text-muted-foreground">
-        {{ t('Convert a photo, scan or screenshot of a table to an Excel spreadsheet online, for free. Rows and columns are kept, numbers become real numbers you can calculate with, and bold text and cell colours are copied. Up to 10 images at once, each on its own sheet.') }}
+        {{ t('Convert a photo, scan or screenshot of a table to an Excel spreadsheet online, for free. Rows and columns are kept, numbers become real numbers you can calculate with, and bold text and cell colours are copied. Up to 10 images at once, each on its own sheet or all on one.') }}
       </p>
     </header>
 
@@ -42,6 +54,7 @@ const CHECK = [
       :base-url="config.public.apiOcrUrl"
       endpoint="/image/to-excel"
       :max-files="10"
+      :option-groups="OPTIONS"
       :accept="['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff']"
       result-extension="xlsx"
       result-label="Excel"
