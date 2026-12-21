@@ -380,10 +380,10 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Image to Excel'),
     description: msg('Turn a photo or screenshot of a table into an Excel spreadsheet.'),
-    keywords: msg('photo to excel, picture to excel, jpg to excel, table, spreadsheet, xlsx, ocr, receipt'),
-    seoTitle: msg('Image to Excel: Convert Table Images to XLSX'),
+    keywords: msg('photo to excel, picture to excel, jpg to excel, png to excel, screenshot to excel, receipt to excel, table, spreadsheet, xlsx, google sheets, ocr'),
+    seoTitle: msg('Image to Excel Online Free: Photo to Spreadsheet'),
     seoDescription:
-      msg('Convert photos, scans and screenshots of tables to Excel online for free. Rows, columns and numbers are kept, ready to edit and calculate.'),
+      msg('Convert an image to Excel online for free. Turn a photo, screenshot or receipt of a table into an XLSX spreadsheet with real numbers. No sign-up, no watermarks.'),
   },
 ]
 

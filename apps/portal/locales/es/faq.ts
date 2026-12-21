@@ -191,4 +191,8 @@ export default {
   'Yes. Upload the XLSX file to Google Drive and open it with Google Sheets. It also opens in LibreOffice and in Excel on phones.': 'Sí. Sube el archivo XLSX a Google Drive y ábrelo con Hojas de cálculo de Google. También se abre en LibreOffice y en Excel para móviles.',
   'Use Split PDF first to save the pages with your tables as a smaller PDF, then convert that one.': 'Usa primero Dividir PDF para guardar las páginas con tus tablas en un PDF más pequeño y convierte ese.',
   'Not directly. If you know the password, remove it with Unlock PDF first, then convert the unlocked file.': 'No directamente. Si conoces la contraseña, quítala primero con Desbloquear PDF y convierte el archivo desbloqueado.',
+  'Can I convert a receipt to Excel?': '¿Puedo pasar un tique de compra a Excel?',
+  'My table is spread over several screenshots. Can I combine them?': 'Mi tabla ocupa varias capturas. ¿Puedo juntarlas?',
+  'Yes. Each line of the receipt becomes a row, with the item in one column and the price in the next. Prices become real numbers, so you can add them up. Take the photo straight on, with the whole receipt in the picture.': 'Sí. Cada línea del tique pasa a ser una fila, con el artículo en una columna y el precio en la siguiente. Los precios pasan a ser números reales, así que puedes sumarlos. Haz la foto de frente, con todo el tique dentro de la imagen.',
+  'Add all the screenshots in order and convert them together. Each one becomes its own sheet in the same file, so you can copy the rows into one sheet afterwards.': 'Añade todas las capturas en orden y conviértelas a la vez. Cada una va en su propia hoja del mismo archivo, así que después puedes copiar las filas a una sola hoja.',
 }

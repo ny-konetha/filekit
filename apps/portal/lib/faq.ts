@@ -144,6 +144,19 @@ const toolFaqs: Record<string, ToolFaq> = {
         question: msg('What if a number was read wrong?'),
         answer: msg('Text recognition can confuse similar characters on blurry images, such as 5 and S. Check important figures, and use a sharp, straight image for the best results.'),
       },
+      {
+        question: msg('Can I convert a receipt to Excel?'),
+        answer: msg('Yes. Each line of the receipt becomes a row, with the item in one column and the price in the next. Prices become real numbers, so you can add them up. Take the photo straight on, with the whole receipt in the picture.'),
+      },
+      {
+        question: msg('My table is spread over several screenshots. Can I combine them?'),
+        answer: msg('Add all the screenshots in order and convert them together. Each one becomes its own sheet in the same file, so you can copy the rows into one sheet afterwards.'),
+      },
+      {
+        question: msg('Can I open the result in Google Sheets?'),
+        answer: msg('Yes. Upload the XLSX file to Google Drive and open it with Google Sheets. It also opens in LibreOffice and in Excel on phones.'),
+      },
+      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES },
     ],
   },
   '/image/to-word': {

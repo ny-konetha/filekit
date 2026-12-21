@@ -5,6 +5,24 @@ import { t } from '@/lib/i18n'
 useToolSeo('/image/to-excel')
 
 const config = useRuntimeConfig()
+
+const STEPS = [
+  { title: t('Add your images'), text: t('Drag in photos, scans or screenshots of tables: PNG, JPEG, WebP, BMP or TIFF. Add up to 10 and put them in the order you want.') },
+  { title: t('Convert them'), text: t('Press "Convert to Excel". Reading the tables takes a few seconds per image.') },
+  { title: t('Download the spreadsheet'), text: t('You get one XLSX file with a sheet for each image, named after it. It opens in Excel, Google Sheets and LibreOffice.') },
+]
+
+const WORKS_WELL = [
+  t('Screenshots of tables from websites, apps and emails'),
+  t('Phone photos of printed price lists, invoices and timetables, even a little tilted or in uneven light'),
+  t('Receipts: each item and its price on its own row'),
+]
+
+const CHECK = [
+  t('Important figures, especially from blurry or dark photos, where similar characters like 5 and S can be confused'),
+  t('Merged cells and cells with several lines of text, which may need some tidying'),
+  t('Handwriting, which is often read wrong; printed text works best'),
+]
 </script>
 
 <template>
@@ -16,7 +34,7 @@ const config = useRuntimeConfig()
         {{ t('Image to Excel') }}
       </h1>
       <p class="text-muted-foreground">
-        {{ t('Turn photos, scans or screenshots of tables into an Excel spreadsheet. Rows and columns are kept, numbers become real numbers you can calculate with, and bold text and cell colours are copied. Each image becomes its own sheet. English and Chinese are supported.') }}
+        {{ t('Convert a photo, scan or screenshot of a table to an Excel spreadsheet online, for free. Rows and columns are kept, numbers become real numbers you can calculate with, and bold text and cell colours are copied. Up to 10 images at once, each on its own sheet.') }}
       </p>
     </header>
 
@@ -34,6 +52,34 @@ const config = useRuntimeConfig()
       :busy-hint="t('This takes a few seconds per image.')"
     />
 
-    <RelatedTools :tools="['/pdf/to-excel', '/image/to-word']" />
+    <section aria-labelledby="steps-heading" class="mx-auto mt-16 max-w-3xl">
+      <h2 id="steps-heading" class="mb-4 text-xl font-semibold tracking-tight">{{ t('How to convert an image to Excel') }}</h2>
+      <ol class="grid gap-6 sm:grid-cols-3">
+        <li v-for="(step, index) in STEPS" :key="step.title" class="space-y-1">
+          <h3 class="font-medium">{{ index + 1 }}. {{ step.title }}</h3>
+          <p class="text-muted-foreground text-sm leading-6">{{ step.text }}</p>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="expect-heading" class="mx-auto mt-16 max-w-3xl">
+      <h2 id="expect-heading" class="mb-4 text-xl font-semibold tracking-tight">{{ t('What to expect from your spreadsheet') }}</h2>
+      <div class="grid gap-6 sm:grid-cols-2">
+        <div class="space-y-2">
+          <h3 class="font-medium">{{ t('Works well') }}</h3>
+          <ul class="text-muted-foreground list-disc space-y-1 pl-5 text-sm leading-6">
+            <li v-for="item in WORKS_WELL" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+        <div class="space-y-2">
+          <h3 class="font-medium">{{ t('Check afterwards') }}</h3>
+          <ul class="text-muted-foreground list-disc space-y-1 pl-5 text-sm leading-6">
+            <li v-for="item in CHECK" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <RelatedTools :tools="['/pdf/to-excel', '/image/extract-text', '/image/to-word', '/image/crop']" />
   </div>
 </template>
