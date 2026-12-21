@@ -5,12 +5,12 @@ import { SITE_EMAIL, SITE_NAME, tools } from '@/lib/tools'
 useInfoPageSeo(
   '/privacy',
   t('Privacy Policy'),
-  t('How Filekit handles your files and data: browser tools never upload your files, and files sent to our servers are deleted as soon as they are processed.'),
+  t('How Filekit handles your files and data: browser tools never upload your files, and files sent to our servers are deleted after processing.'),
   'WebPage',
 )
 
 // Update when this policy changes
-const LAST_UPDATED = t('19 December 2026')
+const LAST_UPDATED = t('21 December 2026')
 
 const browserTools = tools.filter(tool => tool.runs === 'browser')
 const serverTools = tools.filter(tool => tool.runs === 'server')
@@ -28,7 +28,7 @@ const serverTools = tools.filter(tool => tool.runs === 'server')
         {{ t('{siteName} (“we”, “us”) runs the website filekit.tools. This policy explains what happens to the files you process and to the little information we collect about visits. In short:', { siteName: SITE_NAME }) }}
       </p>
       <ul>
-        <li><strong>{{ t('We never keep your files.') }}</strong> {{ t('We don\'t store, read, share or sell them.') }}</li>
+        <li><strong>{{ t('We don\'t keep your files.') }}</strong> {{ t('They are deleted after processing, and we don\'t read, share or sell them.') }}</li>
         <li><strong>{{ t('Many tools never upload your files at all:') }}</strong> {{ t('they work entirely in your browser.') }}</li>
         <li><strong>{{ t('No accounts, no cookies, no tracking across websites.') }}</strong></li>
       </ul>
@@ -54,10 +54,10 @@ const serverTools = tools.filter(tool => tool.runs === 'server')
         <li>{{ t('Your file is sent over an encrypted (HTTPS) connection.') }}</li>
         <li>{{ t('It is processed on servers run by Amazon Web Services (AWS) in Singapore, in memory or in a temporary folder that is deleted right after.') }}</li>
         <li>
-          {{ t('The result is sent straight back to your browser. Your file and the result are discarded as soon as the request is finished, usually within seconds.') }}
+          {{ t('The result is sent straight back to your browser. For files and results up to 4 MB, nothing is stored: they are discarded as soon as the request is finished, usually within seconds.') }}
         </li>
         <li>
-          {{ t('Files over 4 MB, and results over 4 MB, are too big to send in one request. They pass through private, temporary storage (Amazon S3, also in Singapore) instead. An uploaded file is deleted as soon as it has been read for processing. A result is kept only so your browser can download it, through a private link that expires after 15 minutes. Anything left behind is deleted automatically within a day.') }}
+          {{ t('Files over 4 MB, and results over 4 MB, are too big to send in one request. They pass through private, temporary storage (Amazon S3, also in Singapore) instead. An uploaded file is deleted as soon as it has been read for processing. A result is stored so your browser can download it, through a private link that stops working after 15 minutes. Results, and any upload that was never processed, are then deleted automatically, normally within two days.') }}
         </li>
         <li>
           {{ t('No person looks at your files, and they are not used for any other purpose, such as training AI models or advertising.') }}
@@ -113,6 +113,10 @@ const serverTools = tools.filter(tool => tool.runs === 'server')
       <h2>{{ t('Changes to this policy') }}</h2>
       <p>
         {{ t('If we change how we handle data, we will update this page and the date at the top. Significant changes will be noted on the site.') }}
+      </p>
+
+      <p>
+        {{ t('The rules for using the tools are in our') }} <NuxtLink :to="localePath('/terms')">{{ t('Terms of Use') }}</NuxtLink>.
       </p>
 
       <h2>{{ t('Contact') }}</h2>

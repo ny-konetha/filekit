@@ -17,6 +17,7 @@ export const sitePages = [
   { to: '/about', title: msg('About') },
   { to: '/contact', title: msg('Contact') },
   { to: '/privacy', title: msg('Privacy Policy') },
+  { to: '/terms', title: msg('Terms of Use') },
 ]
 
 export type ToolGroup = 'Image' | 'PDF' | 'Office'
@@ -272,7 +273,7 @@ export const tools: Tool[] = [
     keywords: msg('password, lock, encrypt, secure, security, add password'),
     seoTitle: msg('Protect PDF: Add a Password to a PDF, Free'),
     seoDescription:
-      msg('Password protect a PDF online for free with AES-256 encryption. Optionally block printing, copying and editing. Files are deleted right after.'),
+      msg('Password protect a PDF online for free with AES-256 encryption. Optionally block printing, copying and editing. No sign-up, no watermarks.'),
   },
   {
     to: '/pdf/unlock',

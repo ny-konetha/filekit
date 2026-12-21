@@ -73,7 +73,7 @@ function mailto(subject: string) {
     </section>
 
     <p class="text-muted-foreground text-sm">
-      {{ t('{siteName} never stores your files, so we can\'t recover a file you processed earlier. See the', { siteName: SITE_NAME }) }}
+      {{ t('{siteName} doesn\'t keep copies of your files, so we can\'t recover a file you processed earlier. See the', { siteName: SITE_NAME }) }}
       <NuxtLink :to="localePath('/privacy')" class="text-primary font-medium underline underline-offset-4">{{ t('Privacy Policy') }}</NuxtLink>
       {{ t('for how your files are handled.') }}
     </p>

@@ -22,7 +22,7 @@ const PRINCIPLES = [
   {
     icon: ShieldCheck,
     title: t('Private by design'),
-    text: t('Files are never kept. Tools that need our servers delete your files as soon as they have been processed.'),
+    text: t('Your files are not kept. Tools that need our servers delete them once they are processed; large files pass through temporary storage that is cleared automatically.'),
   },
   {
     icon: MonitorSmartphone,
@@ -53,7 +53,7 @@ const PRINCIPLES = [
 
       <h2>{{ t('How it works') }}</h2>
       <p>
-        {{ t('Wherever possible, tools run') }} <strong>{{ t('directly in your browser') }}</strong>{{ t(': {browserCount} of our tools, including image compression, resizing and conversion, never upload your files at all. Tools that need more computing power, like text recognition (OCR) and PDF compression, send your file over an encrypted connection to our servers. There it is processed and deleted as soon as the result is ready. Read the', { browserCount }) }}
+        {{ t('Wherever possible, tools run') }} <strong>{{ t('directly in your browser') }}</strong>{{ t(': {browserCount} of our tools, including image compression, resizing and conversion, never upload your files at all. Tools that need more computing power, like text recognition (OCR) and PDF compression, send your file over an encrypted connection to our servers, where it is processed and then deleted. Read the', { browserCount }) }}
         <NuxtLink :to="localePath('/privacy')">{{ t('Privacy Policy') }}</NuxtLink> {{ t('for the details.') }}
       </p>
     </ProseContent>
@@ -87,6 +87,11 @@ const PRINCIPLES = [
     </section>
 
     <ProseContent>
+      <h2>{{ t('Who runs {siteName}', { siteName: SITE_NAME }) }}</h2>
+      <p>
+        {{ t('{siteName} is built and run by an independent developer. There is no company behind it and no investors: just someone who wanted these tools to be free, simple and respectful of your files.', { siteName: SITE_NAME }) }}
+      </p>
+
       <h2>{{ t('Get in touch') }}</h2>
       <p>
         {{ t('Found a problem, or missing a tool you need? We read every message:') }}

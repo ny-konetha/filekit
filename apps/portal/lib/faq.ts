@@ -518,7 +518,7 @@ export function toolFaq(path: string): Faq[] {
         }
       : {
           question: t('Are my files safe?'),
-          answer: t('Your files are sent over an encrypted connection, processed on {site}\'s servers, and deleted as soon as the result is ready. Nobody looks at them, and they are never used for anything else. The Privacy Policy has the details.', { site: SITE_NAME }),
+          answer: t('Your files are sent over an encrypted connection, processed on {site}\'s servers, and then deleted. Large files and results pass through temporary storage that is cleared automatically within two days. Nobody looks at them, and they are never used for anything else. The Privacy Policy has the details.', { site: SITE_NAME }),
           privacy: true,
         },
     { question: path === '/image/qr-code' ? t('How much can a QR code hold?') : t('How big can my files be?'), answer: t(faq.limits) },

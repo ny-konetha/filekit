@@ -6,5 +6,6 @@ import image from './image'
 import pdf from './pdf'
 import privacy from './privacy'
 import site from './site'
+import terms from './terms'
 
-export default { ...common, ...faq, ...image, ...pdf, ...privacy, ...site }
+export default { ...common, ...faq, ...image, ...pdf, ...privacy, ...site, ...terms }
