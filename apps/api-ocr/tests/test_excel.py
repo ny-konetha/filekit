@@ -6,6 +6,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
 from app.table_excel import cell_value
+from tests.test_khmer import needs_model
 
 
 def test_pdf_to_excel(client, report_pdf):
@@ -178,3 +179,27 @@ def test_too_many_pdfs(client):
   response = several(client, [(f"s{n}.pdf", b"%PDF") for n in range(11)])
   assert response.status_code == 400
   assert response.json()["detail"] == "Too many files; the maximum is 10"
+
+
+@needs_model
+def test_khmer_pdf_to_excel(client):
+  from tests.test_khmer import LINES
+  from tests.test_word import KHMER_CELLS, khmer_pdf
+
+  response = client.post("/pdf/to-excel", files={"file": ("khmer.pdf", khmer_pdf(), "application/pdf")})
+  [rows] = sheet_rows(response).values()
+  cells = [[cell for cell in row if cell is not None] for row in rows]
+  assert [LINES[0]] in cells
+  assert [LINES[2]] in cells
+  assert list(KHMER_CELLS[0]) in cells
+  assert [KHMER_CELLS[1][0], 1800] in cells  # Khmer numerals become numbers to calculate with
+
+
+def test_khmer_that_would_take_too_long(client, monkeypatch):
+  from app import pdf_ocr
+
+  monkeypatch.setattr(pdf_ocr, "READ_SECONDS", 0)
+  monkeypatch.setattr(pdf_ocr.Deadline.__init__, "__defaults__", (0,))
+  response = client.post("/pdf/to-excel", files={"file": ("s.pdf", statement_pdf(), "application/pdf")})
+  assert response.status_code == 400
+  assert response.json()["detail"] == pdf_ocr.TOO_MUCH_KHMER

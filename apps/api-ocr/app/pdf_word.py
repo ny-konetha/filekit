@@ -30,7 +30,7 @@ from app.khmer import has_khmer
 from app.khmer_ocr import read_quad
 from app.language import Language, read_lines
 from app.layout_pdf import PageLayout, Shape, TextLine, Word, analyze_page, straighten
-from app.pdf_ocr import MAX_PAGES, RENDER_DPI, PdfError
+from app.pdf_ocr import MAX_PAGES, READ_SECONDS, RENDER_DPI, TOO_MUCH_KHMER, PdfError
 
 MAX_DIGITAL_PAGES = 50  # pages with real text are quick to read
 MIN_PAGE_CHARS = 20  # fewer characters than this: treat the page as a scan
@@ -41,9 +41,7 @@ INK = 160  # darker than this (0–255) is ink
 # Reading Khmer takes about 30 ms a letter on one CPU: more than this many
 # letters (about a full page) wouldn't be read before the connection closes...
 MAX_KHMER_LETTERS = 1500
-# ...and whatever a PDF holds, reading stops after this long (scans can turn out to be Khmer)
-READ_SECONDS = 45
-TOO_MUCH_KHMER = "This PDF has too much Khmer text to convert at once. Split it into smaller parts first."
+# ...and whatever a PDF holds, reading stops after READ_SECONDS (scans can turn out to be Khmer)
 
 BOLD = re.compile(r"bold|black|heavy|semibold|demibold|extrabold", re.IGNORECASE)
 ITALIC = re.compile(r"italic|oblique", re.IGNORECASE)

@@ -1,9 +1,12 @@
 import os
+import time
 from collections.abc import Iterator
 
 import pypdfium2 as pdfium
 from PIL import Image
 
+from app.khmer import has_khmer
+from app.language import Language, read_lines
 from app.layout_pdf import PageLayout, analyze_page, straighten
 from app.ocr import lines_to_text, run_ocr
 
@@ -11,6 +14,11 @@ from app.ocr import lines_to_text, run_ocr
 RENDER_DPI = 200
 # OCR takes roughly 1–3 s per page; API Gateway gives up after 29 s, so keep this low.
 MAX_PAGES = int(os.getenv("OCR_PDF_MAX_PAGES", "10"))
+# Khmer is slow to read (up to about 40 s for a page full of it): stop before the
+# connection closes, which is after 60 s
+READ_SECONDS = 45
+MIN_TEXT = 20  # a page with fewer characters of its own text is a scan
+TOO_MUCH_KHMER = "This PDF has too much Khmer text to convert at once. Split it into smaller parts first."
 
 
 class PdfError(ValueError):
@@ -64,10 +72,61 @@ def ocr_pdf(data: bytes) -> list[dict]:
   return pages
 
 
-def analyze_pdf(data: bytes) -> list[tuple[str, PageLayout]]:
-  """Layout analysis (lines, words, bold, colours, shading, borders) of every page."""
+class Deadline:
+  """When reading has to stop: before a page that would take longer than the
+  slowest so far, when that would end after READ_SECONDS. Shared by the PDFs
+  of one request."""
+
+  def __init__(self, seconds: float = READ_SECONDS):
+    self.end = time.monotonic() + seconds
+    self.slowest = 0.0
+
+  def check(self) -> None:
+    if time.monotonic() + self.slowest > self.end:
+      raise PdfError(TOO_MUCH_KHMER)
+
+  def took(self, seconds: float) -> None:
+    self.slowest = max(self.slowest, seconds)
+
+
+def _page_languages(data: bytes, language: Language) -> list[Language]:
+  """The language to read each page in. A page with its own text says whether
+  there's Khmer on it (even when the PDF stores Khmer letters wrong), which is
+  quicker than finding out from the picture; scans are found out from the picture."""
+  pdf = _open(data)
+  try:
+    if language is not Language.AUTO:
+      return [language] * len(pdf)
+    languages = []
+    for index in range(len(pdf)):
+      page = pdf[index]
+      try:
+        text = page.get_textpage().get_text_range()
+      finally:
+        page.close()
+      if len(text.strip()) < MIN_TEXT:
+        languages.append(Language.AUTO)
+      else:
+        languages.append(Language.KHMER if has_khmer(text) else Language.ENGLISH_CHINESE)
+    return languages
+  finally:
+    pdf.close()
+
+
+def analyze_pdf(
+    data: bytes, language: Language = Language.AUTO, deadline: Deadline | None = None
+) -> list[tuple[str, PageLayout]]:
+  """Layout analysis (lines, words, bold, colours, shading, borders) of every page,
+  read in `language` (AUTO: found out for each page)."""
+  deadline = deadline or Deadline()
   pages = []
   for number, image in enumerate(render_pages(data), start=1):
+    if number == 1:  # render_pages has checked the PDF opens and isn't too long
+      languages = _page_languages(data, language)
+    deadline.check()
+    start = time.monotonic()
     image = straighten(image)  # scanned pages are often slightly tilted
-    pages.append((f"Page {number}", analyze_page(image, run_ocr(image, words=True))))
+    lines, _ = read_lines(image, languages[number - 1], words=True)
+    pages.append((f"Page {number}", analyze_page(image, lines)))
+    deadline.took(time.monotonic() - start)
   return pages

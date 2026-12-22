@@ -256,4 +256,6 @@ export default {
   'One list of transactions from all your statements: the account details and column headings that repeat on every page are kept once': 'Una sola lista de movimientos de todos tus extractos: los datos de la cuenta y los títulos de columna que se repiten en cada página se conservan una vez',
   'Each page on a sheet of its own, named after its statement': 'Cada página en su propia hoja, con el nombre de su extracto',
   'PDF · up to 10 statements and 10 pages in total, 50 MB': 'PDF · hasta 10 extractos y 10 páginas en total, 50 MB',
+  'Finds out the language of each page': 'Detecta el idioma de cada página',
+  'Text in English, Chinese or Khmer, found automatically for each page; Khmer numerals become numbers too': 'Texto en inglés, chino o jemer, detectado solo en cada página; los números jemer también pasan a ser números',
 }

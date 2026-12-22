@@ -16,8 +16,19 @@ const SHEETS: OptionGroup = {
   ],
 }
 
+const LANGUAGE: OptionGroup = {
+  name: 'language',
+  label: t('Language of the text'),
+  options: [
+    { value: 'auto', label: t('Automatic'), hint: t('Finds out the language of each page') },
+    { value: 'en-zh', label: t('English or Chinese'), hint: t('Also numbers and other Latin letters') },
+    { value: 'km', label: t('Khmer'), hint: t('Khmer, also with English in it') },
+  ],
+}
+
 const sheets = ref('per-page')
-const fields = computed(() => ({ sheets: sheets.value }))
+const language = ref('auto')
+const fields = computed(() => ({ sheets: sheets.value, language: language.value }))
 
 const STEPS = [
   { title: t('Choose your PDF'), text: t('Drag it onto the page or pick it from your device. Digital and scanned PDFs both work, up to 10 pages.') },
@@ -29,6 +40,7 @@ const WORKS_WELL = [
   t('Tables with clear rows and columns, with or without lines around the cells'),
   t('Price lists, invoices, reports and bank statements'),
   t('Amounts, percentages and numbers with thousands separators'),
+  t('Text in English, Chinese or Khmer, found automatically for each page; Khmer numerals become numbers too'),
 ]
 
 const CHECK = [
@@ -66,6 +78,7 @@ const CHECK = [
     >
       <template #default="{ disabled }">
         <OptionPicker v-model="sheets" :group="SHEETS" :disabled="disabled" />
+        <OptionPicker v-model="language" :group="LANGUAGE" :disabled="disabled" />
       </template>
     </FileConvertTool>
 

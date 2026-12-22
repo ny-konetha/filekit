@@ -4,7 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from app.pdf_ocr import MAX_PAGES, PdfError, analyze_pdf, count_pages, ocr_pdf
+from app.language import Language
+from app.pdf_ocr import MAX_PAGES, Deadline, PdfError, analyze_pdf, count_pages, ocr_pdf
 from app.pdf_word import read_pdf_pages
 from app.table_excel import XLSX_TYPE, Sheets, build_workbook
 from app.word_docx import DOCX_TYPE, build_docx
@@ -48,13 +49,15 @@ async def to_excel(
     file: Annotated[UploadFile | None, File(description="A PDF")] = None,
     files: Annotated[list[UploadFile] | None, File(description="PDFs, in order: all go in one workbook")] = None,
     sheets: Annotated[Sheets, Form()] = Sheets.PER_PAGE,
+    language: Annotated[Language, Form()] = Language.AUTO,
 ):
   """Rebuild the tables (and other text) of every page as an Excel workbook:
   one sheet per page, or all pages on one sheet with the headings each page
   repeats kept once. Several PDFs (`files`, e.g. a statement for each month)
   go in one workbook, in the order sent; their sheets are named after them.
 
-  Works on scanned PDFs: pages are read with OCR.
+  Works on scanned PDFs: pages are read with OCR, in `language`: `en-zh`
+  (English, Chinese), `km` (Khmer, English) or `auto` (found out for each page).
   """
   uploads = ([file] if file else []) + (files or [])
   if not uploads:
@@ -80,9 +83,10 @@ async def to_excel(
       )
 
   pages = []
+  deadline = Deadline()
   for name, data in pdfs:
     try:
-      read = await run_in_threadpool(analyze_pdf, data)
+      read = await run_in_threadpool(analyze_pdf, data, language, deadline)
     except PdfError as exc:
       raise failed(name, str(exc)) from exc
     except Exception as exc:

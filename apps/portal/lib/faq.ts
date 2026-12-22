@@ -439,7 +439,7 @@ const toolFaqs: Record<string, ToolFaq> = {
     ],
   },
   '/pdf/to-excel': {
-    limits: msg('One PDF at a time, up to 50 MB and 10 pages. Each page becomes its own sheet, or all go on one sheet.'),
+    limits: msg('One PDF at a time, up to 50 MB and 10 pages. Each page becomes its own sheet, or all go on one sheet. Pages full of Khmer text take longer to read, so convert a few of them at a time.'),
     extra: [
       {
         question: msg('Does it work on scanned PDFs?'),
@@ -465,7 +465,7 @@ const toolFaqs: Record<string, ToolFaq> = {
         question: msg('Can I convert a PDF with a password?'),
         answer: msg('Not directly. If you know the password, remove it with Unlock PDF first, then convert the unlocked file.'),
       },
-      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES },
+      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES_KHMER },
     ],
   },
   '/pdf/from-word': {
