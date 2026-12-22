@@ -1,6 +1,7 @@
 import os
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 import pypdfium2 as pdfium
 from PIL import Image
@@ -19,6 +20,7 @@ MAX_PAGES = int(os.getenv("OCR_PDF_MAX_PAGES", "10"))
 READ_SECONDS = 45
 MIN_TEXT = 20  # a page with fewer characters of its own text is a scan
 TOO_MUCH_KHMER = "This PDF has too much Khmer text to convert at once. Split it into smaller parts first."
+TOO_MUCH_KHMER_IMAGES = "These images have too much Khmer text to convert at once. Convert fewer at a time."
 
 
 class PdfError(ValueError):
@@ -77,16 +79,25 @@ class Deadline:
   slowest so far, when that would end after READ_SECONDS. Shared by the PDFs
   of one request."""
 
-  def __init__(self, seconds: float = READ_SECONDS):
+  def __init__(self, seconds: float = READ_SECONDS, message: str = TOO_MUCH_KHMER):
     self.end = time.monotonic() + seconds
     self.slowest = 0.0
+    self.message = message
 
   def check(self) -> None:
     if time.monotonic() + self.slowest > self.end:
-      raise PdfError(TOO_MUCH_KHMER)
+      raise PdfError(self.message)
 
   def took(self, seconds: float) -> None:
     self.slowest = max(self.slowest, seconds)
+
+  @contextmanager
+  def page(self):
+    """Read one page (or image) in the block, if there's time for it."""
+    self.check()
+    start = time.monotonic()
+    yield
+    self.took(time.monotonic() - start)
 
 
 def _page_languages(data: bytes, language: Language) -> list[Language]:
@@ -123,10 +134,8 @@ def analyze_pdf(
   for number, image in enumerate(render_pages(data), start=1):
     if number == 1:  # render_pages has checked the PDF opens and isn't too long
       languages = _page_languages(data, language)
-    deadline.check()
-    start = time.monotonic()
-    image = straighten(image)  # scanned pages are often slightly tilted
-    lines, _ = read_lines(image, languages[number - 1], words=True)
-    pages.append((f"Page {number}", analyze_page(image, lines)))
-    deadline.took(time.monotonic() - start)
+    with deadline.page():
+      image = straighten(image)  # scanned pages are often slightly tilted
+      lines, _ = read_lines(image, languages[number - 1], words=True)
+      pages.append((f"Page {number}", analyze_page(image, lines)))
   return pages

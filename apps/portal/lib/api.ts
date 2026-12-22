@@ -49,6 +49,7 @@ export const API_MESSAGES = [
   msg('These PDFs have {count} pages in total; the maximum is {max}'),
   msg('This PDF has {count} scanned or Khmer pages, which need text recognition; the maximum is {max}. Split it into smaller parts first.'),
   msg('This PDF has too much Khmer text to convert at once. Split it into smaller parts first.'),
+  msg('These images have too much Khmer text to convert at once. Convert fewer at a time.'),
   msg('This PDF has only one page, so there is nothing to split'),
   msg('Add at least two PDFs to merge'),
   msg('Too many files; the maximum is {max}'),

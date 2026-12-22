@@ -144,7 +144,7 @@ export default {
   'Khmer': 'Jemer (camboyano)',
   'Khmer, also with English in it': 'Jemer, también con palabras en inglés',
   'Reading text…': 'Leyendo el texto…',
-  'Turn photos, scans or screenshots of documents into an editable Word file. The text is read with OCR (English and Chinese), and its layout is kept: headings, bold text, colours, alignment and tables. Each image becomes a page.': 'Convierte fotos, escaneos o capturas de documentos en un archivo de Word editable. El texto se lee con OCR (inglés y chino; en español pueden perderse las tildes y la ñ) y se conserva el diseño: títulos, negrita, colores, alineación y tablas. Cada imagen se convierte en una página.',
+  'Turn photos, scans or screenshots of documents into an editable Word file. The text is read with OCR (English, Chinese and Khmer), and its layout is kept: headings, bold text, colours, alignment and tables. Each image becomes a page.': 'Convierte fotos, escaneos o capturas de documentos en un archivo de Word editable. El texto se lee con OCR (inglés, chino y jemer; en español pueden perderse las tildes y la ñ) y se conserva el diseño: títulos, negrita, colores, alineación y tablas. Cada imagen se convierte en una página.',
   'Convert to Word': 'Convertir a Word',
   'Transparent': 'Transparente',
   'Colour': 'Color',

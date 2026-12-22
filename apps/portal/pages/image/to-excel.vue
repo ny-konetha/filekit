@@ -16,6 +16,15 @@ const OPTIONS: OptionGroup[] = [
       { value: 'one', label: t('All images on one sheet'), hint: t('One long table in the order of the images: headings that repeat in each image are kept once') },
     ],
   },
+  {
+    name: 'language',
+    label: t('Language of the text'),
+    options: [
+      { value: 'auto', label: t('Automatic'), hint: t('Finds out the language of each image') },
+      { value: 'en-zh', label: t('English or Chinese'), hint: t('Also numbers and other Latin letters') },
+      { value: 'km', label: t('Khmer'), hint: t('Khmer, also with English in it') },
+    ],
+  },
 ]
 
 const STEPS = [

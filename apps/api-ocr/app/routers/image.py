@@ -17,6 +17,7 @@ from app.layout_pdf import (
 )
 from app.ocr import crop_to_paper, lines_to_text, load_image, upscale_small
 from app.pdf_fonts import PageSize
+from app.pdf_ocr import TOO_MUCH_KHMER_IMAGES, Deadline, PdfError
 from app.pdf_word import WordPage
 from app.table_excel import XLSX_TYPE, Sheets, build_workbook
 from app.text_pdf import build_text_pdf
@@ -84,7 +85,20 @@ class Layout(StrEnum):
   FLOW = "flow"  # plain text reflowed into headings and paragraphs
 
 
-def _ocr_page(data: bytes, layout: Layout, language: Language = Language.ENGLISH_CHINESE) -> list[dict] | PageLayout:
+class _ImageDeadline(Deadline):
+  def check(self) -> None:
+    try:
+      super().check()
+    except PdfError as exc:
+      raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _deadline() -> Deadline:
+  """Khmer is slow to read: stop before the connection closes, with a message."""
+  return _ImageDeadline(message=TOO_MUCH_KHMER_IMAGES)
+
+
+def _ocr_page(data: bytes, layout: Layout, language: Language = Language.AUTO) -> list[dict] | PageLayout:
   # Decode once, upright and level, so OCR coordinates and colour sampling refer
   # to the same pixels
   image = straighten(even_light(crop_to_paper(upscale_small(load_image(data)))))
@@ -116,11 +130,13 @@ async def to_text_pdf(
   images = [(file.filename or "image", await read_upload(file, IMAGE_TYPES, "image files")) for file in files]
 
   pages = []
+  deadline = _deadline()
   for name, data in images:
-    try:
-      pages.append(await run_in_threadpool(_ocr_page, data, layout, language))
-    except Exception as exc:
-      raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
+    with deadline.page():
+      try:
+        pages.append(await run_in_threadpool(_ocr_page, data, layout, language))
+      except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
 
   has_text = any(page.lines if isinstance(page, PageLayout) else page for page in pages)
   if not has_text:
@@ -143,6 +159,7 @@ async def to_text_pdf(
 async def to_excel(
     files: Annotated[list[UploadFile], File(description="Images; one sheet each, or all on one sheet")],
     sheets: Annotated[Sheets, Form()] = Sheets.PER_PAGE,
+    language: Annotated[Language, Form()] = Language.AUTO,
 ):
   """Rebuild the tables (and other text) in images as an Excel workbook.
 
@@ -156,11 +173,13 @@ async def to_excel(
   images = [(file.filename or "image", await read_upload(file, IMAGE_TYPES, "image files")) for file in files]
 
   pages = []
+  deadline = _deadline()
   for name, data in images:
-    try:
-      pages.append((PurePath(name).stem, await run_in_threadpool(_ocr_page, data, Layout.ORIGINAL)))
-    except Exception as exc:
-      raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
+    with deadline.page():
+      try:
+        pages.append((PurePath(name).stem, await run_in_threadpool(_ocr_page, data, Layout.ORIGINAL, language)))
+      except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
 
   if not any(page.lines for _, page in pages):
     raise HTTPException(status_code=400, detail="No text was found in the images")
@@ -180,9 +199,14 @@ A4_PT = (595.28, 841.89)
     response_class=Response,
     responses={200: {"content": {DOCX_TYPE: {}}, "description": "The Word document"}},
 )
-async def to_word(files: Annotated[list[UploadFile], File(description="Images, in page order")]):
+async def to_word(
+    files: Annotated[list[UploadFile], File(description="Images, in page order")],
+    language: Annotated[Language, Form()] = Language.AUTO,
+):
   """Read the text in images with OCR and rebuild it as an editable Word
   document: paragraphs, headings and tables. Each image starts a new page.
+  `language`: `en-zh` (English, Chinese), `km` (Khmer, English) or `auto`
+  (found out for each image).
   """
   if len(files) > MAX_TEXT_PDF_IMAGES:
     raise HTTPException(status_code=400, detail=f"Too many images; the maximum is {MAX_TEXT_PDF_IMAGES}")
@@ -190,11 +214,13 @@ async def to_word(files: Annotated[list[UploadFile], File(description="Images, i
   images = [(file.filename or "image", await read_upload(file, IMAGE_TYPES, "image files")) for file in files]
 
   pages = []
+  deadline = _deadline()
   for name, data in images:
-    try:
-      layout = await run_in_threadpool(_ocr_page, data, Layout.ORIGINAL)
-    except Exception as exc:
-      raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
+    with deadline.page():
+      try:
+        layout = await run_in_threadpool(_ocr_page, data, Layout.ORIGINAL, language)
+      except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Could not read image '{name}'") from exc
     # Images have no page size: fit the image's width to an A4 page; the text flows onto more pages if needed
     pages.append(WordPage(layout, A4_PT[0] / layout.width, *A4_PT))
 

@@ -198,8 +198,7 @@ def test_khmer_pdf_to_excel(client):
 def test_khmer_that_would_take_too_long(client, monkeypatch):
   from app import pdf_ocr
 
-  monkeypatch.setattr(pdf_ocr, "READ_SECONDS", 0)
-  monkeypatch.setattr(pdf_ocr.Deadline.__init__, "__defaults__", (0,))
+  monkeypatch.setattr(pdf_ocr.Deadline.__init__, "__defaults__", (0, pdf_ocr.TOO_MUCH_KHMER))
   response = client.post("/pdf/to-excel", files={"file": ("s.pdf", statement_pdf(), "application/pdf")})
   assert response.status_code == 400
   assert response.json()["detail"] == pdf_ocr.TOO_MUCH_KHMER

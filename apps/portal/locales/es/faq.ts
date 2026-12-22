@@ -1,6 +1,5 @@
 // Questions and answers under the tools
 export default {
-  'English and Chinese. Printed text gives the best results; neat handwriting is sometimes recognised, but expect mistakes.': 'Inglés y chino. El texto en español también suele leerse, pero puede perder las tildes y la ñ, así que revísalo. El texto impreso da los mejores resultados; la letra manuscrita clara a veces se reconoce, pero con errores.',
   'One image at a time, up to 50 MB: PNG, JPEG, WebP, BMP or TIFF.': 'Una imagen a la vez, de hasta 50 MB: PNG, JPEG, WebP, BMP o TIFF.',
   'Which languages can it read?': '¿Qué idiomas puede leer?',
   'How do I get the best results?': '¿Cómo consigo los mejores resultados?',

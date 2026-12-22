@@ -192,3 +192,31 @@ def test_a_shadow_is_not_taken_for_a_tilt(letter_png):
   # Turned back by 1.5° the box grows a little more; by 8° the wrong way it would grow a lot
   assert level.height < photo.height + 0.04 * photo.width
   assert level.size != photo.size
+
+
+@needs_model
+def test_khmer_image_to_word_and_excel(client, letter_png):
+  import io
+
+  from docx import Document
+  from openpyxl import load_workbook
+
+  # The language is found out by itself
+  response = client.post("/image/to-word", files={"files": ("letter.png", letter_png, "image/png")})
+  assert response.status_code == 200
+  text = "\n".join(p.text for p in Document(io.BytesIO(response.content)).paragraphs)
+  assert [line for line in LINES if line not in text] == []
+
+  response = client.post("/image/to-excel", files={"files": ("letter.png", letter_png, "image/png")})
+  assert response.status_code == 200
+  cells = [c for row in load_workbook(io.BytesIO(response.content)).active.iter_rows(values_only=True) for c in row]
+  assert all(line in cells for line in LINES[:2])
+
+
+def test_images_with_too_much_khmer(client, monkeypatch):
+  from app import pdf_ocr
+
+  monkeypatch.setattr(pdf_ocr.Deadline.__init__, "__defaults__", (0, pdf_ocr.TOO_MUCH_KHMER))
+  response = client.post("/image/to-word", files={"files": ("a.png", picture(*ENGLISH), "image/png")})
+  assert response.status_code == 400
+  assert response.json()["detail"] == pdf_ocr.TOO_MUCH_KHMER_IMAGES

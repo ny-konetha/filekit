@@ -274,4 +274,5 @@ export default {
   'Related tools': 'Herramientas relacionadas',
   'This PDF has too much Khmer text to convert at once. Split it into smaller parts first.': 'Este PDF tiene demasiado texto en jemer para convertirlo de una vez. Divídelo antes en partes más pequeñas.',
   'These PDFs have {count} pages in total; the maximum is {max}': 'Estos PDF tienen {count} páginas en total; el máximo es {max}',
+  'These images have too much Khmer text to convert at once. Convert fewer at a time.': 'Estas imágenes tienen demasiado texto en jemer para convertirlas de una vez. Convierte menos a la vez.',
 }

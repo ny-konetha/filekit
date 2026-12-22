@@ -19,9 +19,6 @@ interface ToolFaq {
   extra: Faq[]
 }
 
-const OCR_LANGUAGES
-  = msg('English and Chinese. Printed text gives the best results; neat handwriting is sometimes recognised, but expect mistakes.')
-
 // In the tools that can read Khmer too
 const OCR_LANGUAGES_KHMER
   = msg('English, Chinese and Khmer. The language is found automatically; if it is wrong, choose it under "Language of the text". English words and numbers in Khmer text are read too, but not Khmer and Chinese in the same image. Printed text gives the best results; handwriting and decorative fonts are often read wrong.')
@@ -159,7 +156,7 @@ const toolFaqs: Record<string, ToolFaq> = {
         question: msg('Can I open the result in Google Sheets?'),
         answer: msg('Yes. Upload the XLSX file to Google Drive and open it with Google Sheets. It also opens in LibreOffice and in Excel on phones.'),
       },
-      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES },
+      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES_KHMER },
     ],
   },
   '/pdf/bank-statement-to-excel': {
@@ -198,7 +195,7 @@ const toolFaqs: Record<string, ToolFaq> = {
         question: msg('Are pictures and logos copied too?'),
         answer: msg('No, only the text and tables. Headings, bold text, colours and alignment are kept, so the document is ready to edit.'),
       },
-      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES },
+      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES_KHMER },
     ],
   },
   '/image/qr-code': {
