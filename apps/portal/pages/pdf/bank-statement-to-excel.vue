@@ -8,21 +8,20 @@ useToolSeo('/pdf/bank-statement-to-excel')
 
 const config = useRuntimeConfig()
 
-const SHEETS: OptionGroup = {
-  name: 'sheets',
-  label: t('Sheets'),
-  options: [
-    { value: 'one', label: t('All pages on one sheet'), hint: t('One list of transactions: the account details and column headings that repeat on every page are kept once') },
-    { value: 'per-page', label: t('One sheet for each page'), hint: t('Each page of the PDF on a sheet of its own') },
-  ],
-}
-
-const sheets = ref('one')
-const fields = computed(() => ({ sheets: sheets.value }))
+const OPTIONS: OptionGroup[] = [
+  {
+    name: 'sheets',
+    label: t('Sheets'),
+    options: [
+      { value: 'one', label: t('All pages on one sheet'), hint: t('One list of transactions from all your statements: the account details and column headings that repeat on every page are kept once') },
+      { value: 'per-page', label: t('One sheet for each page'), hint: t('Each page on a sheet of its own, named after its statement') },
+    ],
+  },
+]
 
 const STEPS = [
-  { title: t('Download your statement'), text: t('Save it as a PDF from your online banking. If it asks for a password when you open it, remove the password with Unlock PDF first.') },
-  { title: t('Convert it'), text: t('Choose the PDF here and press "Convert to Excel". Each page takes a few seconds.') },
+  { title: t('Download your statements'), text: t('Save them as PDFs from your online banking: one month, or several. If one asks for a password when you open it, remove the password with Unlock PDF first.') },
+  { title: t('Convert them'), text: t('Add the PDFs here, oldest first, and press "Convert to Excel". Each page takes a few seconds.') },
   { title: t('Check and use it'), text: t('Download the XLSX file: all transactions on one sheet, or one sheet for each page. Compare the last balance with your statement before you use the figures.') },
 ]
 
@@ -53,24 +52,23 @@ const CHECK = [
       </p>
     </header>
 
-    <FileConvertTool
+    <FileBatchTool
       :base-url="config.public.apiOcrUrl"
       endpoint="/pdf/to-excel"
       :accept="['application/pdf']"
-      :hint="t('PDF · up to 10 pages, 50 MB')"
-      :fields="fields"
+      item-name="PDF"
+      :max-files="10"
+      :hint="t('PDF · up to 10 statements and 10 pages in total, 50 MB')"
+      :option-groups="OPTIONS"
       result-extension="xlsx"
       result-label="Excel"
       file-name-suffix="-transactions"
+      default-file-name="transactions.xlsx"
+      :preview="false"
       :action-label="t('Convert to Excel')"
-      :new-file-label="t('New PDF')"
       :busy-label="t('Reading transactions…')"
       :busy-hint="t('This takes a few seconds per page.')"
-    >
-      <template #default="{ disabled }">
-        <OptionPicker v-model="sheets" :group="SHEETS" :disabled="disabled" />
-      </template>
-    </FileConvertTool>
+    />
 
     <section aria-labelledby="steps-heading" class="mx-auto mt-16 max-w-3xl">
       <h2 id="steps-heading" class="mb-4 text-xl font-semibold tracking-tight">{{ t('How to convert a bank statement to Excel') }}</h2>

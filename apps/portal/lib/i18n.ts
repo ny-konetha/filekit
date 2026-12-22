@@ -73,5 +73,9 @@ export function translateMessage(message: string, templates: string[]): string {
     if (match)
       return t(template, Object.fromEntries(names.map((name, i) => [name, match[i + 1]!])))
   }
+  // "statement.pdf: <message>": one of several files went wrong
+  const file = /^([^:\n]+\.\w{2,5}): (.+)$/s.exec(message)
+  if (file)
+    return `${file[1]}: ${translateMessage(file[2]!, templates)}`
   return message
 }

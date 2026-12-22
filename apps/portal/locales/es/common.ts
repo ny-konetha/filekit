@@ -183,7 +183,7 @@ export default {
   '\'{name}\' has no pages': '«{name}» no tiene páginas',
   'PDF has no pages': 'El PDF no tiene páginas',
   'PDF has {count} pages; the maximum is {max}': 'El PDF tiene {count} páginas; el máximo es {max}',
-  'This PDF has {count} scanned pages, which need text recognition; the maximum is {max}. Split it into smaller parts first.': 'Este PDF tiene {count} páginas escaneadas que necesitan reconocimiento de texto; el máximo es {max}. Divídelo primero en partes más pequeñas.',
+  'This PDF has {count} scanned or Khmer pages, which need text recognition; the maximum is {max}. Split it into smaller parts first.': 'Este PDF tiene {count} páginas escaneadas o en jemer, que necesitan reconocimiento de texto; el máximo es {max}. Divídelo antes en partes más pequeñas.',
   'This PDF has only one page, so there is nothing to split': 'Este PDF solo tiene una página, así que no hay nada que dividir',
   'Add at least two PDFs to merge': 'Añade al menos dos PDF para unirlos',
   'Too many files; the maximum is {max}': 'Demasiados archivos; el máximo es {max}',
@@ -272,4 +272,6 @@ export default {
   'Try another word, such as “compress”, “sign” or “Word”.': 'Prueba con otra palabra, como «comprimir», «firmar» o «Word».',
   'Find a tool by name or by what you want to do': 'Encuentra una herramienta por su nombre o por lo que quieres hacer',
   'Related tools': 'Herramientas relacionadas',
+  'This PDF has too much Khmer text to convert at once. Split it into smaller parts first.': 'Este PDF tiene demasiado texto en jemer para convertirlo de una vez. Divídelo antes en partes más pequeñas.',
+  'These PDFs have {count} pages in total; the maximum is {max}': 'Estos PDF tienen {count} páginas en total; el máximo es {max}',
 }

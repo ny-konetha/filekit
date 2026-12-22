@@ -160,7 +160,7 @@ const toolFaqs: Record<string, ToolFaq> = {
     ],
   },
   '/pdf/bank-statement-to-excel': {
-    limits: msg('One statement at a time, up to 50 MB and 10 pages. All pages go on one sheet, or each on its own.'),
+    limits: msg('Up to 10 statements at a time, with 10 pages and 50 MB in total. All pages go on one sheet, or each on its own.'),
     extra: [
       {
         question: msg('My statement has a password. What can I do?'),
@@ -177,6 +177,10 @@ const toolFaqs: Record<string, ToolFaq> = {
       {
         question: msg('My statement has several pages. Can I get one list?'),
         answer: msg('Yes. Leave "All pages on one sheet" chosen: the transactions from every page follow each other in the same columns, and the account details and column headings that repeat on each page are kept only once.'),
+      },
+      {
+        question: msg('Can I convert several statements into one Excel file?'),
+        answer: msg('Yes. Add up to 10 statements, for example one for each month, oldest first. With "All pages on one sheet" their transactions follow each other in one list; with "One sheet for each page" each sheet is named after its statement, like "statement-january p1".'),
       },
       {
         question: msg('Can I convert a photo or screenshot of my statement?'),

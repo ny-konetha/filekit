@@ -1,9 +1,10 @@
+from pathlib import PurePath
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from app.pdf_ocr import PdfError, analyze_pdf, ocr_pdf
+from app.pdf_ocr import MAX_PAGES, PdfError, analyze_pdf, count_pages, ocr_pdf
 from app.pdf_word import read_pdf_pages
 from app.table_excel import XLSX_TYPE, Sheets, build_workbook
 from app.word_docx import DOCX_TYPE, build_docx
@@ -12,6 +13,7 @@ from filekit_common import read_upload
 router = APIRouter(prefix="/pdf", tags=["pdf"])
 
 PDF_TYPES = {"application/pdf", "application/octet-stream"}
+MAX_EXCEL_PDFS = 10  # PDFs in one workbook; their pages together count against MAX_PAGES
 
 
 @router.post("/extract-text")
@@ -43,22 +45,51 @@ async def extract_text(file: Annotated[UploadFile, File()]):
     responses={200: {"content": {XLSX_TYPE: {}}, "description": "The Excel workbook"}},
 )
 async def to_excel(
-    file: Annotated[UploadFile, File()],
+    file: Annotated[UploadFile | None, File(description="A PDF")] = None,
+    files: Annotated[list[UploadFile] | None, File(description="PDFs, in order: all go in one workbook")] = None,
     sheets: Annotated[Sheets, Form()] = Sheets.PER_PAGE,
 ):
   """Rebuild the tables (and other text) of every page as an Excel workbook:
   one sheet per page, or all pages on one sheet with the headings each page
-  repeats kept once.
+  repeats kept once. Several PDFs (`files`, e.g. a statement for each month)
+  go in one workbook, in the order sent; their sheets are named after them.
 
   Works on scanned PDFs: pages are read with OCR.
   """
-  data = await read_upload(file, PDF_TYPES, "a PDF file")
-  try:
-    pages = await run_in_threadpool(analyze_pdf, data)
-  except PdfError as exc:
-    raise HTTPException(status_code=400, detail=str(exc)) from exc
-  except Exception as exc:
-    raise HTTPException(status_code=400, detail=f"Could not process PDF: {exc}") from exc
+  uploads = ([file] if file else []) + (files or [])
+  if not uploads:
+    raise HTTPException(status_code=400, detail="Expected PDF files")
+  if len(uploads) > MAX_EXCEL_PDFS:
+    raise HTTPException(status_code=400, detail=f"Too many files; the maximum is {MAX_EXCEL_PDFS}")
+  pdfs = [(upload.filename or "document.pdf", await read_upload(upload, PDF_TYPES, "a PDF file")) for upload in uploads]
+  several = len(pdfs) > 1
+
+  def failed(name: str, message: str) -> HTTPException:
+    return HTTPException(status_code=400, detail=f"{name}: {message}" if several else message)
+
+  if several:
+    counts = []
+    for name, data in pdfs:
+      try:
+        counts.append(await run_in_threadpool(count_pages, data))
+      except PdfError as exc:
+        raise failed(name, str(exc)) from exc
+    if sum(counts) > MAX_PAGES:
+      raise HTTPException(
+          status_code=400, detail=f"These PDFs have {sum(counts)} pages in total; the maximum is {MAX_PAGES}"
+      )
+
+  pages = []
+  for name, data in pdfs:
+    try:
+      read = await run_in_threadpool(analyze_pdf, data)
+    except PdfError as exc:
+      raise failed(name, str(exc)) from exc
+    except Exception as exc:
+      raise failed(name, f"Could not process PDF: {exc}") from exc
+    # Sheet names have at most 31 characters: keep room for " p10"
+    stem = PurePath(name).stem[:27].strip()
+    pages += [(f"{stem} p{number}" if several else page_name, page) for number, (page_name, page) in enumerate(read, 1)]
 
   if not any(page.lines for _, page in pages):
     raise HTTPException(status_code=400, detail="No text was found in the PDF")

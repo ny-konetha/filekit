@@ -20,6 +20,7 @@ const props = withDefaults(defineProps<{
   minFiles?: number
   itemName?: 'image' | 'PDF' // "3 images", "Add more images"
   accept?: string[]
+  hint?: string // under the drop zone; by default the formats, file count and size
   maxTotalSize?: number // files over 4 MB in total go through S3 (lib/api.ts)
   fileNameSuffix?: string // e.g. "-text" → "scan-text.pdf"
   defaultFileName?: string // used for more than one file
@@ -72,6 +73,8 @@ const plural = computed(() => props.itemName === 'image' ? t('images') : t('PDFs
 const title = computed(() => plural.value[0]!.toUpperCase() + plural.value.slice(1))
 const tooFew = computed(() => picked.value.length < props.minFiles)
 const formatHint = computed(() => {
+  if (props.hint)
+    return props.hint
   const names = props.accept.map(type => type.split('/').pop()!.toUpperCase())
   const formats = names.length > 1 ? t('{formats} or {last}', { formats: names.slice(0, -1).join(', '), last: names.at(-1) }) : names[0]
   return t('{formats} · up to {maxFiles} {plural}, {size} in total', { formats, maxFiles: props.maxFiles, plural: plural.value, size: formatSize(props.maxTotalSize) })

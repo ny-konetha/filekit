@@ -17,16 +17,27 @@ class PdfError(ValueError):
   """The PDF can't be processed (unreadable, encrypted, or too long)."""
 
 
-def render_pages(data: bytes) -> Iterator[Image.Image]:
-  """Each page of a PDF as an image, one at a time (keeps memory flat)."""
+def _open(data: bytes) -> pdfium.PdfDocument:
   try:
-    pdf = pdfium.PdfDocument(data)
+    return pdfium.PdfDocument(data)
   except pdfium.PdfiumError as exc:
     message = str(exc).lower()
     if "password" in message:
       raise PdfError("This PDF is password-protected. Remove the password (Unlock PDF) and try again.") from exc
     raise PdfError("Could not read the PDF file") from exc
 
+
+def count_pages(data: bytes) -> int:
+  pdf = _open(data)
+  try:
+    return len(pdf)
+  finally:
+    pdf.close()
+
+
+def render_pages(data: bytes) -> Iterator[Image.Image]:
+  """Each page of a PDF as an image, one at a time (keeps memory flat)."""
+  pdf = _open(data)
   try:
     page_count = len(pdf)
     if page_count == 0:

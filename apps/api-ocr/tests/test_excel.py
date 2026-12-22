@@ -140,3 +140,41 @@ def test_all_pages_on_one_sheet(client, headings_on_every_page):
   assert rows[2:10] == TRANSACTIONS
   # The page-number footer only once, at the end
   assert rows[10:] == [["Page 2 of 2", None, None, None, None]]
+
+
+def several(client, pdfs, sheets="per-page"):
+  return client.post(
+      "/pdf/to-excel", files=[("files", (name, data, "application/pdf")) for name, data in pdfs], data={"sheets": sheets}
+  )
+
+
+def test_several_statements_in_one_workbook(client):
+  december = statement_pdf(pages=(STATEMENT_ROWS,), letterhead=True)
+  january = statement_pdf(pages=(MORE_ROWS,), letterhead=True)
+  pdfs = [("statement-december.pdf", december), ("statement-january.pdf", january)]
+
+  sheets = sheet_rows(several(client, pdfs))
+  assert list(sheets) == ["statement-december p1", "statement-january p1"]
+
+  [rows] = sheet_rows(several(client, pdfs, sheets="one")).values()
+  rows = [row for row in rows if any(cell is not None for cell in row)]
+  assert rows[2:10] == TRANSACTIONS  # one list, the letterhead and headings once
+
+
+def test_several_pdfs_share_the_page_limit(client):
+  twelve = [(f"s{n}.pdf", statement_pdf(pages=(MORE_ROWS,) * 4)) for n in range(3)]  # 12 pages
+  response = several(client, twelve)
+  assert response.status_code == 400
+  assert response.json()["detail"] == "These PDFs have 12 pages in total; the maximum is 10"
+
+
+def test_a_bad_pdf_among_several_is_named(client):
+  response = several(client, [("good.pdf", statement_pdf()), ("broken.pdf", b"%PDF-1.4 not really")])
+  assert response.status_code == 400
+  assert response.json()["detail"] == "broken.pdf: Could not read the PDF file"
+
+
+def test_too_many_pdfs(client):
+  response = several(client, [(f"s{n}.pdf", b"%PDF") for n in range(11)])
+  assert response.status_code == 400
+  assert response.json()["detail"] == "Too many files; the maximum is 10"
