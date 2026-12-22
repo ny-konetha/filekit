@@ -26,6 +26,9 @@ const OCR_LANGUAGES
 const OCR_LANGUAGES_KHMER
   = msg('English, Chinese and Khmer. The language is found automatically; if it is wrong, choose it under "Language of the text". English words and numbers in Khmer text are read too, but not Khmer and Chinese in the same image. Printed text gives the best results; handwriting and decorative fonts are often read wrong.')
 
+const OCR_LANGUAGES_PDF
+  = msg('English, Chinese and Khmer, found automatically for each page. English words and numbers in Khmer text are read too. Printed text gives the best results; handwriting and decorative fonts are often read wrong.')
+
 const toolFaqs: Record<string, ToolFaq> = {
   '/image/extract-text': {
     limits: msg('One image at a time, up to 50 MB: PNG, JPEG, WebP, BMP or TIFF.'),
@@ -465,7 +468,7 @@ const toolFaqs: Record<string, ToolFaq> = {
         question: msg('Can I convert a PDF with a password?'),
         answer: msg('Not directly. If you know the password, remove it with Unlock PDF first, then convert the unlocked file.'),
       },
-      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES_KHMER },
+      { question: msg('Which languages can it read?'), answer: OCR_LANGUAGES_PDF },
     ],
   },
   '/pdf/from-word': {
