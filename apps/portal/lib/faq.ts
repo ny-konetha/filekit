@@ -524,7 +524,7 @@ const toolFaqs: Record<string, ToolFaq> = {
     ],
   },
   '/pdf/to-word': {
-    limits: msg('One PDF at a time, up to 50 MB and 50 pages. Scanned pages are read with text recognition, up to 10 per PDF.'),
+    limits: msg('One PDF at a time, up to 50 MB and 50 pages. Scanned pages are read with text recognition, up to 10 per PDF. Khmer text takes longer: up to about one full page of it per PDF.'),
     extra: [
       {
         question: msg('Will the Word document look exactly like the PDF?'),
@@ -532,7 +532,11 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
       {
         question: msg('Does it work on scanned PDFs?'),
-        answer: msg('Yes. Scanned pages are read with text recognition (OCR) in English and Chinese.'),
+        answer: msg('Yes. Scanned pages are read with text recognition (OCR) in English, Chinese and Khmer. The language is found automatically for each page.'),
+      },
+      {
+        question: msg('Does it work with Khmer PDFs?'),
+        answer: msg('Yes. Most PDFs store Khmer letters wrongly, which is why Khmer often comes out garbled when you copy it or convert it elsewhere. Here the Khmer is read again from the page itself, while its fonts, sizes, colours and tables are kept. Reading Khmer takes longer, so split long Khmer documents into parts of about a page.'),
       },
     ],
   },

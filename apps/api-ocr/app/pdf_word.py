@@ -7,7 +7,11 @@ one Word builder handles every source:
   pdfplumber: exact words, fonts, sizes, bold / italic, colours, plus the
   shaded areas and lines that make up tables. Fast, and no OCR mistakes.
 - Pages without text (scans, photos) are rendered and read with OCR, like the
-  other OCR tools.
+  other OCR tools, in the language they're in.
+- Khmer in pages with real text is read again from the rendered page: PDFs
+  rarely store it right (letters are reordered and joined when drawn, and
+  Word and browsers write the wrong letters back), while its position, font,
+  size and colour are right.
 
 A PDF can mix both: every page is checked on its own.
 """
@@ -15,17 +19,31 @@ A PDF can mix both: every page is checked on its own.
 import io
 import re
 import statistics
+import time
 from dataclasses import dataclass
 
+import numpy as np
 import pdfplumber
 import pypdfium2 as pdfium
 
+from app.khmer import has_khmer
+from app.khmer_ocr import read_quad
+from app.language import Language, read_lines
 from app.layout_pdf import PageLayout, Shape, TextLine, Word, analyze_page, straighten
-from app.ocr import run_ocr
 from app.pdf_ocr import MAX_PAGES, RENDER_DPI, PdfError
 
 MAX_DIGITAL_PAGES = 50  # pages with real text are quick to read
 MIN_PAGE_CHARS = 20  # fewer characters than this: treat the page as a scan
+KHMER_SCALE = 3.0  # pixels per point when reading Khmer again
+KHMER_JOIN = 0.8  # Khmer words closer than this (× font size) are read as one
+KHMER_PAD = 0.45  # Khmer reaches this far (× font size) above and below its text box
+INK = 160  # darker than this (0–255) is ink
+# Reading Khmer takes about 30 ms a letter on one CPU: more than this many
+# letters (about a full page) wouldn't be read before the connection closes...
+MAX_KHMER_LETTERS = 1500
+# ...and whatever a PDF holds, reading stops after this long (scans can turn out to be Khmer)
+READ_SECONDS = 45
+TOO_MUCH_KHMER = "This PDF has too much Khmer text to convert at once. Split it into smaller parts first."
 
 BOLD = re.compile(r"bold|black|heavy|semibold|demibold|extrabold", re.IGNORECASE)
 ITALIC = re.compile(r"italic|oblique", re.IGNORECASE)
@@ -52,6 +70,10 @@ def font_family(fontname: str) -> str:
   """'ABCDEF+Arial-BoldMT' → 'Arial'."""
   name = fontname.split("+", 1)[-1]
   base = re.split(r"[-,]", name, maxsplit=1)[0]
+  khmer_os = re.fullmatch(r"KhmerOS(\w*)", base.replace(" ", ""), re.IGNORECASE)
+  if khmer_os:  # "KhmerOSsiemreap" → "Khmer OS Siemreap"
+    rest = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", khmer_os.group(1))
+    return f"Khmer OS {rest[:1].upper()}{rest[1:]}".strip()
   key = re.sub(r"(MT|PS|PSMT|Std|Pro)$", "", base).replace(" ", "").lower()
   if key in FONT_FAMILIES:
     return FONT_FAMILIES[key]
@@ -152,14 +174,142 @@ def digital_layout(page) -> PageLayout:
   return PageLayout(width=float(page.width), height=float(page.height), lines=lines, regions=regions, rules=rules)
 
 
-def _scanned_layout(pdf: pdfium.PdfDocument, index: int) -> PageLayout:
+# ---------- Khmer, read again ----------
+
+# Letters a PDF couldn't name: control characters, "unknown" and private-use characters
+UNREADABLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffd\ue000-\uf8ff]")
+
+
+def _to_reread(word: Word) -> bool:
+  return has_khmer(word.text) or bool(UNREADABLE.search(word.text))
+
+
+def drop_unreadable(layout: PageLayout) -> None:
+  """Remove what a PDF stored for letters it couldn't name (Word files can't hold it)."""
+  for line in layout.lines:
+    for word in line.words:
+      word.text = UNREADABLE.sub("", word.text)
+    line.words = [w for w in line.words if w.text.strip()]
+    line.text = " ".join(w.text for w in line.words)
+  layout.lines = [line for line in layout.lines if line.words]
+
+def _borders(line: TextLine, rules: list[Shape]) -> list[float]:
+  """Where table borders cross a line (x, points)."""
+  top, bottom = line.quad[0][1], line.quad[2][1]
+  return [
+      (rule.x0 + rule.x1) / 2 for rule in rules
+      if rule.x1 - rule.x0 <= 2 and rule.y0 < (top + bottom) / 2 < rule.y1
+  ]
+
+
+def _khmer_spans(line: TextLine, borders: list[float]) -> list[list[float]]:
+  """[x0, x1] in points of each stretch of Khmer words in a line, not across table borders."""
+  spans: list[list[float]] = []
+  for word in sorted(line.words, key=lambda w: w.x0):
+    if not _to_reread(word):
+      continue
+    if (
+        spans and word.x0 - spans[-1][1] < KHMER_JOIN * (word.size or line.size)
+        and not any(spans[-1][1] <= x <= word.x0 for x in borders)
+    ):
+      spans[-1][1] = max(spans[-1][1], word.x1)
+    else:
+      spans.append([word.x0, word.x1])
+  return spans
+
+
+def _band(line: TextLine, x0: float, x1: float, lines: list[TextLine]) -> tuple[float, float]:
+  """How far up and down the Khmer of a line may reach, without reaching the next line."""
+  top, bottom = line.quad[0][1], line.quad[2][1]
+  y0, y1 = top - KHMER_PAD * line.size, bottom + KHMER_PAD * line.size
+  for other in lines:
+    if other is line or other.quad[1][0] <= x0 or other.quad[0][0] >= x1:
+      continue
+    other_top, other_bottom = other.quad[0][1], other.quad[2][1]
+    if other_bottom <= (top + bottom) / 2:
+      y0 = max(y0, (other_bottom + top) / 2)
+    elif other_top >= (top + bottom) / 2:
+      y1 = min(y1, (bottom + other_top) / 2)
+  return y0, y1
+
+
+def _widen(ink: np.ndarray, x0: int, x1: int, low: int, high: int, step: int) -> tuple[int, int]:
+  """Grow [x0, x1] (pixels) while there's ink just beside it: letters the PDF left out."""
+  columns = ink.any(axis=0)
+  while x0 - step > low and columns[x0 - step : x0].any():
+    x0 -= step
+  while x1 + step < high and columns[x1 : x1 + step].any():
+    x1 += step
+  return x0, x1
+
+
+def _in_time(deadline: float | None) -> None:
+  if deadline is not None and time.monotonic() > deadline:
+    raise PdfError(TOO_MUCH_KHMER)
+
+
+def reread_khmer(layout: PageLayout, image: np.ndarray, scale: float, deadline: float | None = None) -> None:
+  """Replace the Khmer words of each line with what the Khmer model reads there.
+
+  `image` is the page as RGB at `scale` pixels per point. Other words keep the
+  text the PDF has for them.
+  """
+  clean = image.copy()
+  for rule in layout.rules:  # table borders would be read as letters
+    clean[
+        max(0, int(rule.y0 * scale) - 2) : int(rule.y1 * scale) + 3,
+        max(0, int(rule.x0 * scale) - 2) : int(rule.x1 * scale) + 3,
+    ] = 255
+  ink = clean.min(axis=2) < INK
+
+  for line in layout.lines:
+    _in_time(deadline)
+    borders = _borders(line, layout.rules)
+    spans = _khmer_spans(line, borders)
+    if not spans:
+      continue
+    others = [w for w in line.words if not _to_reread(w)]
+    read: list[Word] = []
+    for x0, x1 in spans:
+      y0, y1 = _band(line, x0, x1, layout.lines)
+      top, bottom = max(0, int(y0 * scale)), int(y1 * scale)
+      box = slice(max(0, int(line.quad[0][1] * scale)), int(line.quad[2][1] * scale) + 1)
+      # Up to the words before and after it, which the PDF has right, and table borders
+      low = max([w.x1 for w in others if w.x1 <= x0] + [x for x in borders if x <= x0] + [0.0])
+      high = min([w.x0 for w in others if w.x0 >= x1] + [x for x in borders if x >= x1] + [image.shape[1] / scale])
+      left, right = _widen(
+          ink[box], int(x0 * scale), int(x1 * scale), int(low * scale), int(high * scale),
+          max(1, int(0.5 * line.size * scale)),
+      )
+      if read and left <= read[-1].x1 * scale:  # grew into the one before: read both as one
+        left = int(read.pop().x0 * scale)
+      quad = np.float32([[left - 2, top], [right + 2, top], [right + 2, bottom], [left - 2, bottom]])
+      text, _ = read_quad(clean, quad)
+      text = " ".join(text.split())
+      first = next(w for w in line.words if _to_reread(w) and w.x0 >= x0 - 0.01)
+      read.append(Word(
+          text=text, x0=left / scale, x1=right / scale, bold=first.bold, italic=first.italic,
+          font=first.font, size=first.size, color=first.color,
+      ))
+    words = [w for w in others if not any(r.x0 <= (w.x0 + w.x1) / 2 <= r.x1 for r in read)]
+    words += [w for w in read if w.text]
+    if words:
+      line.words = sorted(words, key=lambda w: w.x0)
+      line.text = " ".join(w.text for w in line.words)
+
+
+def _render(pdf: pdfium.PdfDocument, index: int, scale: float):
   page = pdf[index]
   try:
-    image = page.render(scale=RENDER_DPI / 72).to_pil()
+    return page.render(scale=scale).to_pil()
   finally:
     page.close()
-  image = straighten(image)
-  return analyze_page(image, run_ocr(image, words=True))
+
+
+def _scanned_layout(pdf: pdfium.PdfDocument, index: int) -> PageLayout:
+  image = straighten(_render(pdf, index, RENDER_DPI / 72))
+  lines, _ = read_lines(image, Language.AUTO, words=True)
+  return analyze_page(image, lines)
 
 
 def read_pdf_pages(data: bytes) -> list[WordPage]:
@@ -177,20 +327,32 @@ def read_pdf_pages(data: bytes) -> list[WordPage]:
     if len(pages) > MAX_DIGITAL_PAGES:
       raise PdfError(f"PDF has {len(pages)} pages; the maximum is {MAX_DIGITAL_PAGES}")
     digital = [len(page.chars) >= MIN_PAGE_CHARS for page in pages]
-    scanned = digital.count(False)
-    if scanned > MAX_PAGES:
+    letters = [sum(map(has_khmer, (c["text"] for c in page.chars))) if digital[n] else 0 for n, page in enumerate(pages)]
+    khmer = [count > 0 for count in letters]
+    if sum(letters) > MAX_KHMER_LETTERS:
+      raise PdfError(TOO_MUCH_KHMER)
+    to_read = digital.count(False) + khmer.count(True)
+    if to_read > MAX_PAGES:
       raise PdfError(
-          f"This PDF has {scanned} scanned pages, which need text recognition; the maximum is {MAX_PAGES}. "
-          "Split it into smaller parts first."
+          f"This PDF has {to_read} scanned or Khmer pages, which need text recognition; the maximum is "
+          f"{MAX_PAGES}. Split it into smaller parts first."
       )
 
-    rendered = pdfium.PdfDocument(data) if scanned else None
+    rendered = pdfium.PdfDocument(data) if to_read else None
+    deadline = time.monotonic() + READ_SECONDS
     try:
       result = []
       for index, page in enumerate(pages):
+        if not digital[index] or khmer[index]:
+          _in_time(deadline)
         width, height = float(page.width), float(page.height)
         if digital[index]:
-          result.append(WordPage(digital_layout(page), 1.0, width, height))
+          layout = digital_layout(page)
+          if khmer[index]:
+            image = np.asarray(_render(rendered, index, KHMER_SCALE).convert("RGB"))
+            reread_khmer(layout, image, KHMER_SCALE, deadline)
+          drop_unreadable(layout)
+          result.append(WordPage(layout, 1.0, width, height))
         else:
           layout = _scanned_layout(rendered, index)
           result.append(WordPage(layout, width / layout.width, width, height))

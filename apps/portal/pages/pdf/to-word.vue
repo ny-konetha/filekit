@@ -16,7 +16,7 @@ const config = useRuntimeConfig()
         {{ t('PDF to Word') }}
       </h1>
       <p class="text-muted-foreground">
-        {{ t('Turn a PDF into a Word document you can edit. Paragraphs are joined back together, and headings, fonts, bold, italics, colours and tables are kept. Scanned pages are read with OCR (English and Chinese). Images and drawings are not copied, only the text and tables.') }}
+        {{ t('Turn a PDF into a Word document you can edit. Paragraphs are joined back together, and headings, fonts, bold, italics, colours and tables are kept. Khmer text comes out right, and scanned pages are read with OCR in English, Chinese or Khmer. Images and drawings are not copied, only the text and tables.') }}
       </p>
     </header>
 

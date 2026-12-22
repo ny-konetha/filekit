@@ -29,6 +29,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
+from app.khmer import has_khmer
 from app.layout_pdf import Shape, TextLine, Word
 from app.pdf_word import WordPage
 from app.table_excel import Block, Cell, cell_value, page_blocks
@@ -36,6 +37,7 @@ from app.table_excel import Block, Cell, cell_value, page_blocks
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 DEFAULT_FONT = "Calibri"
+KHMER_FONT = "Khmer OS Siemreap"  # for Khmer read from a picture, where the font isn't known
 DARK = 0.25  # text darker than this is written as automatic (black)
 CELL_PAD = 2.5  # points of padding left and right inside table cells
 TOUCHING_GAP = 0.1  # words closer than this (× font size) are joined without a space
@@ -236,6 +238,23 @@ def _apply(run_obj, run: Run) -> None:
     run_obj.font.name = run.font
   if not _is_dark(run.color):
     run_obj.font.color.rgb = RGBColor.from_string(_hex(run.color))
+  if has_khmer(run.text):
+    _complex_script(run_obj, run)
+
+
+def _complex_script(run_obj, run: Run) -> None:
+  """Word draws Khmer with a run's complex-script font, size, bold and italic,
+  which are set apart from the others."""
+  rpr = run_obj._element.get_or_add_rPr()
+  fonts = rpr.get_or_add_rFonts()
+  fonts.set(qn("w:cs"), run.font if run.font != DEFAULT_FONT else KHMER_FONT)
+  if run.bold:
+    rpr.get_or_add_bCs()
+  if run.italic:
+    rpr.get_or_add_iCs()
+  size = OxmlElement("w:szCs")  # Word wants it right after w:sz
+  size.set(qn("w:val"), rpr.find(qn("w:sz")).get(qn("w:val")))
+  rpr.find(qn("w:sz")).addnext(size)
 
 
 def _write_paragraph(doc, paragraph: Paragraph, left: float, previous_bottom: float | None) -> float:
