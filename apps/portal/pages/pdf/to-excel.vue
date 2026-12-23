@@ -7,20 +7,19 @@ useToolSeo('/pdf/to-excel')
 
 const config = useRuntimeConfig()
 
-const SHEETS: OptionGroup = {
-  name: 'sheets',
-  label: t('Sheets'),
-  options: [
-    { value: 'per-page', label: t('One sheet for each page'), hint: t('Each page of the PDF on a sheet of its own') },
-    { value: 'one', label: t('All pages on one sheet'), hint: t('One long table: headings and page headers that repeat on every page are kept once') },
-  ],
-}
-
-const sheets = ref('per-page')
-const fields = computed(() => ({ sheets: sheets.value }))
+const OPTIONS: OptionGroup[] = [
+  {
+    name: 'sheets',
+    label: t('Sheets'),
+    options: [
+      { value: 'per-page', label: t('One sheet for each page'), hint: t('Each page on a sheet of its own; with several PDFs, named after its PDF') },
+      { value: 'one', label: t('All pages on one sheet'), hint: t('One long table: headings and page headers that repeat on every page are kept once') },
+    ],
+  },
+]
 
 const STEPS = [
-  { title: t('Choose your PDF'), text: t('Drag it onto the page or pick it from your device. Digital and scanned PDFs both work, up to 10 pages.') },
+  { title: t('Choose your PDFs'), text: t('Drag them onto the page or pick them from your device: one PDF, or up to 10 into one workbook. Digital and scanned PDFs both work, up to 10 pages in total.') },
   { title: t('Convert it'), text: t('Press "Convert to Excel". Reading the tables takes a few seconds per page.') },
   { title: t('Download the spreadsheet'), text: t('You get an XLSX file with one sheet for each page, or all pages on one sheet. It opens in Excel, Google Sheets and LibreOffice.') },
 ]
@@ -52,23 +51,22 @@ const CHECK = [
       </p>
     </header>
 
-    <FileConvertTool
+    <FileBatchTool
       :base-url="config.public.apiOcrUrl"
       endpoint="/pdf/to-excel"
       :accept="['application/pdf']"
-      :hint="t('PDF · up to 10 pages, 50 MB')"
-      :fields="fields"
+      item-name="PDF"
+      :max-files="10"
+      :hint="t('PDF · up to 10 PDFs and 10 pages in total, 50 MB')"
+      :option-groups="OPTIONS"
       result-extension="xlsx"
       result-label="Excel"
+      default-file-name="tables.xlsx"
+      :preview="false"
       :action-label="t('Convert to Excel')"
-      :new-file-label="t('New PDF')"
       :busy-label="t('Reading tables…')"
       :busy-hint="t('This takes a few seconds per page, and longer for a full page of Khmer.')"
-    >
-      <template #default="{ disabled }">
-        <OptionPicker v-model="sheets" :group="SHEETS" :disabled="disabled" />
-      </template>
-    </FileConvertTool>
+    />
 
     <section aria-labelledby="steps-heading" class="mx-auto mt-16 max-w-3xl">
       <h2 id="steps-heading" class="mb-4 text-xl font-semibold tracking-tight">{{ t('How to convert a PDF to Excel') }}</h2>

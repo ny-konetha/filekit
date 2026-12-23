@@ -439,7 +439,7 @@ const toolFaqs: Record<string, ToolFaq> = {
     ],
   },
   '/pdf/to-excel': {
-    limits: msg('One PDF at a time, up to 50 MB and 10 pages. Each page becomes its own sheet, or all go on one sheet. Pages full of Khmer text take longer to read, so convert a few of them at a time.'),
+    limits: msg('Up to 10 PDFs at a time, with 10 pages and 50 MB in total. Each page becomes its own sheet, or all go on one sheet. Pages full of Khmer text take longer to read, so convert a few of them at a time.'),
     extra: [
       {
         question: msg('Does it work on scanned PDFs?'),
@@ -452,6 +452,10 @@ const toolFaqs: Record<string, ToolFaq> = {
       {
         question: msg('Can I open the result in Google Sheets?'),
         answer: msg('Yes. Upload the XLSX file to Google Drive and open it with Google Sheets. It also opens in LibreOffice and in Excel on phones.'),
+      },
+      {
+        question: msg('Can I convert several PDFs into one Excel file?'),
+        answer: msg('Yes. Add up to 10 PDFs and put them in order. With "All pages on one sheet" their tables follow each other in one long table; with "One sheet for each page" each sheet is named after its PDF, like "prices-2026 p1".'),
       },
       {
         question: msg('My table continues over several pages. Can I get it as one table?'),
