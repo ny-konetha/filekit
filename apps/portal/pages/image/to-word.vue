@@ -45,7 +45,7 @@ const OPTIONS: OptionGroup[] = [
       :preview="false"
       default-file-name="document.docx"
       :busy-label="t('Reading text…')"
-      :busy-hint="t('This takes a few seconds per image.')"
+      :busy-hint="t('This takes a few seconds per image, and longer for a full page of Khmer.')"
     />
   </div>
 </template>

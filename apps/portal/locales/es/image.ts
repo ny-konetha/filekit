@@ -117,7 +117,6 @@ export default {
   'Convert a photo, scan or screenshot of a table to an Excel spreadsheet online, for free. Rows and columns are kept, numbers become real numbers you can calculate with, and bold text and cell colours are copied. Up to 10 images at once, each on its own sheet or all on one.': 'Convierte la foto, el escaneo o la captura de una tabla en una hoja de cálculo de Excel online y gratis. Se conservan las filas y columnas, los números pasan a ser números reales para calcular, y se copian la negrita y los colores de las celdas. Hasta 10 imágenes a la vez, cada una en su propia hoja o todas en una.',
   'Convert to Excel': 'Convertir a Excel',
   'Reading tables…': 'Leyendo las tablas…',
-  'This takes a few seconds per image.': 'Tarda unos segundos por imagen.',
   'Page size': 'Tamaño de página',
   'Fit to image': 'Ajustar a la imagen',
   'Each page is the size of its image': 'Cada página tiene el tamaño de su imagen',

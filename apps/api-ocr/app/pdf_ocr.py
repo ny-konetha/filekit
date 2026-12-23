@@ -9,7 +9,7 @@ from PIL import Image
 from app.khmer import has_khmer
 from app.language import Language, read_lines
 from app.layout_pdf import PageLayout, analyze_page, straighten
-from app.ocr import lines_to_text, run_ocr
+from app.ocr import lines_to_text
 
 # Render resolution: 200 DPI balances OCR accuracy against time and memory.
 RENDER_DPI = 200
@@ -63,15 +63,6 @@ def render_pages(data: bytes) -> Iterator[Image.Image]:
       yield image
   finally:
     pdf.close()
-
-
-def ocr_pdf(data: bytes) -> list[dict]:
-  """Render each page to an image and OCR it. Returns one entry per page."""
-  pages = []
-  for number, image in enumerate(render_pages(data), start=1):
-    lines = run_ocr(image)
-    pages.append({"page": number, "text": lines_to_text(lines), "lines": lines})
-  return pages
 
 
 class Deadline:
@@ -138,4 +129,18 @@ def analyze_pdf(
       image = straighten(image)  # scanned pages are often slightly tilted
       lines, _ = read_lines(image, languages[number - 1], words=True)
       pages.append((f"Page {number}", analyze_page(image, lines)))
+  return pages
+
+
+def ocr_pdf(data: bytes, language: Language = Language.AUTO, deadline: Deadline | None = None) -> list[dict]:
+  """Render each page to an image and OCR it, in `language` (AUTO: found out
+  for each page). Returns one entry per page."""
+  deadline = deadline or Deadline()
+  pages = []
+  for number, image in enumerate(render_pages(data), start=1):
+    if number == 1:  # render_pages has checked the PDF opens and isn't too long
+      languages = _page_languages(data, language)
+    with deadline.page():
+      lines, read_in = read_lines(image, languages[number - 1])
+    pages.append({"page": number, "language": read_in, "text": lines_to_text(lines), "lines": lines})
   return pages

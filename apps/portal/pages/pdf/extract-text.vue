@@ -34,6 +34,9 @@ interface Result {
 
 type Stage = 'idle' | 'reading' | 'ocr'
 
+// PDFs rarely store Khmer letters correctly: read Khmer from the page instead
+const KHMER = /[\u1780-\u17FF\u19E0-\u19FF]/
+
 const ACCEPT = ['application/pdf']
 
 const config = useRuntimeConfig()
@@ -43,6 +46,7 @@ const previewUrl = ref<string | null>(null)
 const result = ref<Result | null>(null)
 const stage = ref<Stage>('idle')
 const error = ref<string | null>(null)
+const khmerFound = ref(false)
 let controller: AbortController | null = null
 
 const loading = computed(() => stage.value !== 'idle')
@@ -94,12 +98,14 @@ async function extract(forceOcr = false) {
 
   error.value = null
   result.value = null
+  khmerFound.value = false
 
   try {
     if (!forceOcr) {
       stage.value = 'reading'
       const textResult = await readTextLayer(signal)
-      if (textResult.text.trim()) {
+      khmerFound.value = KHMER.test(textResult.text)
+      if (textResult.text.trim() && !khmerFound.value) {
         result.value = textResult
         return
       }
@@ -145,7 +151,7 @@ onBeforeUnmount(reset)
         {{ t('Extract Text from PDF') }}
       </h1>
       <p class="text-muted-foreground">
-        {{ t('Upload a PDF to get its text. Scanned PDFs are read with OCR automatically (English and Chinese, up to 10 pages).') }}
+        {{ t('Upload a PDF to get its text. Scanned PDFs, and Khmer text, which PDFs rarely store correctly, are read with OCR automatically (English, Chinese and Khmer, up to 10 pages).') }}
       </p>
     </header>
 
@@ -198,7 +204,7 @@ onBeforeUnmount(reset)
           </CardTitle>
           <CardDescription>
             <template v-if="stage === 'reading'">{{ t('Reading your PDF…') }}</template>
-            <template v-else-if="stage === 'ocr'">{{ t('No selectable text found. Running OCR…') }}</template>
+            <template v-else-if="stage === 'ocr'">{{ khmerFound ? t('Khmer text found. Reading it from the page…') : t('No selectable text found. Running OCR…') }}</template>
             <template v-else-if="result && hasText">
               {{ result.pages.length }} {{ result.pages.length === 1 ? t('page') : t('pages') }}
               <template v-if="result.avgConfidence !== null"> {{ t('· {avgConfidence}% avg. confidence', { avgConfidence: result.avgConfidence }) }}</template>
@@ -219,7 +225,7 @@ onBeforeUnmount(reset)
               <LoaderCircle class="size-4 animate-spin" />
               {{ stage === 'ocr' ? t('Scanning pages…') : t('Extracting text…') }}
             </span>
-            <span v-if="stage === 'ocr'" class="text-xs">{{ t('This takes a few seconds per page.') }}</span>
+            <span v-if="stage === 'ocr'" class="text-xs">{{ t('This takes a few seconds per page, and longer for a full page of Khmer.') }}</span>
           </div>
 
           <template v-else-if="result && hasText">

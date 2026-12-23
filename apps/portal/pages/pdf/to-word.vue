@@ -30,7 +30,7 @@ const config = useRuntimeConfig()
       :action-label="t('Convert to Word')"
       :new-file-label="t('New PDF')"
       :busy-label="t('Converting to Word…')"
-      :busy-hint="t('Text PDFs take a moment. Scanned pages take a few seconds each.')"
+      :busy-hint="t('Text PDFs take a moment. Scanned pages take a few seconds each, and Khmer longer.')"
     />
 
     <RelatedTools :tools="['/pdf/to-excel', '/pdf/from-word']" />

@@ -220,3 +220,16 @@ def test_images_with_too_much_khmer(client, monkeypatch):
   response = client.post("/image/to-word", files={"files": ("a.png", picture(*ENGLISH), "image/png")})
   assert response.status_code == 400
   assert response.json()["detail"] == pdf_ocr.TOO_MUCH_KHMER_IMAGES
+
+
+@needs_model
+def test_khmer_pdf_extract_text(client, letter_png):
+  from tests.test_word import khmer_pdf
+
+  scan = io.BytesIO()
+  Image.open(io.BytesIO(letter_png)).convert("RGB").save(scan, "PDF", resolution=144)
+  for pdf in (khmer_pdf(), scan.getvalue()):  # Khmer stored wrong, and a scan
+    response = client.post("/pdf/extract-text", files={"file": ("k.pdf", pdf, "application/pdf")})
+    assert response.status_code == 200
+    assert response.json()["pages"][0]["language"] == "km"
+    assert [line for line in LINES if line not in response.json()["text"]] == []

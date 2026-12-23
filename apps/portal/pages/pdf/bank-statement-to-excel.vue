@@ -67,7 +67,7 @@ const CHECK = [
       :preview="false"
       :action-label="t('Convert to Excel')"
       :busy-label="t('Reading transactions…')"
-      :busy-hint="t('This takes a few seconds per page.')"
+      :busy-hint="t('This takes a few seconds per page, and longer for a full page of Khmer.')"
     />
 
     <section aria-labelledby="steps-heading" class="mx-auto mt-16 max-w-3xl">

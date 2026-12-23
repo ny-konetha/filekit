@@ -18,12 +18,18 @@ MAX_EXCEL_PDFS = 10  # PDFs in one workbook; their pages together count against 
 
 
 @router.post("/extract-text")
-async def extract_text(file: Annotated[UploadFile, File()]):
-  """OCR every page of a PDF. Works on scanned PDFs that have no selectable text."""
+async def extract_text(
+    file: Annotated[UploadFile, File()],
+    language: Annotated[Language, Form()] = Language.AUTO,
+):
+  """OCR every page of a PDF. Works on scanned PDFs that have no selectable text,
+  and on Khmer, which PDFs rarely store right. `language`: `en-zh` (English,
+  Chinese), `km` (Khmer, English) or `auto` (found out for each page).
+  """
   data = await read_upload(file, PDF_TYPES, "a PDF file")
 
   try:
-    pages = await run_in_threadpool(ocr_pdf, data)
+    pages = await run_in_threadpool(ocr_pdf, data, language)
   except PdfError as exc:
     raise HTTPException(status_code=400, detail=str(exc)) from exc
   except Exception as exc:

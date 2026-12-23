@@ -63,7 +63,7 @@ const CHECK = [
       :action-label="t('Convert to Excel')"
       :new-file-label="t('New PDF')"
       :busy-label="t('Reading tables…')"
-      :busy-hint="t('This takes a few seconds per page.')"
+      :busy-hint="t('This takes a few seconds per page, and longer for a full page of Khmer.')"
     >
       <template #default="{ disabled }">
         <OptionPicker v-model="sheets" :group="SHEETS" :disabled="disabled" />

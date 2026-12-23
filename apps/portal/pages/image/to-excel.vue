@@ -71,7 +71,7 @@ const CHECK = [
       :preview="false"
       default-file-name="tables.xlsx"
       :busy-label="t('Reading tables…')"
-      :busy-hint="t('This takes a few seconds per image.')"
+      :busy-hint="t('This takes a few seconds per image, and longer for a full page of Khmer.')"
     />
 
     <section aria-labelledby="steps-heading" class="mx-auto mt-16 max-w-3xl">

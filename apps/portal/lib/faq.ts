@@ -426,11 +426,11 @@ const toolFaqs: Record<string, ToolFaq> = {
     ],
   },
   '/pdf/extract-text': {
-    limits: msg('One PDF at a time, up to 50 MB. Scanned PDFs are read with text recognition, up to 10 pages.'),
+    limits: msg('One PDF at a time, up to 50 MB. Scanned PDFs and Khmer text are read with text recognition, up to 10 pages.'),
     extra: [
       {
         question: msg('Does it work on scanned PDFs?'),
-        answer: msg('Yes. If the PDF has no text of its own, the pages are read with text recognition (OCR) in English and Chinese.'),
+        answer: msg('Yes. If the PDF has no text of its own, the pages are read with text recognition (OCR) in English, Chinese and Khmer. Khmer is always read this way, because PDFs rarely store Khmer letters correctly.'),
       },
       {
         question: msg('Why is some text in the wrong order?'),
