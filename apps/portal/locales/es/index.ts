@@ -2,10 +2,11 @@
 // Neutral Spanish, speaking to the visitor as "tú".
 import common from './common'
 import faq from './faq'
+import guides from './guides'
 import image from './image'
 import pdf from './pdf'
 import privacy from './privacy'
 import site from './site'
 import terms from './terms'
 
-export default { ...common, ...faq, ...image, ...pdf, ...privacy, ...site, ...terms }
+export default { ...common, ...faq, ...guides, ...image, ...pdf, ...privacy, ...site, ...terms }

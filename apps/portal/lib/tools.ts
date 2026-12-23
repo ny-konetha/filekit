@@ -20,6 +20,37 @@ export const sitePages = [
   { to: '/terms', title: msg('Terms of Use') },
 ]
 
+/** Step-by-step guides: in the footer and the sitemap, each linked from its tool's page. */
+export interface Guide {
+  to: string
+  /** The page heading and the footer link */
+  title: string
+  /** Search result title and description (120–160 characters) */
+  seoTitle: string
+  seoDescription: string
+  /** When it was first published and last changed (YYYY-MM-DD) */
+  published: string
+  updated: string
+}
+
+export const guides: Guide[] = [
+  {
+    to: '/guides/bank-statement-to-excel',
+    title: msg('How to Convert a Bank Statement to Excel'),
+    seoTitle: msg('How to Convert a Bank Statement PDF to Excel'),
+    seoDescription: msg('Turn a bank statement PDF into an Excel spreadsheet: download it, convert it for free, check that the balances add up, and sort your dates and spending.'),
+    published: '2026-12-23',
+    updated: '2026-12-23',
+  },
+]
+
+export function findGuide(to: string): Guide {
+  const guide = guides.find(g => g.to === to)
+  if (!guide)
+    throw new Error(`No guide for ${to}: add it to lib/tools.ts`)
+  return guide
+}
+
 export type ToolGroup = 'Image' | 'PDF' | 'Office'
 
 export interface Tool {

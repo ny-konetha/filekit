@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { localePath, t } from '@/lib/i18n'
 import { navigation } from '@/lib/navigation'
-import { SITE_NAME, sitePages } from '@/lib/tools'
+import { guides, SITE_NAME, sitePages } from '@/lib/tools'
 
 const year = new Date().getFullYear()
 </script>
@@ -33,6 +33,14 @@ const year = new Date().getFullYear()
           <li v-for="page in sitePages" :key="page.to">
             <NuxtLink :to="localePath(page.to)" class="text-muted-foreground hover:text-foreground transition-colors">
               {{ t(page.title) }}
+            </NuxtLink>
+          </li>
+        </ul>
+        <h2 class="pt-3 font-semibold">{{ t('Guides') }}</h2>
+        <ul class="space-y-2">
+          <li v-for="guide in guides" :key="guide.to">
+            <NuxtLink :to="localePath(guide.to)" class="text-muted-foreground hover:text-foreground transition-colors">
+              {{ t(guide.title) }}
             </NuxtLink>
           </li>
         </ul>

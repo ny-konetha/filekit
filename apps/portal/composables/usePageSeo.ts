@@ -1,5 +1,5 @@
 import { localePath, locale, LOCALES, t } from '@/lib/i18n'
-import { findTool, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from '@/lib/tools'
+import { findGuide, findTool, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from '@/lib/tools'
 
 interface PageSeo {
   /** Without a language prefix */
@@ -77,6 +77,39 @@ export function useToolSeo(path: string) {
         'itemListElement': [
           { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}${localePath('/')}` },
           { '@type': 'ListItem', 'position': 2, 'name': t(tool.title), 'item': `${base}${localePath(path)}` },
+        ],
+      },
+    ],
+  })
+}
+
+/** SEO for a guide, from its entry in lib/tools.ts. */
+export function useGuideSeo(path: string) {
+  const guide = findGuide(path)
+  const base = siteUrl()
+  const url = `${base}${localePath(path)}`
+  usePageSeo({
+    path,
+    title: t(guide.seoTitle),
+    description: t(guide.seoDescription),
+    jsonLd: [
+      {
+        '@type': 'Article',
+        'headline': t(guide.title),
+        'description': t(guide.seoDescription),
+        'url': url,
+        'datePublished': guide.published,
+        'dateModified': guide.updated,
+        'author': { '@type': 'Organization', 'name': SITE_NAME, 'url': `${base}${localePath('/')}` },
+        'publisher': { '@type': 'Organization', 'name': SITE_NAME, 'logo': { '@type': 'ImageObject', 'url': `${base}/icon-512.png` } },
+        'image': `${base}/og-image.png`,
+        'inLanguage': locale(),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+          { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}${localePath('/')}` },
+          { '@type': 'ListItem', 'position': 2, 'name': t(guide.title), 'item': url },
         ],
       },
     ],
