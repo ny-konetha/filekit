@@ -168,6 +168,12 @@ def digital_layout(page) -> PageLayout:
       rules.extend(edges)
   for line in page.lines:
     rules.append(Shape(line["x0"], line["top"], line["x1"], line["bottom"], _rgb(line.get("stroking_color"))))
+  for curve in page.curves:
+    # Browsers (Chrome, Edge) draw table borders as thin filled shapes, not lines
+    width, height = curve["x1"] - curve["x0"], curve["bottom"] - curve["top"]
+    if min(width, height) <= 2 < max(width, height):
+      color = _rgb(curve.get("non_stroking_color") if curve.get("fill") else curve.get("stroking_color"))
+      rules.append(Shape(curve["x0"], curve["top"], curve["x1"], curve["bottom"], color))
 
   return PageLayout(width=float(page.width), height=float(page.height), lines=lines, regions=regions, rules=rules)
 

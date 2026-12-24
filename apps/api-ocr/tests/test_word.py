@@ -173,3 +173,47 @@ def test_scanned_khmer_pdf_to_word(client):
   text = text_of(Document(io.BytesIO(response.content)))
   assert LINES[0] in text
   assert LINES[1] in text
+
+
+def browser_table_pdf() -> bytes:
+  """A table as Chrome and Edge print it: the borders are thin filled shapes, not lines."""
+  from reportlab.pdfgen import canvas
+
+  rows = [("Date", "Description", "Amount"), ("01/12/2026", "Salary December", "1,800.00"), ("03/12/2026", "Shopping supermarket", "45.50")]
+  edges = [34, 92, 220, 275]  # as tight as Chrome: cells only a few points apart
+  buffer = io.BytesIO()
+  pdf = canvas.Canvas(buffer, pagesize=(595, 842))
+
+  def bar(x0, y0, x1, y1):
+    # With one corner cut at an angle where it meets the next border, as Chrome
+    # draws them: not a plain rectangle, so PDF readers list it as a curve
+    path = pdf.beginPath()
+    path.moveTo(x0, y0)
+    path.lineTo(x1, y0)
+    path.lineTo(x1, y1 + 0.75 if y1 - y0 > x1 - x0 else y1)
+    path.lineTo(x0, y1)
+    path.close()
+    pdf.drawPath(path, stroke=0, fill=1)
+
+  for number, cells in enumerate(rows):
+    top = 800 - 21 * number
+    bar(edges[0], top - 0.75, edges[-1], top)  # border above the row
+    for x in edges:
+      bar(x - 0.75, top - 21, x, top)  # cell sides
+    pdf.setFont("Helvetica", 10)
+    for x, text in zip(edges, cells):
+      pdf.drawString(x + 4, top - 14, text)
+  bar(edges[0], 800 - 21 * len(rows) - 0.75, edges[-1], 800 - 21 * len(rows))
+  pdf.save()
+  return buffer.getvalue()
+
+
+def test_table_printed_from_a_browser(client):
+  response = to_word(client, browser_table_pdf(), "receipt.pdf")
+  assert response.status_code == 200
+  [table] = Document(io.BytesIO(response.content)).tables
+  assert [[cell.text for cell in row.cells] for row in table.rows] == [
+      ["Date", "Description", "Amount"],
+      ["01/12/2026", "Salary December", "1,800.00"],
+      ["03/12/2026", "Shopping supermarket", "45.50"],
+  ]
