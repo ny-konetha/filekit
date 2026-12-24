@@ -26,7 +26,7 @@ API_OFFICE_URL  ?=
 
 .PHONY: install dev api-convert api-ocr api-office test-api-office portal \
         build $(addprefix build-,$(APIS)) portal-build portal-generate portal-deploy check-portal \
-        ecr-login ecr-repos $(addprefix ecr-repo-,$(APIS)) push $(addprefix push-,$(APIS))         deploy $(addprefix deploy-,$(APIS)) lint test typecheck check check-aws
+        ecr-login ecr-repos $(addprefix ecr-repo-,$(APIS)) push $(addprefix push-,$(APIS))         deploy $(addprefix deploy-,$(APIS)) lint test typecheck check check-aws check-docker
 
 # ---------- Setup ----------
 
@@ -57,9 +57,14 @@ portal:
 
 build: $(addprefix build-,$(APIS))
 
+# Builds, pushes and deploys need Docker Desktop running: stop at once with a
+# clear message instead of a confusing error halfway through
+check-docker:
+	@docker info > /dev/null 2>&1 || { echo "Docker isn't running. Start Docker Desktop, wait until it says it's running, and try again." >&2; exit 1; }
+
 # Lambda runs linux/amd64 (x86_64) and rejects images with provenance
 # attestations ("image manifest media type not supported")
-$(addprefix build-,$(APIS)): build-%:
+$(addprefix build-,$(APIS)): build-%: check-docker
 	docker build --platform linux/amd64 --provenance=false -f apps/$*/Dockerfile -t $*:$(TAG) .
 
 portal-build:
@@ -96,7 +101,7 @@ ifeq ($(strip $(AWS_REGION)),)
 	$(error Set AWS_REGION, e.g. make push AWS_ACCOUNT_ID=123456789012 AWS_REGION=ap-southeast-1)
 endif
 
-ecr-login: check-aws
+ecr-login: check-aws check-docker
 	aws ecr get-login-password --region $(AWS_REGION) | docker login --username AWS --password-stdin $(REGISTRY)
 
 # One-time: create an ECR repository per API ("already exists" errors are ignored)
