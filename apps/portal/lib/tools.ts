@@ -42,6 +42,14 @@ export const guides: Guide[] = [
     published: '2026-12-23',
     updated: '2026-12-23',
   },
+  {
+    to: '/guides/pdf-to-excel',
+    title: msg('How to Convert a PDF to Excel'),
+    seoTitle: msg('How to Convert a PDF to Excel for Free (Even Scanned PDFs)'),
+    seoDescription: msg('Three ways to convert a PDF to an Excel spreadsheet, which one suits your file, and how to check the numbers, fix dates and open the result in Google Sheets.'),
+    published: '2026-12-24',
+    updated: '2026-12-24',
+  },
 ]
 
 export function findGuide(to: string): Guide {

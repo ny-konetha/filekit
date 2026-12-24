@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { FileSpreadsheet } from '@lucide/vue'
 import type { OptionGroup } from '@/components/OptionPicker.vue'
-import { t } from '@/lib/i18n'
+import { localePath, t } from '@/lib/i18n'
+import { findGuide } from '@/lib/tools'
 
 useToolSeo('/pdf/to-excel')
 
 const config = useRuntimeConfig()
+const GUIDE = findGuide('/guides/pdf-to-excel')
 
 const OPTIONS: OptionGroup[] = [
   {
@@ -76,6 +78,10 @@ const CHECK = [
           <p class="text-muted-foreground text-sm leading-6">{{ step.text }}</p>
         </li>
       </ol>
+      <p class="text-muted-foreground mt-6 text-sm">
+        {{ t('Choosing a method, preparing your PDF and fixing common problems:') }}
+        <NuxtLink :to="localePath(GUIDE.to)" class="text-primary font-medium underline underline-offset-4">{{ t('read the full guide') }}</NuxtLink>
+      </p>
     </section>
 
     <section aria-labelledby="expect-heading" class="mx-auto mt-16 max-w-3xl">
