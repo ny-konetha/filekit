@@ -50,6 +50,14 @@ export const guides: Guide[] = [
     published: '2026-12-24',
     updated: '2026-12-24',
   },
+  {
+    to: '/guides/pdf-to-word',
+    title: msg('How to Convert a PDF to Word'),
+    seoTitle: msg('How to Convert a PDF to an Editable Word Document, Free'),
+    seoDescription: msg('Turn a PDF, even a scanned one, into a Word document you can edit: three ways compared, keeping headings and tables, adding back pictures, and common problems.'),
+    published: '2026-12-24',
+    updated: '2026-12-24',
+  },
 ]
 
 export function findGuide(to: string): Guide {

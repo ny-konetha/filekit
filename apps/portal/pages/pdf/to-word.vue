@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ScrollText } from '@lucide/vue'
-import { t } from '@/lib/i18n'
+import { localePath, t } from '@/lib/i18n'
+import { findGuide } from '@/lib/tools'
 
 useToolSeo('/pdf/to-word')
 
 const config = useRuntimeConfig()
+const GUIDE = findGuide('/guides/pdf-to-word')
 </script>
 
 <template>
@@ -32,6 +34,11 @@ const config = useRuntimeConfig()
       :busy-label="t('Converting to Word…')"
       :busy-hint="t('Text PDFs take a moment. Scanned pages take a few seconds each, and Khmer longer.')"
     />
+
+    <p class="text-muted-foreground mx-auto mt-16 max-w-3xl text-sm">
+      {{ t('Choosing a method, adding back pictures and fixing common problems:') }}
+      <NuxtLink :to="localePath(GUIDE.to)" class="text-primary font-medium underline underline-offset-4">{{ t('read the full guide') }}</NuxtLink>
+    </p>
 
     <RelatedTools :tools="['/pdf/to-excel', '/pdf/from-word']" />
   </div>
