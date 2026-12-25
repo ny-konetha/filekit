@@ -131,6 +131,19 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/image/passport-photo': {
+    limits: msg('One photo at a time, up to 50 MB.'),
+    extra: [
+      {
+        question: msg('Will my photo be accepted?'),
+        answer: msg('The tool makes your photo the official size, with your head the right size and a plain background. Officials also check your expression, the lighting, glasses and how recent the photo is, so read your country\'s official rules before you apply.'),
+      },
+      {
+        question: msg('What kind of photo should I start with?'),
+        answer: msg('Stand in front of a plain wall in even light, look straight at the camera with a neutral expression, and have someone take the photo from about 1.5 m (5 ft) away, with your head and shoulders in it.'),
+      },
+    ],
+  },
   '/image/to-pdf': {
     limits: msg('Up to 30 images per PDF, 50 MB in total.'),
     extra: [

@@ -248,4 +248,10 @@ export default {
   'Yes. Converting removes the hidden details stored with a photo, such as where it was taken and which camera took it. The picture itself stays the same.': 'Sí. Al convertir se eliminan los datos ocultos guardados con la foto, como dónde se hizo y con qué cámara. La imagen en sí no cambia.',
   'How do I stop my iPhone from saving HEIC photos?': '¿Cómo hago que mi iPhone no guarde fotos en HEIC?',
   'Go to Settings › Camera › Formats and choose Most Compatible. New photos are then saved as JPG; photos you already have stay HEIC.': 'Ve a Ajustes › Cámara › Formatos y elige Más compatible. Las fotos nuevas se guardarán en JPG; las que ya tienes siguen en HEIC.',
+  // Passport Photo Maker
+  'One photo at a time, up to 50 MB.': 'Una foto cada vez, de hasta 50 MB.',
+  'Will my photo be accepted?': '¿Aceptarán mi foto?',
+  'The tool makes your photo the official size, with your head the right size and a plain background. Officials also check your expression, the lighting, glasses and how recent the photo is, so read your country\'s official rules before you apply.': 'La herramienta da a tu foto el tamaño oficial, con tu cabeza del tamaño correcto y un fondo liso. Las autoridades también revisan tu expresión, la iluminación, las gafas y lo reciente que es la foto, así que lee las normas oficiales de tu país antes de presentar la solicitud.',
+  'What kind of photo should I start with?': '¿Con qué tipo de foto debo empezar?',
+  'Stand in front of a plain wall in even light, look straight at the camera with a neutral expression, and have someone take the photo from about 1.5 m (5 ft) away, with your head and shoulders in it.': 'Ponte delante de una pared lisa con luz uniforme, mira de frente a la cámara con expresión neutra y pide a alguien que te haga la foto a unos 1,5 m, con la cabeza y los hombros dentro.',
 }

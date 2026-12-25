@@ -147,6 +147,17 @@ export const tools: Tool[] = [
       msg('Remove the background from photos online for free. Cut out people, animals and products, then download a transparent PNG or add a white or coloured background.'),
   },
   {
+    to: '/image/passport-photo',
+    group: 'Image',
+    runs: 'server',
+    title: msg('Passport Photo Maker'),
+    description: msg('Make a passport photo at the official size for the US, Canada, Australia or the UK.'),
+    keywords: msg('passport photo, 2x2 photo, visa photo, id photo, us passport, canada, australia, uk, photo size'),
+    seoTitle: msg('Passport Photo Maker: Free 2x2 and 35x45 mm Photos Online'),
+    seoDescription:
+      msg('Make a passport photo online for free in US 2x2 in, Canadian, Australian and UK sizes. The background is replaced and your head sized automatically.'),
+  },
+  {
     to: '/image/convert',
     group: 'Image',
     runs: 'browser',

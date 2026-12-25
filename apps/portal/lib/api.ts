@@ -5,6 +5,7 @@ import { msg, t, translateMessage } from '@/lib/i18n'
 // What the APIs answer when something is wrong, for translating (English is shown
 // as it arrives). More specific ones first.
 export const API_MESSAGES = [
+  msg('No face was found in this photo. Use a photo where your face is clearly visible, looking at the camera.'),
   msg('This PDF is password-protected. Remove the password and try again.'),
   msg('This PDF is password-protected. Remove the password (Unlock PDF) and try again.'),
   msg('\'{name}\' is password-protected. Remove the password and try again.'),
