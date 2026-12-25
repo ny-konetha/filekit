@@ -1,3 +1,5 @@
+import io
+from dataclasses import asdict
 from enum import StrEnum
 from pathlib import PurePath
 from typing import Annotated
@@ -7,6 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from PIL import Image
 
 from app.background import MAX_MEGAPIXELS, ImageTooLarge, NoSubject, subject_mask
+from app.face import NoFace, find_faces
 from app.language import Language, read_lines
 from app.layout_pdf import (
   PageLayout,
@@ -258,3 +261,31 @@ async def background_mask(file: Annotated[UploadFile, File()]):
   except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
     raise HTTPException(status_code=400, detail=f"Could not read image '{file.filename or 'image'}'") from exc
   return Response(content=mask, media_type="image/png")
+
+
+def _face_positions(data: bytes) -> dict:
+  with Image.open(io.BytesIO(data)) as header:  # reads the size, not the pixels
+    if header.width * header.height > MAX_MEGAPIXELS * 1_000_000:
+      raise ImageTooLarge
+  image = load_image(data)
+  faces = find_faces(image)
+  return {"width": image.width, "height": image.height, "faces": len(faces), "face": asdict(faces[0])}
+
+
+@router.post("/face")
+async def face(file: Annotated[UploadFile, File()]):
+  """Where the face is in a photo, for passport photos: the largest face's box, eyes,
+  nose, mouth corners and chin, in the photo's pixels (upright). `faces` says how
+  many were found, so the page can warn when there is more than one person.
+  """
+  data = await read_upload(file, IMAGE_TYPES, "an image file")
+  try:
+    return await run_in_threadpool(_face_positions, data)
+  except NoFace as exc:
+    raise HTTPException(
+        status_code=400, detail="No face was found in this photo. Use a photo where your face is clearly visible, looking at the camera."
+    ) from exc
+  except ImageTooLarge as exc:
+    raise HTTPException(status_code=400, detail=f"The image is too large; the limit is {MAX_MEGAPIXELS} megapixels") from exc
+  except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+    raise HTTPException(status_code=400, detail=f"Could not read image '{file.filename or 'image'}'") from exc
