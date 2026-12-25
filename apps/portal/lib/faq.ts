@@ -446,6 +446,27 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/pdf/to-jpg': {
+    limits: msg('PDFs up to 200 MB, and up to 100 pages per conversion.'),
+    extra: [
+      {
+        question: msg('Which resolution should I choose?'),
+        answer: msg('Standard (150 DPI) is clear on screen. Choose High (300 DPI) for printing or zooming in, and Low (72 DPI) for thumbnails.'),
+      },
+      {
+        question: msg('Can I convert only some pages?'),
+        answer: msg('Yes. Choose "Choose pages" and type the pages you want, such as 1-3, 5, or 8- for page 8 to the end.'),
+      },
+      {
+        question: msg('How do I download all the pages at once?'),
+        answer: msg('After converting, press "Download all (ZIP)" to get every image in one ZIP file.'),
+      },
+      {
+        question: msg('Can I get PNG images instead?'),
+        answer: msg('Yes, with PDF to Images. PNG is lossless, so text and drawings stay perfectly sharp, but the files are larger.'),
+      },
+    ],
+  },
   '/pdf/extract-text': {
     limits: msg('One PDF at a time, up to 50 MB. Scanned PDFs and Khmer text are read with text recognition, up to 10 pages.'),
     extra: [

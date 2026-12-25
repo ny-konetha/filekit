@@ -350,10 +350,21 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('PDF to Images'),
     description: msg('Save PDF pages as JPG or PNG images, right in your browser.'),
-    keywords: msg('pdf to jpg, pdf to jpeg, pdf to png, photo, picture, save pages as pictures'),
-    seoTitle: msg('PDF to JPG & PNG: Convert PDF Pages to Images'),
+    keywords: msg('pdf to png, pdf to image, pdf to picture, photo, save pages as pictures'),
+    seoTitle: msg('PDF to PNG & Images: Save PDF Pages as Pictures'),
     seoDescription:
-      msg('Convert PDF pages to JPG or PNG images online for free, at up to 300 DPI. Choose the pages you need. Runs in your browser: your PDF is never uploaded.'),
+      msg('Convert PDF pages to PNG or JPG images online for free, at up to 300 DPI. Choose the pages you need. Runs in your browser: your PDF is never uploaded.'),
+  },
+  {
+    to: '/pdf/to-jpg',
+    group: 'PDF',
+    runs: 'browser',
+    title: msg('PDF to JPG'),
+    description: msg('Save PDF pages as JPG images, right in your browser.'),
+    keywords: msg('pdf to jpeg, pdf to jpg converter, pdf page to jpg, pdf to photo, save pdf as jpg'),
+    seoTitle: msg('PDF to JPG: Convert PDF Pages to JPG Images, Free'),
+    seoDescription:
+      msg('Convert PDF to JPG online for free. Save every page or just the ones you choose as JPG images, up to 300 DPI. Runs in your browser: nothing is uploaded.'),
   },
   {
     to: '/pdf/extract-text',

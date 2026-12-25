@@ -222,4 +222,11 @@ export default {
   'Turn them into JPGs first with Convert Images, which works right in your browser, then add the JPGs here.': 'Conviértelas antes a JPG con Convertir imágenes, que funciona en tu propio navegador, y luego añade los JPG aquí.',
   'How do I make the PDF smaller?': '¿Cómo hago el PDF más pequeño?',
   'Photos make large PDFs. If yours is too big to email or upload, make it smaller with Compress PDF.': 'Las fotos generan PDF grandes. Si el tuyo es demasiado grande para enviarlo o subirlo, reduce su tamaño con Comprimir PDF.',
+  // PDF to JPG
+  'Can I convert only some pages?': '¿Puedo convertir solo algunas páginas?',
+  'Yes. Choose "Choose pages" and type the pages you want, such as 1-3, 5, or 8- for page 8 to the end.': 'Sí. Elige «Elegir páginas» y escribe las páginas que quieres, como 1-3, 5, u 8- para ir de la página 8 al final.',
+  'How do I download all the pages at once?': '¿Cómo descargo todas las páginas a la vez?',
+  'After converting, press "Download all (ZIP)" to get every image in one ZIP file.': 'Después de convertir, pulsa «Descargar todo (ZIP)» para obtener todas las imágenes en un archivo ZIP.',
+  'Can I get PNG images instead?': '¿Puedo obtener imágenes PNG?',
+  'Yes, with PDF to Images. PNG is lossless, so text and drawings stay perfectly sharp, but the files are larger.': 'Sí, con PDF a imágenes. PNG no pierde calidad, así que el texto y los dibujos quedan perfectamente nítidos, pero los archivos son más grandes.',
 }

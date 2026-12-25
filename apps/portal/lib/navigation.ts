@@ -43,6 +43,7 @@ const TOOL_ICONS: Record<string, Component> = {
   '/pdf/protect': Lock,
   '/pdf/unlock': LockOpen,
   '/pdf/to-images': FileOutput,
+  '/pdf/to-jpg': FileImage,
   '/pdf/from-word': FileInput,
   '/pdf/from-powerpoint': Presentation,
   '/pdf/from-excel': Table2,
@@ -73,7 +74,7 @@ const MENUS: Record<ToolGroup, { title: string, tools: string[] }[]> = {
     { title: msg('Organize|pages'), tools: ['/pdf/merge', '/pdf/split', '/pdf/organize', '/pdf/rotate', '/pdf/delete-pages'] },
     { title: msg('Edit and sign'), tools: ['/pdf/edit', '/pdf/sign', '/pdf/page-numbers', '/pdf/watermark', '/pdf/redact'] },
     { title: msg('Compress and protect'), tools: ['/pdf/compress', '/pdf/protect', '/pdf/unlock'] },
-    { title: msg('Convert from PDF'), tools: ['/pdf/to-word', '/pdf/to-excel', '/pdf/to-images', '/pdf/extract-text'] },
+    { title: msg('Convert from PDF'), tools: ['/pdf/to-word', '/pdf/to-excel', '/pdf/to-jpg', '/pdf/to-images', '/pdf/extract-text'] },
   ],
   Office: [
     { title: msg('To PDF'), tools: ['/pdf/from-word', '/pdf/from-powerpoint', '/pdf/from-excel'] },
