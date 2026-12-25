@@ -163,10 +163,21 @@ export const tools: Tool[] = [
     runs: 'server',
     title: msg('Convert Images to PDF'),
     description: msg('Combine photos, scans or screenshots into a single PDF.'),
-    keywords: msg('jpg to pdf, jpeg to pdf, png to pdf, heic to pdf, photo to pdf, picture to pdf, scan to pdf'),
-    seoTitle: msg('Image to PDF Converter: JPG & PNG to PDF'),
+    keywords: msg('png to pdf, webp to pdf, photo to pdf, picture to pdf, scan to pdf, screenshot to pdf'),
+    seoTitle: msg('Image to PDF Converter: Photos, PNG & Scans to PDF'),
     seoDescription:
-      msg('Convert JPG, PNG and other images to PDF online for free. Combine several photos or scans into one PDF, in any order, at full image quality.'),
+      msg('Convert images to PDF online for free: PNG, WebP, TIFF, photos, scans and screenshots. Combine several into one PDF, in any order, at full quality.'),
+  },
+  {
+    to: '/image/jpg-to-pdf',
+    group: 'Image',
+    runs: 'server',
+    title: msg('JPG to PDF'),
+    description: msg('Turn JPG photos into one PDF, a page per photo, at full quality.'),
+    keywords: msg('jpeg to pdf, jpg to pdf converter, combine jpg, merge jpg, photos to pdf, pictures to pdf, heic to pdf'),
+    seoTitle: msg('JPG to PDF: Convert JPG Images to PDF Online Free'),
+    seoDescription:
+      msg('Convert JPG to PDF online for free. Combine several JPG photos into one PDF, in any order, without losing quality. No sign-up and no watermarks.'),
   },
   {
     to: '/image/to-text-pdf',

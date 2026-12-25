@@ -214,4 +214,12 @@ export default {
   'English, Chinese and Khmer, found automatically for each page. English words and numbers in Khmer text are read too. Printed text gives the best results; handwriting and decorative fonts are often read wrong.': 'Inglés, chino y jemer, detectados solos en cada página. También se leen las palabras en inglés y los números dentro de un texto en jemer. El texto impreso da los mejores resultados; la escritura a mano y las fuentes decorativas a menudo se leen mal.',
   'Can I convert several PDFs into one Excel file?': '¿Puedo convertir varios PDF en un solo archivo de Excel?',
   'Yes. Add up to 10 PDFs and put them in order. With "All pages on one sheet" their tables follow each other in one long table; with "One sheet for each page" each sheet is named after its PDF, like "prices-2026 p1".': 'Sí. Añade hasta 10 PDF y ponlos en orden. Con «Todas las páginas en una hoja» sus tablas van seguidas en una sola tabla larga; con «Una hoja por cada página» cada hoja lleva el nombre de su PDF, como «prices-2026 p1».',
+  // JPG to PDF
+  'Up to 30 images per PDF, 50 MB in total: JPG, PNG, WebP, BMP, TIFF or GIF.': 'Hasta 30 imágenes por PDF, 50 MB en total: JPG, PNG, WebP, BMP, TIFF o GIF.',
+  'Is the photo quality reduced?': '¿Se reduce la calidad de las fotos?',
+  'No. JPG photos go into the PDF exactly as they are, without being compressed again, so they stay just as sharp.': 'No. Las fotos JPG van al PDF exactamente como son, sin volver a comprimirse, así que siguen igual de nítidas.',
+  'How do I turn iPhone photos (HEIC) into a PDF?': '¿Cómo convierto fotos de iPhone (HEIC) en un PDF?',
+  'Turn them into JPGs first with Convert Images, which works right in your browser, then add the JPGs here.': 'Conviértelas antes a JPG con Convertir imágenes, que funciona en tu propio navegador, y luego añade los JPG aquí.',
+  'How do I make the PDF smaller?': '¿Cómo hago el PDF más pequeño?',
+  'Photos make large PDFs. If yours is too big to email or upload, make it smaller with Compress PDF.': 'Las fotos generan PDF grandes. Si el tuyo es demasiado grande para enviarlo o subirlo, reduce su tamaño con Comprimir PDF.',
 }

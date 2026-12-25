@@ -120,6 +120,27 @@ const toolFaqs: Record<string, ToolFaq> = {
       { question: msg('Is the image quality reduced?'), answer: msg('No. Images are placed in the PDF at their full quality.') },
     ],
   },
+  '/image/jpg-to-pdf': {
+    limits: msg('Up to 30 images per PDF, 50 MB in total: JPG, PNG, WebP, BMP, TIFF or GIF.'),
+    extra: [
+      {
+        question: msg('Is the photo quality reduced?'),
+        answer: msg('No. JPG photos go into the PDF exactly as they are, without being compressed again, so they stay just as sharp.'),
+      },
+      {
+        question: msg('Can I change the order of the pages?'),
+        answer: msg('Yes. Each image becomes one page, in the order shown. Use the arrows on each image to move it before you create the PDF.'),
+      },
+      {
+        question: msg('How do I turn iPhone photos (HEIC) into a PDF?'),
+        answer: msg('Turn them into JPGs first with Convert Images, which works right in your browser, then add the JPGs here.'),
+      },
+      {
+        question: msg('How do I make the PDF smaller?'),
+        answer: msg('Photos make large PDFs. If yours is too big to email or upload, make it smaller with Compress PDF.'),
+      },
+    ],
+  },
   '/image/to-text-pdf': {
     limits: msg('Up to 10 images per PDF, 50 MB in total.'),
     extra: [
