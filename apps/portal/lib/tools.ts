@@ -323,6 +323,17 @@ export const tools: Tool[] = [
       msg('Compress PDF files online for free. Shrink scanned and image-heavy PDFs by up to 90% for email and uploads. Text stays sharp and selectable.'),
   },
   {
+    to: '/pdf/compress-to-size',
+    group: 'PDF',
+    runs: 'server',
+    title: msg('Compress PDF to a Size'),
+    description: msg('Shrink a PDF to 100 KB, 1 MB or any size an upload form allows.'),
+    keywords: msg('compress pdf to 100kb, 200kb, 500kb, 1mb, 2mb, reduce pdf size, pdf size limit, upload form, kb'),
+    seoTitle: msg('Compress PDF to 100KB, 200KB, 500KB or 1MB Online Free'),
+    seoDescription:
+      msg('Compress a PDF to 100 KB, 200 KB, 1 MB or any size you need, online and free. Keeps the best quality that fits. No sign-up and no watermarks.'),
+  },
+  {
     to: '/pdf/protect',
     group: 'PDF',
     runs: 'server',

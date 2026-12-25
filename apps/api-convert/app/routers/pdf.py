@@ -5,7 +5,13 @@ import pdfplumber
 from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from app.pdf_compress import CompressLevel, compress_pdf
+from app.pdf_compress import (
+  MAX_TARGET_BYTES,
+  MIN_TARGET_BYTES,
+  CompressLevel,
+  compress_pdf,
+  compress_to_size,
+)
 from app.pdf_security import Restrictions, protect_pdf, unlock_pdf
 from app.pdf_tools import (
   MAX_MERGE_FILES,
@@ -96,12 +102,22 @@ async def extract_text(file: Annotated[UploadFile, File()]):
 async def compress(
     file: Annotated[UploadFile, File()],
     level: Annotated[CompressLevel, Form()] = CompressLevel.RECOMMENDED,
+    target_kb: Annotated[
+        int | None,
+        Form(ge=MIN_TARGET_BYTES // 1024, le=MAX_TARGET_BYTES // 1024, description="Largest size wanted, in KB; replaces `level`"),
+    ] = None,
 ):
   """Make a PDF smaller. `lossless` only rewrites the file structure; `recommended`
-  (150 DPI) and `strong` (96 DPI) also shrink and re-encode images as JPEG."""
+  (150 DPI) and `strong` (96 DPI) also shrink and re-encode images as JPEG.
+
+  With `target_kb`, images are shrunk only as much as needed to fit. If the PDF
+  can't get that small, the smallest version is returned: compare its size."""
   data = await read_upload(file, PDF_TYPES, "a PDF file")
   try:
-    result = await run_in_threadpool(compress_pdf, data, level)
+    if target_kb is None:
+      result = await run_in_threadpool(compress_pdf, data, level)
+    else:
+      result = await run_in_threadpool(compress_to_size, data, target_kb * 1024)
   except PdfToolError as exc:
     raise HTTPException(status_code=400, detail=str(exc)) from exc
   return _download(result.data, PDF_TYPE, "compressed.pdf")

@@ -22,6 +22,7 @@ const props = withDefaults(defineProps<{
   actionLabel: string // e.g. "Convert to Excel"
   fileNameSuffix?: string // e.g. "-pages" → "report-pages.zip"
   showSaving?: boolean // compare the result's size with the original's (compress tools)
+  targetSize?: number // bytes: say whether the result fits (Compress PDF to a size)
   newFileLabel?: string
   busyLabel?: string
   busyHint?: string
@@ -45,6 +46,19 @@ const saving = computed(() => {
     return null
   const percent = Math.round((1 - result.value.size / file.value.size) * 100)
   return percent > 0 ? t('{percent}% smaller', { percent }) : null
+})
+
+// With a target size: did it fit, and was the PDF already small enough?
+const target = computed(() => {
+  if (!props.targetSize || !file.value || !result.value)
+    return null
+  return {
+    size: formatSize(props.targetSize),
+    fits: result.value.size <= props.targetSize,
+    alreadyFit: file.value.size <= props.targetSize,
+    // Squeezed hard: worth a look before uploading
+    squeezed: result.value.size < file.value.size * 0.25,
+  }
 })
 
 const fileName = computed(() =>
@@ -151,7 +165,19 @@ onBeforeUnmount(reset)
             <template v-if="showSaving">{{ formatSize(file.size) }} → </template>{{ formatSize(result.size) }}
             <span v-if="showSaving && saving" class="text-foreground font-medium"> · {{ saving }}</span>
           </p>
-          <p v-if="showSaving && !saving" class="text-muted-foreground text-sm">
+          <template v-if="target">
+            <p v-if="target.alreadyFit" class="text-muted-foreground text-sm">
+              {{ t('This PDF was already under {size}, so you can upload it as it is.', { size: target.size }) }}
+            </p>
+            <p v-else-if="target.fits" class="text-sm">
+              <span class="font-medium">{{ t('Under {size}: ready to upload.', { size: target.size }) }}</span>
+              <span v-if="target.squeezed" class="text-muted-foreground"> {{ t('Images were reduced a lot to fit, so open it and check that it\'s still easy to read.') }}</span>
+            </p>
+            <p v-else class="text-destructive text-sm">
+              {{ t('This is as small as this PDF can get, still over {size}. Remove the pages you don\'t need, or split it and upload the parts.', { size: target.size }) }}
+            </p>
+          </template>
+          <p v-else-if="showSaving && !saving" class="text-muted-foreground text-sm">
             {{ t('This file is already well compressed, so it couldn\'t be made smaller. Try a stronger level, or download it as it is.') }}
           </p>
           <Button as-child class="w-full">

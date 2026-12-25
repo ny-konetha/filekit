@@ -12,6 +12,11 @@ Text, vector graphics and fonts are never changed.
 The resolution of an image is measured against the largest page, assuming the
 image fills it. Images placed smaller are therefore never shrunk below the
 target, only possibly a bit less than they could be.
+
+With a target size (e.g. 100 KB for an upload form), the file is compressed at
+gentler and stronger settings until the gentlest one that fits is found. If
+even the strongest doesn't fit, the smallest result is returned and the caller
+compares its size with the target.
 """
 
 import io
@@ -44,7 +49,24 @@ IMAGE_SETTINGS = {
     CompressLevel.STRONG: ImageSettings(dpi=96, quality=50),
 }
 
+# Gentlest first. Below about 50 DPI small text gets hard to read, so 40 is the floor.
+TARGET_LADDER = [
+    ImageSettings(dpi=300, quality=85),  # for targets just under the original size
+    ImageSettings(dpi=200, quality=80),
+    ImageSettings(dpi=150, quality=70),
+    ImageSettings(dpi=120, quality=60),
+    ImageSettings(dpi=96, quality=50),
+    ImageSettings(dpi=80, quality=45),
+    ImageSettings(dpi=72, quality=40),
+    ImageSettings(dpi=60, quality=35),
+    ImageSettings(dpi=50, quality=30),
+    ImageSettings(dpi=40, quality=25),
+]
+MIN_TARGET_BYTES = 10 * 1024
+MAX_TARGET_BYTES = 50 * 1024 * 1024
+
 MIN_IMAGE_BYTES = 20 * 1024  # smaller images aren't worth re-encoding
+MIN_IMAGE_BYTES_TARGET = 4 * 1024  # ...unless every kilobyte counts
 MIN_SAVING = 0.9  # keep a new image only if it's at least 10% smaller
 TIME_BUDGET_S = 20  # stay under the Lambda / CloudFront timeout: leave the rest of the images as they are
 
@@ -54,6 +76,7 @@ class CompressResult:
   data: bytes
   images_compressed: int
   unchanged: bool = False  # nothing could be saved: data is the original file
+  reached: bool | None = None  # with a target size: whether data fits it
 
 
 def _open(data: bytes) -> pikepdf.Pdf:
@@ -81,7 +104,7 @@ def _odd_decode(image: pikepdf.Stream, filters: list[str]) -> bool:
   return not (inverted and pairs == 4 and filters == ["/DCTDecode"])
 
 
-def _skip(image: pikepdf.Stream) -> bool:
+def _skip(image: pikepdf.Stream, min_bytes: int) -> bool:
   """Images JPEG would damage, or that aren't worth it."""
   if image.get("/ImageMask", False) or "/Mask" in image:
     return True
@@ -93,7 +116,7 @@ def _skip(image: pikepdf.Stream) -> bool:
     return True
   if _odd_decode(image, names):
     return True
-  return len(image.read_raw_bytes()) < MIN_IMAGE_BYTES
+  return len(image.read_raw_bytes()) < min_bytes
 
 
 def _largest_page_inches(pdf: pikepdf.Pdf) -> tuple[float, float]:
@@ -144,29 +167,27 @@ def _is_image(obj) -> bool:
   return isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") == pikepdf.Name.Image
 
 
-def _compress_images(pdf: pikepdf.Pdf, settings: ImageSettings) -> int:
+def _compress_images(pdf: pikepdf.Pdf, settings: ImageSettings, min_bytes: int, deadline: float) -> int:
   """Every image in the file: on pages, in forms and patterns, each once."""
   images = [obj for obj in pdf.objects if _is_image(obj)]
   # Soft masks (transparency) are images too, but must stay exact
   masks = {image.SMask.objgen for image in images if "/SMask" in image}
   inches = _largest_page_inches(pdf)
   count = 0
-  deadline = time.monotonic() + TIME_BUDGET_S
   for image in images:
     if time.monotonic() > deadline:
       break  # the rest stay as they are
-    if image.objgen in masks or _skip(image):
+    if image.objgen in masks or _skip(image, min_bytes):
       continue
     if _recompress(image, inches, settings):
       count += 1
   return count
 
 
-def compress_pdf(data: bytes, level: CompressLevel) -> CompressResult:
+def _rewrite(data: bytes, settings: ImageSettings | None, min_bytes: int, deadline: float) -> tuple[bytes, int]:
+  """The PDF saved again, with its images shrunk to `settings` (None: lossless)."""
   with _open(data) as pdf:
-    images = 0
-    if level in IMAGE_SETTINGS:
-      images = _compress_images(pdf, IMAGE_SETTINGS[level])
+    images = _compress_images(pdf, settings, min_bytes, deadline) if settings else 0
     pdf.remove_unreferenced_resources()
     buffer = io.BytesIO()
     try:
@@ -178,13 +199,57 @@ def compress_pdf(data: bytes, level: CompressLevel) -> CompressResult:
       )
     except Exception as exc:
       raise PdfToolError("Could not compress this PDF") from exc
+  return buffer.getvalue(), images
 
-  result = buffer.getvalue()
+
+def _too_large(result: bytes, hint: str) -> None:
+  if len(result) > MAX_RESULT_BYTES:
+    size = len(result) / 1024 / 1024
+    raise PdfToolError(f"The compressed PDF is still too large to download ({size:.1f} MB). {hint}.")
+
+
+def compress_pdf(data: bytes, level: CompressLevel) -> CompressResult:
+  deadline = time.monotonic() + TIME_BUDGET_S
+  result, images = _rewrite(data, IMAGE_SETTINGS.get(level), MIN_IMAGE_BYTES, deadline)
   if len(result) >= len(data):
     # Nothing to gain: give back the original rather than a bigger file
     return CompressResult(data, 0, unchanged=True)
-  if len(result) > MAX_RESULT_BYTES:
-    size = len(result) / 1024 / 1024
-    hint = "Split the PDF first" if level is CompressLevel.STRONG else "Try the Strong level"
-    raise PdfToolError(f"The compressed PDF is still too large to download ({size:.1f} MB). {hint}.")
+  _too_large(result, "Split the PDF first" if level is CompressLevel.STRONG else "Try the Strong level")
   return CompressResult(result, images)
+
+
+def compress_to_size(data: bytes, target_bytes: int) -> CompressResult:
+  """The best-looking version that fits in `target_bytes`, or else the smallest one.
+
+  Lossless first, then the strongest setting (if even that is too big, nothing
+  will fit), then a binary search for the gentlest setting that still fits.
+  Every try starts again from the original, within one time budget.
+  """
+  deadline = time.monotonic() + TIME_BUDGET_S
+
+  def attempt(settings: ImageSettings | None) -> bytes:
+    return _rewrite(data, settings, MIN_IMAGE_BYTES_TARGET, deadline)[0]
+
+  def done(result: bytes, reached: bool) -> CompressResult:
+    if result is not data:
+      _too_large(result, "Split the PDF first")
+    return CompressResult(result, 0, unchanged=result is data, reached=reached)
+
+  smallest = min(data, attempt(None), key=len)
+  if len(smallest) <= target_bytes:
+    return done(smallest, True)
+
+  strongest = attempt(TARGET_LADDER[-1])
+  smallest = min(smallest, strongest, key=len)
+  if len(strongest) > target_bytes:
+    return done(smallest, False)
+
+  best, low, high = strongest, 0, len(TARGET_LADDER) - 2
+  while low <= high and time.monotonic() < deadline:
+    middle = (low + high) // 2
+    result = attempt(TARGET_LADDER[middle])
+    if len(result) <= target_bytes:
+      best, high = result, middle - 1
+    else:
+      low = middle + 1
+  return done(best, True)

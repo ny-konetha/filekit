@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Landmark, Image, ImageDown, Images, LayoutGrid, Lock, LockOpen, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
+import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Landmark, Image, ImageDown, Images, LayoutGrid, Lock, LockOpen, Minimize2, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
 import { msg } from '@/lib/i18n'
 import { findTool, type Tool, type ToolGroup, tools } from '@/lib/tools'
 
@@ -40,6 +40,7 @@ const TOOL_ICONS: Record<string, Component> = {
   '/pdf/rotate': RotateCw,
   '/pdf/delete-pages': FileMinus,
   '/pdf/compress': FileDown,
+  '/pdf/compress-to-size': Minimize2,
   '/pdf/protect': Lock,
   '/pdf/unlock': LockOpen,
   '/pdf/to-images': FileOutput,
@@ -73,7 +74,7 @@ const MENUS: Record<ToolGroup, { title: string, tools: string[] }[]> = {
   PDF: [
     { title: msg('Organize|pages'), tools: ['/pdf/merge', '/pdf/split', '/pdf/organize', '/pdf/rotate', '/pdf/delete-pages'] },
     { title: msg('Edit and sign'), tools: ['/pdf/edit', '/pdf/sign', '/pdf/page-numbers', '/pdf/watermark', '/pdf/redact'] },
-    { title: msg('Compress and protect'), tools: ['/pdf/compress', '/pdf/protect', '/pdf/unlock'] },
+    { title: msg('Compress and protect'), tools: ['/pdf/compress', '/pdf/compress-to-size', '/pdf/protect', '/pdf/unlock'] },
     { title: msg('Convert from PDF'), tools: ['/pdf/to-word', '/pdf/to-excel', '/pdf/to-jpg', '/pdf/to-images', '/pdf/extract-text'] },
   ],
   Office: [

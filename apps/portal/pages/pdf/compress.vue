@@ -1,24 +1,8 @@
 <script setup lang="ts">
 import { FileDown } from '@lucide/vue'
-import type { OptionGroup } from '@/components/OptionPicker.vue'
 import { t } from '@/lib/i18n'
 
 useToolSeo('/pdf/compress')
-
-const config = useRuntimeConfig()
-
-const LEVELS: OptionGroup = {
-  name: 'level',
-  label: t('Compression'),
-  options: [
-    { value: 'recommended', label: t('Recommended'), hint: t('Much smaller, still sharp on screen and for printing (150 DPI images)') },
-    { value: 'strong', label: t('Strong'), hint: t('Smallest file, for email and the web (96 DPI images)') },
-    { value: 'lossless', label: t('Lossless'), hint: t('Exactly the same quality; saves less') },
-  ],
-}
-
-const level = ref('recommended')
-const fields = computed(() => ({ level: level.value }))
 </script>
 
 <template>
@@ -34,23 +18,8 @@ const fields = computed(() => ({ level: level.value }))
       </p>
     </header>
 
-    <FileConvertTool
-      :base-url="config.public.apiConvertUrl"
-      endpoint="/pdf/compress"
-      :accept="['application/pdf']"
-      :hint="t('PDF · up to 50 MB')"
-      :fields="fields"
-      result-extension="pdf"
-      result-label="PDF"
-      file-name-suffix="-compressed"
-      :action-label="t('Compress PDF')"
-      :new-file-label="t('New PDF')"
-      :busy-label="t('Compressing…')"
-      show-saving
-    >
-      <template #default="{ disabled }">
-        <OptionPicker v-model="level" :group="LEVELS" :disabled="disabled" />
-      </template>
-    </FileConvertTool>
+    <CompressPdfTool />
+
+    <RelatedTools :tools="['/pdf/compress-to-size', '/image/compress', '/pdf/split', '/pdf/delete-pages']" />
   </div>
 </template>

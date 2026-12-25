@@ -14,6 +14,7 @@ describe('search', () => {
     ['merge', '/pdf/merge'],
     ['combine', '/pdf/merge'],
     ['shrink pdf', '/pdf/compress'],
+    ['compress pdf to 100kb', '/pdf/compress-to-size'],
     ['signature', '/pdf/sign'],
     ['pdf to word', '/pdf/to-word'],
     ['word to pdf', '/pdf/from-word'],

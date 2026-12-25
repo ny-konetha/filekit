@@ -229,4 +229,14 @@ export default {
   'After converting, press "Download all (ZIP)" to get every image in one ZIP file.': 'Después de convertir, pulsa «Descargar todo (ZIP)» para obtener todas las imágenes en un archivo ZIP.',
   'Can I get PNG images instead?': '¿Puedo obtener imágenes PNG?',
   'Yes, with PDF to Images. PNG is lossless, so text and drawings stay perfectly sharp, but the files are larger.': 'Sí, con PDF a imágenes. PNG no pierde calidad, así que el texto y los dibujos quedan perfectamente nítidos, pero los archivos son más grandes.',
+  // Compress PDF to a Size
+  'Can I compress to a specific size, like 100 KB?': '¿Puedo comprimir a un tamaño concreto, como 100 KB?',
+  'Yes. Choose "Specific size" and pick the largest size the upload form or email allows. Images are reduced only as much as needed to fit.': 'Sí. Elige «Tamaño concreto» y escoge el tamaño máximo que permita el formulario o el correo. Las imágenes se reducen solo lo necesario para que quepa.',
+  'One PDF at a time, up to 50 MB. You can aim for any size from 10 KB to 50 MB.': 'Un PDF cada vez, de hasta 50 MB. Puedes pedir cualquier tamaño de 10 KB a 50 MB.',
+  'Can every PDF reach 100 KB?': '¿Puede cualquier PDF llegar a 100 KB?',
+  'No. Text, fonts and drawings can\'t be shrunk much, and scans can only be reduced so far before small text gets hard to read. 100 KB suits one or two scanned pages, or a PDF that is mostly text. If your size can\'t be reached, you get the smallest version possible, and the page tells you.': 'No. El texto, las fuentes y los dibujos apenas se pueden reducir, y los escaneos solo se pueden reducir hasta cierto punto antes de que la letra pequeña cueste leerla. 100 KB sirve para una o dos páginas escaneadas o un PDF casi solo de texto. Si no se puede llegar a tu tamaño, obtienes la versión más pequeña posible y la página te lo indica.',
+  'Will the quality get worse?': '¿Empeorará la calidad?',
+  'Only as much as needed. Images are reduced step by step until the PDF fits, so a roomier size keeps more quality. Text stays sharp and selectable.': 'Solo lo necesario. Las imágenes se reducen paso a paso hasta que el PDF cabe, así que un tamaño más holgado conserva más calidad. El texto sigue nítido y seleccionable.',
+  'What if my PDF is already small enough?': '¿Y si mi PDF ya es lo bastante pequeño?',
+  'Then you get it back as it is, or only tidied up, and the page tells you it already fits.': 'Entonces lo recibes tal cual, o solo ordenado por dentro, y la página te indica que ya cabe.',
 }

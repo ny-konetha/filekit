@@ -405,6 +405,27 @@ const toolFaqs: Record<string, ToolFaq> = {
         question: msg('Which compression level should I choose?'),
         answer: msg('Recommended keeps images sharp on screen and for printing. Strong gives the smallest file, for email and the web. Lossless keeps the exact quality and only removes waste.'),
       },
+      {
+        question: msg('Can I compress to a specific size, like 100 KB?'),
+        answer: msg('Yes. Choose "Specific size" and pick the largest size the upload form or email allows. Images are reduced only as much as needed to fit.'),
+      },
+    ],
+  },
+  '/pdf/compress-to-size': {
+    limits: msg('One PDF at a time, up to 50 MB. You can aim for any size from 10 KB to 50 MB.'),
+    extra: [
+      {
+        question: msg('Can every PDF reach 100 KB?'),
+        answer: msg('No. Text, fonts and drawings can\'t be shrunk much, and scans can only be reduced so far before small text gets hard to read. 100 KB suits one or two scanned pages, or a PDF that is mostly text. If your size can\'t be reached, you get the smallest version possible, and the page tells you.'),
+      },
+      {
+        question: msg('Will the quality get worse?'),
+        answer: msg('Only as much as needed. Images are reduced step by step until the PDF fits, so a roomier size keeps more quality. Text stays sharp and selectable.'),
+      },
+      {
+        question: msg('What if my PDF is already small enough?'),
+        answer: msg('Then you get it back as it is, or only tidied up, and the page tells you it already fits.'),
+      },
     ],
   },
   '/pdf/protect': {
