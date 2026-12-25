@@ -219,7 +219,7 @@ export default {
   'Is the photo quality reduced?': '¿Se reduce la calidad de las fotos?',
   'No. JPG photos go into the PDF exactly as they are, without being compressed again, so they stay just as sharp.': 'No. Las fotos JPG van al PDF exactamente como son, sin volver a comprimirse, así que siguen igual de nítidas.',
   'How do I turn iPhone photos (HEIC) into a PDF?': '¿Cómo convierto fotos de iPhone (HEIC) en un PDF?',
-  'Turn them into JPGs first with Convert Images, which works right in your browser, then add the JPGs here.': 'Conviértelas antes a JPG con Convertir imágenes, que funciona en tu propio navegador, y luego añade los JPG aquí.',
+  'Turn them into JPGs first with HEIC to JPG, which works right in your browser, then add the JPGs here.': 'Conviértelas antes a JPG con HEIC a JPG, que funciona en tu propio navegador, y luego añade los JPG aquí.',
   'How do I make the PDF smaller?': '¿Cómo hago el PDF más pequeño?',
   'Photos make large PDFs. If yours is too big to email or upload, make it smaller with Compress PDF.': 'Las fotos generan PDF grandes. Si el tuyo es demasiado grande para enviarlo o subirlo, reduce su tamaño con Comprimir PDF.',
   // PDF to JPG
@@ -239,4 +239,13 @@ export default {
   'Only as much as needed. Images are reduced step by step until the PDF fits, so a roomier size keeps more quality. Text stays sharp and selectable.': 'Solo lo necesario. Las imágenes se reducen paso a paso hasta que el PDF cabe, así que un tamaño más holgado conserva más calidad. El texto sigue nítido y seleccionable.',
   'What if my PDF is already small enough?': '¿Y si mi PDF ya es lo bastante pequeño?',
   'Then you get it back as it is, or only tidied up, and the page tells you it already fits.': 'Entonces lo recibes tal cual, o solo ordenado por dentro, y la página te indica que ya cabe.',
+  // HEIC to JPG
+  'What is a HEIC file?': '¿Qué es un archivo HEIC?',
+  'HEIC is the format iPhones save photos in. It keeps photos small, but Windows, many websites and older devices can\'t open it. JPG opens everywhere.': 'HEIC es el formato en el que el iPhone guarda las fotos. Las mantiene pequeñas, pero Windows, muchas webs y los dispositivos antiguos no pueden abrirlo. JPG se abre en cualquier sitio.',
+  'Will my photos lose quality?': '¿Perderán calidad mis fotos?',
+  'Not visibly. At quality 90 you won\'t see a difference. The JPGs are usually larger than the HEIC files, because JPG compresses less efficiently.': 'No a simple vista. Con calidad 90 no notarás la diferencia. Los JPG suelen ser más grandes que los HEIC, porque JPG comprime de forma menos eficiente.',
+  'Is the location removed from my photos?': '¿Se elimina la ubicación de mis fotos?',
+  'Yes. Converting removes the hidden details stored with a photo, such as where it was taken and which camera took it. The picture itself stays the same.': 'Sí. Al convertir se eliminan los datos ocultos guardados con la foto, como dónde se hizo y con qué cámara. La imagen en sí no cambia.',
+  'How do I stop my iPhone from saving HEIC photos?': '¿Cómo hago que mi iPhone no guarde fotos en HEIC?',
+  'Go to Settings › Camera › Formats and choose Most Compatible. New photos are then saved as JPG; photos you already have stay HEIC.': 'Ve a Ajustes › Cámara › Formatos y elige Más compatible. Las fotos nuevas se guardarán en JPG; las que ya tienes siguen en HEIC.',
 }

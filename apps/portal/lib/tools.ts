@@ -152,10 +152,21 @@ export const tools: Tool[] = [
     runs: 'browser',
     title: msg('Convert Images'),
     description: msg('Convert HEIC to JPG, PNG to WebP, WebP to JPG and more.'),
-    keywords: msg('change format, heic to jpg, png to jpg, jpg to png, webp to jpg, iphone photo, picture, jpeg'),
-    seoTitle: msg('Image Converter: HEIC to JPG, PNG to WebP, Free'),
+    keywords: msg('change format, png to jpg, jpg to png, webp to jpg, png to webp, avif, picture, jpeg'),
+    seoTitle: msg('Image Converter: PNG, JPG and WebP Online, Free'),
     seoDescription:
-      msg('Convert images online for free: HEIC to JPG, PNG to WebP, WebP to JPG or PNG, and more. Converts in your browser, so your photos are never uploaded.'),
+      msg('Convert images online for free: PNG to JPG, JPG to PNG, WebP to JPG, PNG to WebP and more. Converts in your browser, so your images are never uploaded.'),
+  },
+  {
+    to: '/image/heic-to-jpg',
+    group: 'Image',
+    runs: 'browser',
+    title: msg('HEIC to JPG'),
+    description: msg('Turn iPhone HEIC photos into JPGs that open everywhere.'),
+    keywords: msg('heic to jpeg, heif to jpg, iphone photo to jpg, convert heic, open heic on windows, heic converter'),
+    seoTitle: msg('HEIC to JPG: Convert iPhone Photos to JPG Online, Free'),
+    seoDescription:
+      msg('Convert HEIC to JPG online for free. Turn many iPhone photos into JPGs at once, right in your browser: your photos are never uploaded. No sign-up.'),
   },
   {
     to: '/image/to-pdf',

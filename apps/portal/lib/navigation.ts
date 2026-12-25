@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Landmark, Image, ImageDown, Images, LayoutGrid, Lock, LockOpen, Minimize2, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
+import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Landmark, Image, ImageDown, Images, LayoutGrid, Lock, LockOpen, Minimize2, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Smartphone, Sheet, Signature, Stamp, Table2 } from '@lucide/vue'
 import { msg } from '@/lib/i18n'
 import { findTool, type Tool, type ToolGroup, tools } from '@/lib/tools'
 
@@ -27,6 +27,7 @@ const TOOL_ICONS: Record<string, Component> = {
   '/image/resize': Scaling,
   '/image/convert': ArrowRightLeft,
   '/image/to-pdf': FileImage,
+  '/image/heic-to-jpg': Smartphone,
   '/image/jpg-to-pdf': Images,
   '/image/to-text-pdf': FileType,
   '/image/crop': Crop,
@@ -68,7 +69,7 @@ const GROUPS: { title: ToolGroup, icon: Component }[] = [
 // A tool can be in two menus, where people may look for it in either
 const MENUS: Record<ToolGroup, { title: string, tools: string[] }[]> = {
   Image: [
-    { title: msg('Edit and create'), tools: ['/image/compress', '/image/resize', '/image/crop', '/image/remove-background', '/image/convert', '/image/qr-code'] },
+    { title: msg('Edit and create'), tools: ['/image/compress', '/image/resize', '/image/crop', '/image/remove-background', '/image/convert', '/image/heic-to-jpg', '/image/qr-code'] },
     { title: msg('To text and documents'), tools: ['/image/extract-text', '/image/jpg-to-pdf', '/image/to-pdf', '/image/to-text-pdf', '/image/to-word', '/image/to-excel'] },
   ],
   PDF: [

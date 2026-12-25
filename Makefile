@@ -58,9 +58,12 @@ portal:
 build: $(addprefix build-,$(APIS))
 
 # Builds, pushes and deploys need Docker Desktop running: stop at once with a
-# clear message instead of a confusing error halfway through
+# clear message instead of a confusing error halfway through. Written with make
+# functions, not shell syntax, because make on Windows may run recipes with
+# either cmd.exe or sh.
 check-docker:
-	@docker info > /dev/null 2>&1 || { echo "Docker isn't running. Start Docker Desktop, wait until it says it's running, and try again." >&2; exit 1; }
+	$(eval DOCKER_SERVER := $(shell docker info --format "{{.ServerVersion}}"))
+	$(if $(filter 0,$(.SHELLSTATUS)),,$(error Docker isn't running. Start Docker Desktop, wait until it says it's running, and try again))
 
 # Lambda runs linux/amd64 (x86_64) and rejects images with provenance
 # attestations ("image manifest media type not supported")

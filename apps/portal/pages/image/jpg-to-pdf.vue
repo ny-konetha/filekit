@@ -34,7 +34,7 @@ const YOU_GET = [
 ]
 
 const TIPS = [
-  t('iPhone photos in HEIC format: turn them into JPGs first with Convert Images, right in your browser'),
+  t('iPhone photos in HEIC format: turn them into JPGs first with HEIC to JPG, right in your browser'),
   t('A PDF too big to email or upload: make it smaller with Compress PDF'),
   t('Text in a scan that you want to select and search: use Image to Text PDF instead'),
 ]
@@ -89,6 +89,6 @@ const TIPS = [
       </div>
     </section>
 
-    <RelatedTools :tools="['/image/convert', '/pdf/compress', '/image/to-text-pdf', '/pdf/merge']" />
+    <RelatedTools :tools="['/image/heic-to-jpg', '/pdf/compress', '/image/to-text-pdf', '/pdf/merge']" />
   </div>
 </template>

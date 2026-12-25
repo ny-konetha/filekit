@@ -110,6 +110,27 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
     ],
   },
+  '/image/heic-to-jpg': {
+    limits: msg('Up to 50 images at a time, 50 MB each.'),
+    extra: [
+      {
+        question: msg('What is a HEIC file?'),
+        answer: msg('HEIC is the format iPhones save photos in. It keeps photos small, but Windows, many websites and older devices can\'t open it. JPG opens everywhere.'),
+      },
+      {
+        question: msg('Will my photos lose quality?'),
+        answer: msg('Not visibly. At quality 90 you won\'t see a difference. The JPGs are usually larger than the HEIC files, because JPG compresses less efficiently.'),
+      },
+      {
+        question: msg('Is the location removed from my photos?'),
+        answer: msg('Yes. Converting removes the hidden details stored with a photo, such as where it was taken and which camera took it. The picture itself stays the same.'),
+      },
+      {
+        question: msg('How do I stop my iPhone from saving HEIC photos?'),
+        answer: msg('Go to Settings › Camera › Formats and choose Most Compatible. New photos are then saved as JPG; photos you already have stay HEIC.'),
+      },
+    ],
+  },
   '/image/to-pdf': {
     limits: msg('Up to 30 images per PDF, 50 MB in total.'),
     extra: [
@@ -133,7 +154,7 @@ const toolFaqs: Record<string, ToolFaq> = {
       },
       {
         question: msg('How do I turn iPhone photos (HEIC) into a PDF?'),
-        answer: msg('Turn them into JPGs first with Convert Images, which works right in your browser, then add the JPGs here.'),
+        answer: msg('Turn them into JPGs first with HEIC to JPG, which works right in your browser, then add the JPGs here.'),
       },
       {
         question: msg('How do I make the PDF smaller?'),
