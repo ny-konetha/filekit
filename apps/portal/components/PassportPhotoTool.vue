@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { CircleAlert, CircleCheck, Download, LoaderCircle, RotateCcw, ShieldCheck, UserRound } from '@lucide/vue'
+import { CircleAlert, CircleCheck, Download, LoaderCircle, Printer, RotateCcw, ShieldCheck, UserRound } from '@lucide/vue'
 import type { OptionGroup } from '@/components/OptionPicker.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { blobApiErrorMessage, isAbortError, postFilesForJson } from '@/lib/api'
+import { blobApiErrorMessage, isAbortError, postFiles, postFilesForJson } from '@/lib/api'
 import { t } from '@/lib/i18n'
 import { canvasOf, decodeImage, drawScaled, encodeImage, formatSize, IMAGE_ACCEPT, IMAGE_FORMATS_HINT, ImageProcessError } from '@/lib/imageProcess'
 import {
   type Adjustment,
+  fillsPhoto,
   findCrown,
   findSpec,
   guessCrown,
@@ -19,19 +20,25 @@ import {
   type PhotoSpecId,
   photoPixels,
   placePhoto,
+  SHEET_DPI,
+  sheetLayout,
 } from '@/lib/passportPhoto'
-import { cutOut, fitSize } from '@/lib/removeBackground'
+import { fitSize } from '@/lib/removeBackground'
 
-// Passport photos: the background is replaced, the face found, and the photo scaled
-// and cropped so that the head is the size each country asks for. People can then
-// adjust it by hand. The server only finds the subject and the face; the photo itself
-// is cut out and drawn here, at full quality.
+// Passport photos: the face is found, and the photo scaled and cropped so that the head
+// is the size each country asks for. People can then adjust it by hand. Nothing else
+// in the photo changes: edited photos (a replaced background, too) are rejected. The
+// server only measures, from a reduced copy: where the face is, and where the person
+// stands out from the background (the top of the head). The photo is drawn here.
 
-const props = withDefaults(defineProps<{ spec?: PhotoSpecId }>(), { spec: 'us' })
+// only: a country's own page, with no choice of size
+const props = withDefaults(defineProps<{ spec?: PhotoSpecId, only?: boolean }>(), { spec: 'us', only: false })
 
 const config = useRuntimeConfig()
 const MAX_FILE_SIZE = 50 * 1024 * 1024
-const FACE_SIDE = 2048 // the copy sent to find the face, like the one for the background
+const FACE_SIDE = 2048 // the reduced copy sent to be measured
+const MAX_PIXELS = 16_000_000 // iPhones can't make larger canvases
+const GAP_COLOR = '#ffffff' // where the photo doesn't reach; the page warns about it
 const PREVIEW_WIDTH = 480
 
 interface FaceReply {
@@ -53,28 +60,24 @@ const SPECS: OptionGroup = {
   })),
 }
 
-const BACKGROUNDS = [
-  { value: '#ffffff', label: t('White') },
-  { value: '#ebebeb', label: t('Light grey') },
-]
-const background = ref(spec.value.background)
-watch(specId, () => (background.value = spec.value.background))
-
 const file = ref<File | null>(null)
 const working = ref(false)
 const error = ref<string | null>(null)
-const cutout = shallowRef<HTMLCanvasElement | null>(null)
+const photo = shallowRef<HTMLCanvasElement | null>(null)
 const head = ref<HeadPosition | null>(null)
 const faceCount = ref(0)
 const crownGuessed = ref(false)
 const adjust = reactive<Adjustment>({ ...NO_ADJUSTMENT })
 const showGuides = ref(true)
 const preview = ref<HTMLCanvasElement | null>(null)
-const result = ref<{ url: string, name: string, size: number } | null>(null)
+interface Saved { url: string, name: string, size: number }
+const result = ref<{ photo: Saved, sheet: Saved } | null>(null)
+const layout = computed(() => sheetLayout(spec.value))
 let request: AbortController | null = null
 
 const size = computed(() => head.value && headSize(spec.value, head.value, adjust))
 const blurry = computed(() => head.value && placePhoto(spec.value, head.value, adjust).scale > MAX_ENLARGEMENT)
+const fills = computed(() => !head.value || !photo.value || fillsPhoto(spec.value, head.value, adjust, photo.value))
 
 // Guide lines, in % of the photo's height: where the top of the head goes, and the
 // band the chin must be in for the head to be an allowed size
@@ -88,11 +91,11 @@ const guides = computed(() => {
 })
 
 function draw(canvas: HTMLCanvasElement, factor: number) {
-  if (!cutout.value || !head.value)
+  if (!photo.value || !head.value)
     return
   const context = canvas.getContext('2d')!
   context.imageSmoothingQuality = 'high'
-  context.fillStyle = background.value
+  context.fillStyle = GAP_COLOR
   context.fillRect(0, 0, canvas.width, canvas.height)
   const place = placePhoto(spec.value, head.value, adjust)
   context.save()
@@ -100,7 +103,7 @@ function draw(canvas: HTMLCanvasElement, factor: number) {
   context.translate(place.x, place.y)
   context.rotate(place.rotate)
   context.scale(place.scale, place.scale)
-  context.drawImage(cutout.value, -place.sourceX, -place.sourceY)
+  context.drawImage(photo.value, -place.sourceX, -place.sourceY)
   context.restore()
 }
 
@@ -118,33 +121,48 @@ function redraw() {
     draw(canvas, PREVIEW_WIDTH / full.width)
   })
 }
-watch([specId, background, () => ({ ...adjust }), cutout, preview], redraw)
+watch([specId, () => ({ ...adjust }), photo, preview], redraw)
 
-/** Where the face is, in the cut-out's pixels. */
-async function findHead(bitmap: ImageBitmap, cut: HTMLCanvasElement, signal: AbortSignal): Promise<HeadPosition> {
+/**
+ * The top of the head, hair included: where the person starts above the face, in a band
+ * as wide as the face. The mask is the reduced copy's size, like the face positions.
+ */
+async function crownFromMask(maskBlob: Blob, face: FaceReply['face'], eyesY: number): Promise<number | null> {
+  const mask = await createImageBitmap(maskBlob)
+  const { canvas, context } = canvasOf(mask.width, mask.height)
+  context.drawImage(mask, 0, 0)
+  mask.close()
+  const left = Math.max(0, Math.floor(face.x))
+  const width = Math.max(1, Math.min(canvas.width - left, Math.round(face.width)))
+  const bandHeight = Math.max(1, Math.floor(eyesY))
+  return findCrown(context.getImageData(left, 0, width, bandHeight).data, width, bandHeight)
+}
+
+/** Where the head is, in the photo's pixels: measured on a reduced copy. */
+async function findHead(bitmap: ImageBitmap, full: HTMLCanvasElement, signal: AbortSignal): Promise<HeadPosition> {
   const small = fitSize(bitmap.width, bitmap.height, { side: FACE_SIDE })
   const copy = await encodeImage(drawScaled(bitmap, small.width, small.height, true), 'image/jpeg', 0.92)
-  const reply = await postFilesForJson<FaceReply>({
-    baseUrl: config.public.apiOcrUrl,
-    endpoint: '/image/face',
-    files: [['file', new File([copy], 'photo.jpg', { type: 'image/jpeg' })]],
-    signal,
-  })
+  const upload = (): [string, File][] => [['file', new File([copy], 'photo.jpg', { type: 'image/jpeg' })]]
+  const baseUrl = config.public.apiOcrUrl
+  const [reply, maskBlob] = await Promise.all([
+    postFilesForJson<FaceReply>({ baseUrl, endpoint: '/image/face', files: upload(), signal }),
+    // Without a mask (no clear subject) the top of the head is estimated from the face
+    postFiles({ baseUrl, endpoint: '/image/background-mask', files: upload(), signal }).catch((err) => {
+      if (signal.aborted || isAbortError(err))
+        throw err
+      return null
+    }),
+  ])
   faceCount.value = reply.faces
-  const k = cut.width / reply.width
   const { face } = reply
-  const eyesY = ((face.right_eye.y + face.left_eye.y) / 2) * k
-  const chin = face.chin * k
-  // The top of the head, hair included, is where the cut-out starts above the face
-  const left = Math.max(0, Math.floor(face.x * k))
-  const width = Math.max(1, Math.min(cut.width - left, Math.round(face.width * k)))
-  const bandHeight = Math.max(1, Math.floor(eyesY))
-  const band = cut.getContext('2d')!.getImageData(left, 0, width, bandHeight)
-  const crown = findCrown(band.data, width, bandHeight)
+  const eyesY = (face.right_eye.y + face.left_eye.y) / 2
+  const crown = maskBlob && await crownFromMask(maskBlob, face, eyesY)
   crownGuessed.value = crown === null
+
+  const k = full.width / reply.width
   return {
-    crown: crown ?? guessCrown(eyesY, chin),
-    chin,
+    crown: (crown ?? guessCrown(eyesY, face.chin)) * k,
+    chin: face.chin * k,
     centerX: ((face.right_eye.x + face.left_eye.x) / 2) * k,
   }
 }
@@ -157,12 +175,14 @@ async function onSelect(selected: File) {
   let bitmap: ImageBitmap | null = null
   try {
     bitmap = await decodeImage(selected)
-    const cut = await cutOut(bitmap, config.public.apiOcrUrl, controller.signal)
-    const found = await findHead(bitmap, cut, controller.signal)
+    const size = fitSize(bitmap.width, bitmap.height, { pixels: MAX_PIXELS })
+    const { canvas } = canvasOf(size.width, size.height)
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, size.width, size.height)
+    const found = await findHead(bitmap, canvas, controller.signal)
     if (controller.signal.aborted)
       return
     head.value = found
-    cutout.value = cut
+    photo.value = canvas
   }
   catch (err: any) {
     if (controller.signal.aborted || isAbortError(err))
@@ -199,18 +219,48 @@ function resetAdjustment() {
   Object.assign(adjust, NO_ADJUSTMENT)
 }
 
+/** Copies of the photo on a print sheet, with grey lines to cut along. */
+function drawSheet(photoCanvas: HTMLCanvasElement): HTMLCanvasElement {
+  const { widthMm, heightMm, copies } = layout.value
+  const px = (valueMm: number) => valueMm * SHEET_DPI / 25.4
+  const { canvas, context } = canvasOf(Math.round(px(widthMm)), Math.round(px(heightMm)))
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.imageSmoothingQuality = 'high'
+  context.strokeStyle = '#b0b0b0'
+  context.lineWidth = 1
+  const width = Math.round(px(spec.value.widthMm))
+  const height = Math.round(px(spec.value.heightMm))
+  for (const copy of copies) {
+    const x = Math.round(px(copy.x))
+    const y = Math.round(px(copy.y))
+    context.drawImage(photoCanvas, x, y, width, height)
+    context.strokeRect(x - 0.5, y - 0.5, width + 1, height + 1) // just outside the photo
+  }
+  return canvas
+}
+
 async function save() {
   const full = photoPixels(spec.value)
   const { canvas } = canvasOf(full.width, full.height)
   draw(canvas, 1)
-  const blob = await encodeImage(canvas, 'image/jpeg', 0.95)
+  const [photoBlob, sheetBlob] = await Promise.all([
+    encodeImage(canvas, 'image/jpeg', 0.95),
+    encodeImage(drawSheet(canvas), 'image/jpeg', 0.95),
+  ])
   clearResult()
-  result.value = { url: URL.createObjectURL(blob), name: `passport-photo-${spec.value.id}.jpg`, size: blob.size }
+  const id = spec.value.id
+  result.value = {
+    photo: { url: URL.createObjectURL(photoBlob), name: `passport-photo-${id}.jpg`, size: photoBlob.size },
+    sheet: { url: URL.createObjectURL(sheetBlob), name: `passport-photo-${id}-print.jpg`, size: sheetBlob.size },
+  }
 }
 
 function clearResult() {
-  if (result.value)
-    URL.revokeObjectURL(result.value.url)
+  if (result.value) {
+    URL.revokeObjectURL(result.value.photo.url)
+    URL.revokeObjectURL(result.value.sheet.url)
+  }
   result.value = null
 }
 
@@ -218,7 +268,7 @@ function reset() {
   request?.abort()
   request = null
   clearResult()
-  cutout.value = null
+  photo.value = null
   head.value = null
   file.value = null
   error.value = null
@@ -237,14 +287,14 @@ const mm = (value: number) => (Math.round(value * 10) / 10).toLocaleString()
   <div class="space-y-6">
     <ErrorAlert v-if="error" :message="error" @dismiss="error = null" />
 
-    <template v-if="!cutout">
-      <div class="mx-auto max-w-xl">
+    <template v-if="!photo">
+      <div v-if="!only" class="mx-auto max-w-xl">
         <OptionPicker v-model="specId" :group="SPECS" :disabled="working" />
       </div>
       <div v-if="working" class="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-10 text-sm" role="status">
         <p class="text-muted-foreground flex items-center gap-2">
           <LoaderCircle class="size-4 animate-spin" />
-          {{ t('Finding your face and removing the background…') }}
+          {{ t('Finding your face…') }}
         </p>
         <Button variant="outline" size="sm" @click="reset">{{ t('Cancel') }}</Button>
       </div>
@@ -258,7 +308,10 @@ const mm = (value: number) => (Math.round(value * 10) / 10).toLocaleString()
       />
       <p class="text-muted-foreground flex items-center justify-center gap-1.5 text-center text-sm">
         <ShieldCheck class="size-4 shrink-0" />
-        {{ t('A reduced copy of your photo is sent to our server to find your face and the background, and deleted straight away.') }}
+        {{ t('A reduced copy of your photo is sent to our server to find your face, and deleted straight away.') }}
+      </p>
+      <p class="text-muted-foreground mx-auto max-w-xl text-center text-sm">
+        {{ t('Take the photo in front of a plain white or off-white wall, in even light. The background is kept as it is: passport offices reject photos with an edited background.') }}
       </p>
     </template>
 
@@ -308,7 +361,7 @@ const mm = (value: number) => (Math.round(value * 10) / 10).toLocaleString()
 
       <Card class="self-start">
         <CardContent class="space-y-5">
-          <OptionPicker v-model="specId" :group="SPECS" />
+          <OptionPicker v-if="!only" v-model="specId" :group="SPECS" />
 
           <div v-if="size" class="space-y-2 text-sm">
             <p class="flex items-start gap-1.5" :class="size.ok ? '' : 'text-destructive'">
@@ -323,6 +376,10 @@ const mm = (value: number) => (Math.round(value * 10) / 10).toLocaleString()
             <p v-if="crownGuessed" class="text-muted-foreground flex items-start gap-1.5">
               <CircleAlert class="mt-0.5 size-4 shrink-0" />
               {{ t('The top of your head couldn\'t be found, so it was estimated. Line it up with the upper line.') }}
+            </p>
+            <p v-if="!fills" class="text-destructive flex items-start gap-1.5">
+              <CircleAlert class="mt-0.5 size-4 shrink-0" />
+              {{ t('Your photo doesn\'t fill the whole frame (the white area). Make it bigger or move it, or use a photo with more space around you.') }}
             </p>
             <p v-if="blurry" class="text-muted-foreground flex items-start gap-1.5">
               <CircleAlert class="mt-0.5 size-4 shrink-0" />
@@ -356,40 +413,44 @@ const mm = (value: number) => (Math.round(value * 10) / 10).toLocaleString()
             </div>
           </div>
 
-          <div class="space-y-2">
-            <h3 id="passport-background" class="text-sm font-semibold">{{ t('Background') }}</h3>
-            <div role="radiogroup" aria-labelledby="passport-background" class="grid grid-cols-2 gap-1.5">
-              <button
-                v-for="option in BACKGROUNDS"
-                :key="option.value"
-                type="button"
-                role="radio"
-                :aria-checked="background === option.value"
-                class="flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm transition-colors"
-                :class="background === option.value ? 'border-primary bg-accent font-medium' : 'hover:bg-accent/50'"
-                @click="background = option.value"
-              >
-                <span class="size-5 rounded border" :style="{ backgroundColor: option.value }" />
-                {{ option.label }}
-              </button>
-            </div>
-          </div>
-
           <Button v-if="!result" class="w-full" @click="save">
             <Download />
             {{ t('Create photo') }}
           </Button>
           <template v-else>
-            <p class="text-sm">
-              <span class="font-medium break-all">{{ result.name }}</span><br>
-              <span class="text-muted-foreground">{{ t('{width} × {height} px', photoPixels(spec)) }} · {{ formatSize(result.size) }}</span>
-            </p>
-            <Button as-child class="w-full">
-              <a :href="result.url" :download="result.name">
-                <Download />
-                {{ t('Download photo') }}
-              </a>
-            </Button>
+            <div class="space-y-2">
+              <h3 class="text-sm font-semibold">
+                {{ t('For an online application') }}
+              </h3>
+              <p class="text-sm">
+                <span class="font-medium break-all">{{ result.photo.name }}</span><br>
+                <span class="text-muted-foreground">{{ t('{width} × {height} px', photoPixels(spec)) }} · {{ formatSize(result.photo.size) }}</span>
+              </p>
+              <Button as-child class="w-full">
+                <a :href="result.photo.url" :download="result.photo.name">
+                  <Download />
+                  {{ t('Download photo') }}
+                </a>
+              </Button>
+            </div>
+            <div class="space-y-2 border-t pt-4">
+              <h3 class="text-sm font-semibold">
+                {{ t('To print') }}
+              </h3>
+              <img :src="result.sheet.url" :alt="t('Print sheet with {count} copies of your photo', { count: layout.copies.length })" class="w-full rounded border">
+              <p class="text-muted-foreground text-sm">
+                {{ t('{count} copies on a {size} print · {fileSize}', { count: layout.copies.length, size: t(spec.sheet.name), fileSize: formatSize(result.sheet.size) }) }}
+              </p>
+              <Button as-child variant="outline" class="w-full">
+                <a :href="result.sheet.url" :download="result.sheet.name">
+                  <Printer />
+                  {{ t('Download print sheet') }}
+                </a>
+              </Button>
+              <p class="text-muted-foreground text-xs">
+                {{ t('Order it as a {size} print from a pharmacy or photo lab, on photo paper and at full size, with no cropping or borders added. Then cut along the grey lines.', { size: t(spec.sheet.name) }) }}
+              </p>
+            </div>
           </template>
           <p class="text-muted-foreground text-xs">
             {{ t('Officials also check your expression, lighting and glasses, and how recent the photo is.') }}

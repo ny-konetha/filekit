@@ -10,7 +10,7 @@ useInfoPageSeo(
 )
 
 // Update when this policy changes
-const LAST_UPDATED = t('21 December 2026')
+const LAST_UPDATED = t('26 December 2026')
 
 const browserTools = tools.filter(tool => tool.runs === 'browser')
 const serverTools = tools.filter(tool => tool.runs === 'server')
@@ -58,6 +58,9 @@ const serverTools = tools.filter(tool => tool.runs === 'server')
         </li>
         <li>
           {{ t('Files over 4 MB, and results over 4 MB, are too big to send in one request. They pass through private, temporary storage (Amazon S3, also in Singapore) instead. An uploaded file is deleted as soon as it has been read for processing. A result is stored so your browser can download it, through a private link that stops working after 15 minutes. Results, and any upload that was never processed, are then deleted automatically, normally within two days.') }}
+        </li>
+        <li>
+          {{ t('The passport photo tools send only a reduced copy of your photo. They find where your face is (the position of your eyes, nose, mouth and chin) and the outline of your head, only to size and place the photo. They don\'t recognize or identify anyone: no face template or other biometric data is created or kept, and the copy is deleted as soon as it has been measured.') }}
         </li>
         <li>
           {{ t('No person looks at your files, and they are not used for any other purpose, such as training AI models or advertising.') }}

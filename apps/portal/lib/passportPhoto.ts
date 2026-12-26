@@ -4,10 +4,16 @@
 //
 // Head size is measured from the bottom of the chin to the top of the head (hair
 // included). The tool aims for the middle of each allowed range.
+//
+// Only cropping and scaling: the US and Australia reject photos whose background (or
+// anything else) has been edited, so people take the photo against a plain light wall
+// and it stays as it is. Canada (commercial photographers only) and the UK (no editing,
+// not even cropping, for online applications) can't use a tool like this, so they're
+// not offered.
 
 import { msg } from '@/lib/i18n'
 
-export type PhotoSpecId = 'us' | 'ca' | 'au' | 'uk'
+export type PhotoSpecId = 'us' | 'au'
 
 export interface PhotoSpec {
   id: PhotoSpecId
@@ -16,8 +22,8 @@ export interface PhotoSpec {
   heightMm: number
   headMm: [number, number] // allowed chin-to-crown range
   topMm: number // space above the head, chosen so the eyes land where the rules want them
-  background: string
   source: string // the official rules
+  sheet: { name: string, widthMm: number, heightMm: number } // the print size copies go on; name: msg()
 }
 
 // Checked on the governments' own pages (December 2026). Keep the sources current.
@@ -32,18 +38,8 @@ export const PHOTO_SPECS: PhotoSpec[] = [
     heightMm: 51,
     headMm: [25, 35],
     topMm: 4,
-    background: '#ffffff',
     source: 'https://travel.state.gov/en/passports/apply/help/photos.html',
-  },
-  {
-    id: 'ca',
-    name: msg('Canadian passport'),
-    widthMm: 50,
-    heightMm: 70,
-    headMm: [31, 36],
-    topMm: 7,
-    background: '#ffffff',
-    source: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/canadian-passports/photos.html',
+    sheet: { name: msg('4 × 6 in'), widthMm: 152.4, heightMm: 101.6 },
   },
   {
     // 35–40 × 45–50 mm: the smallest, as photo booths and labs print it
@@ -53,19 +49,8 @@ export const PHOTO_SPECS: PhotoSpec[] = [
     heightMm: 45,
     headMm: [32, 36],
     topMm: 4,
-    background: '#ffffff',
     source: 'https://www.passports.gov.au/help/passport-photos',
-  },
-  {
-    // Light grey or cream: 5–10% grey is what photographers are told to use
-    id: 'uk',
-    name: msg('UK passport'),
-    widthMm: 35,
-    heightMm: 45,
-    headMm: [29, 34],
-    topMm: 5,
-    background: '#ebebeb',
-    source: 'https://www.gov.uk/photos-for-passports/photo-requirements',
+    sheet: { name: msg('10 × 15 cm'), widthMm: 150, heightMm: 100 },
   },
 ]
 
@@ -152,6 +137,26 @@ export function placePhoto(spec: PhotoSpec, head: HeadPosition, adjust: Adjustme
   }
 }
 
+/**
+ * Whether the source photo covers the whole passport photo. If it doesn't, the gap
+ * would have to be filled with something that isn't in the photo, which isn't allowed:
+ * the page asks people to zoom in or move the photo instead.
+ */
+export function fillsPhoto(spec: PhotoSpec, head: HeadPosition, adjust: Adjustment, source: { width: number, height: number }): boolean {
+  const place = placePhoto(spec, head, adjust)
+  const { width, height } = photoPixels(spec)
+  const cos = Math.cos(-place.rotate)
+  const sin = Math.sin(-place.rotate)
+  // Each corner of the passport photo, back in the source photo's pixels
+  return [[0, 0], [width, 0], [0, height], [width, height]].every(([u, v]) => {
+    const dx = u! - place.x
+    const dy = v! - place.y
+    const x = (dx * cos - dy * sin) / place.scale + place.sourceX
+    const y = (dx * sin + dy * cos) / place.scale + place.sourceY
+    return x >= -0.5 && y >= -0.5 && x <= source.width + 0.5 && y <= source.height + 0.5
+  })
+}
+
 /** The head's size in the passport photo, in mm, and whether the rules allow it. */
 export function headSize(spec: PhotoSpec, head: HeadPosition, adjust: Adjustment = NO_ADJUSTMENT) {
   const mm = (head.chin - head.crown) * placePhoto(spec, head, adjust).scale / PX_PER_MM
@@ -165,4 +170,39 @@ export const MAX_ENLARGEMENT = 1.6
 export function guessCrown(eyesY: number, chin: number): number {
   // The eyes are about halfway down the head, a little lower with hair
   return eyesY - (chin - eyesY) * 1.1
+}
+
+// Print sheets: copies of the photo on the standard print size, to order from a pharmacy
+// or photo lab. A white margin keeps labs' slight trimming off the photos, and the gaps
+// between them hold the cut lines.
+export const SHEET_DPI = 300 // what labs print at
+export const SHEET_MARGIN_MM = 3
+export const SHEET_GAP_MM = 3
+
+export interface SheetLayout {
+  widthMm: number
+  heightMm: number
+  copies: { x: number, y: number }[] // each photo's top-left corner, in mm
+}
+
+/** As many copies as fit on the spec's sheet, either way round, centered. */
+export function sheetLayout(spec: PhotoSpec): SheetLayout {
+  const { widthMm, heightMm } = spec.sheet
+  const fit = (sheetWidth: number, sheetHeight: number): SheetLayout => {
+    const count = (room: number, size: number) =>
+      Math.max(0, Math.floor((room - 2 * SHEET_MARGIN_MM + SHEET_GAP_MM) / (size + SHEET_GAP_MM)))
+    const columns = count(sheetWidth, spec.widthMm)
+    const rows = count(sheetHeight, spec.heightMm)
+    const left = (sheetWidth - (columns * (spec.widthMm + SHEET_GAP_MM) - SHEET_GAP_MM)) / 2
+    const top = (sheetHeight - (rows * (spec.heightMm + SHEET_GAP_MM) - SHEET_GAP_MM)) / 2
+    const copies = []
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++)
+        copies.push({ x: left + column * (spec.widthMm + SHEET_GAP_MM), y: top + row * (spec.heightMm + SHEET_GAP_MM) })
+    }
+    return { widthMm: sheetWidth, heightMm: sheetHeight, copies }
+  }
+  const wide = fit(Math.max(widthMm, heightMm), Math.min(widthMm, heightMm))
+  const tall = fit(Math.min(widthMm, heightMm), Math.max(widthMm, heightMm))
+  return tall.copies.length > wide.copies.length ? tall : wide
 }

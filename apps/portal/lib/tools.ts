@@ -151,11 +151,33 @@ export const tools: Tool[] = [
     group: 'Image',
     runs: 'server',
     title: msg('Passport Photo Maker'),
-    description: msg('Make a passport photo at the official size for the US, Canada, Australia or the UK.'),
-    keywords: msg('passport photo, 2x2 photo, visa photo, id photo, us passport, canada, australia, uk, photo size'),
-    seoTitle: msg('Passport Photo Maker: Free 2x2 and 35x45 mm Photos Online'),
+    description: msg('Make a US 2x2 or Australian passport photo at the official size.'),
+    keywords: msg('passport photo, id photo, passport picture, photo for passport, passport photo size, print passport photo'),
+    seoTitle: msg('Free Passport Photo Maker Online: Size, Crop, Print'),
     seoDescription:
-      msg('Make a passport photo online for free in US 2x2 in, Canadian, Australian and UK sizes. The background is replaced and your head sized automatically.'),
+      msg('Make a passport photo online for free for the US or Australia. Your photo is cropped and your head sized automatically, ready to upload or print; nothing else is changed.'),
+  },
+  {
+    to: '/image/us-passport-photo',
+    group: 'Image',
+    runs: 'server',
+    title: msg('US Passport Photo'),
+    description: msg('Make a 2x2 inch US passport photo, ready to upload or print.'),
+    keywords: msg('us passport photo, 2x2 photo, 2x2 inch, 2 by 2 photo, american passport, passport renewal, 51x51 mm'),
+    seoTitle: msg('2x2 Passport Photo Maker: Free US Passport Photo'),
+    seoDescription:
+      msg('Make a 2x2 inch US passport photo online for free. Your head is sized to the State Department rules, ready for an online renewal or to print at a pharmacy.'),
+  },
+  {
+    to: '/image/australian-passport-photo',
+    group: 'Image',
+    runs: 'server',
+    title: msg('Australian Passport Photo'),
+    description: msg('Make a 35x45 mm Australian passport photo, with a print sheet of 6.'),
+    keywords: msg('australian passport photo, 35x45 photo, 35 x 45 mm, australia, aus passport, passport photo australia'),
+    seoTitle: msg('Australian Passport Photo Maker: Free 35x45 mm'),
+    seoDescription:
+      msg('Make an Australian passport photo online for free: 35 x 45 mm with your face the official size, plus a 10 x 15 cm print sheet with 6 copies for a photo lab.'),
   },
   {
     to: '/image/convert',

@@ -136,11 +136,89 @@ const toolFaqs: Record<string, ToolFaq> = {
     extra: [
       {
         question: msg('Will my photo be accepted?'),
-        answer: msg('The tool makes your photo the official size, with your head the right size and a plain background. Officials also check your expression, the lighting, glasses and how recent the photo is, so read your country\'s official rules before you apply.'),
+        answer: msg('The tool makes your photo the official size, with your head the right size. It doesn\'t change the background, because edited photos are rejected: the wall behind you must already be plain and light. Officials also check your expression, the lighting, glasses and how recent the photo is, so read your country\'s official rules before you apply.'),
       },
       {
         question: msg('What kind of photo should I start with?'),
-        answer: msg('Stand in front of a plain wall in even light, look straight at the camera with a neutral expression, and have someone take the photo from about 1.5 m (5 ft) away, with your head and shoulders in it.'),
+        answer: msg('Stand in front of a plain white or off-white wall in even light, with no shadows behind you. Look straight at the camera with a neutral expression, and have someone take the photo from about 1.5 m (5 ft) away, with your head, shoulders and some space above you in it.'),
+      },
+      {
+        question: msg('Can I take my own passport photo at home?'),
+        answer: msg('Yes, with a phone. Have someone else take it, though: selfies are usually rejected, because the camera is too close and makes the face look distorted. Use a plain white or off-white wall, light from the front and no shadows behind you.'),
+      },
+      {
+        question: msg('Why doesn\'t it change the background?'),
+        answer: msg('Because edited photos are rejected. The US and Australia don\'t accept photos whose background, or anything else, has been changed, so the tool only crops and scales your photo. Take it against a plain light wall and it will be fine as it is.'),
+      },
+      {
+        question: msg('How do I print my passport photo?'),
+        answer: msg('Download the print sheet and order it from a pharmacy or photo lab, most of which take uploads online: choose a 4 × 6 in print (10 × 15 cm in Australia) on photo paper, at full size with no cropping. Then cut along the grey lines. A lab print is the most reliable; check your country\'s rules before printing at home.'),
+      },
+      {
+        question: msg('Why are there only 2 photos on the US print sheet?'),
+        answer: msg('Two rows of 2-inch photos would fill the whole 4-inch height of the print, and labs trim a little off the edges, which could make the outer photos too small. With a white margin, 2 fit safely, and a US application needs only one.'),
+      },
+      {
+        question: msg('Can I use it for a Canadian or UK passport?'),
+        answer: msg('No. Canada requires photos taken by a commercial photographer, and the UK doesn\'t accept digital photos that have been cropped or edited. Follow those countries\' own instructions instead.'),
+      },
+      {
+        question: msg('Is my photo uploaded?'),
+        answer: msg('Only a reduced copy, to find your face and the top of your head; it\'s deleted straight away. The passport photo itself is made in your browser, from your full-size photo.'),
+      },
+    ],
+  },
+  '/image/us-passport-photo': {
+    limits: msg('One photo at a time, up to 50 MB.'),
+    extra: [
+      {
+        question: msg('What size is a US passport photo?'),
+        answer: msg('2 × 2 inches (51 × 51 mm). Your head, from the bottom of the chin to the top of the hair, must be 1 to 1 3/8 inches (25–35 mm), with your eyes 1 1/8 to 1 3/8 inches from the bottom of the photo. The tool sets this for you.'),
+      },
+      {
+        question: msg('Can I use it for an online passport renewal?'),
+        answer: msg('Yes. Download the photo, a square JPG at the official size, and upload it in your online renewal. The State Department checks it there, so make sure the background is plain and there are no shadows on your face.'),
+      },
+      {
+        question: msg('Can I wear glasses in a US passport photo?'),
+        answer: msg('No. Glasses aren\'t allowed in US passport photos, unless you can\'t take them off for medical reasons and include a signed statement from your doctor.'),
+      },
+      {
+        question: msg('Can I take my own passport photo at home?'),
+        answer: msg('Yes, with a phone. Have someone else take it, though: selfies are usually rejected, because the camera is too close and makes the face look distorted. Use a plain white or off-white wall, light from the front and no shadows behind you.'),
+      },
+      {
+        question: msg('How do I print my passport photo?'),
+        answer: msg('Download the print sheet and order it from a pharmacy or photo lab, most of which take uploads online: choose a 4 × 6 in print (10 × 15 cm in Australia) on photo paper, at full size with no cropping. Then cut along the grey lines. A lab print is the most reliable; check your country\'s rules before printing at home.'),
+      },
+      {
+        question: msg('Why are there only 2 photos on the US print sheet?'),
+        answer: msg('Two rows of 2-inch photos would fill the whole 4-inch height of the print, and labs trim a little off the edges, which could make the outer photos too small. With a white margin, 2 fit safely, and a US application needs only one.'),
+      },
+    ],
+  },
+  '/image/australian-passport-photo': {
+    limits: msg('One photo at a time, up to 50 MB.'),
+    extra: [
+      {
+        question: msg('What size is an Australian passport photo?'),
+        answer: msg('35–40 mm wide and 45–50 mm high, with the face 32–36 mm from the chin to the top of the head. The tool makes the most common size, 35 × 45 mm, with your face in the middle of that range.'),
+      },
+      {
+        question: msg('How many photos do I need for an Australian passport?'),
+        answer: msg('Usually two identical photos. The print sheet has 6 copies of the same photo on one 10 × 15 cm print, so you\'ll have spares. If you need a guarantor, they sign the back of one of them.'),
+      },
+      {
+        question: msg('Can I take my own passport photo at home?'),
+        answer: msg('Yes, with a phone. Have someone else take it, though: selfies are usually rejected, because the camera is too close and makes the face look distorted. Use a plain white or off-white wall, light from the front and no shadows behind you.'),
+      },
+      {
+        question: msg('How do I print my passport photo?'),
+        answer: msg('Download the print sheet and order it from a pharmacy or photo lab, most of which take uploads online: choose a 4 × 6 in print (10 × 15 cm in Australia) on photo paper, at full size with no cropping. Then cut along the grey lines. A lab print is the most reliable; check your country\'s rules before printing at home.'),
+      },
+      {
+        question: msg('Why doesn\'t it change the background?'),
+        answer: msg('Because edited photos are rejected. The US and Australia don\'t accept photos whose background, or anything else, has been changed, so the tool only crops and scales your photo. Take it against a plain light wall and it will be fine as it is.'),
       },
     ],
   },

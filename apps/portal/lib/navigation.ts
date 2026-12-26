@@ -33,6 +33,8 @@ const TOOL_ICONS: Record<string, Component> = {
   '/image/crop': Crop,
   '/image/remove-background': Eraser,
   '/image/passport-photo': UserRound,
+  '/image/us-passport-photo': UserRound,
+  '/image/australian-passport-photo': UserRound,
   '/image/to-excel': Sheet,
   '/image/to-word': FilePenLine,
   '/image/qr-code': QrCode,
@@ -70,7 +72,7 @@ const GROUPS: { title: ToolGroup, icon: Component }[] = [
 // A tool can be in two menus, where people may look for it in either
 const MENUS: Record<ToolGroup, { title: string, tools: string[] }[]> = {
   Image: [
-    { title: msg('Edit and create'), tools: ['/image/compress', '/image/resize', '/image/crop', '/image/remove-background', '/image/passport-photo', '/image/convert', '/image/heic-to-jpg', '/image/qr-code'] },
+    { title: msg('Edit and create'), tools: ['/image/compress', '/image/resize', '/image/crop', '/image/remove-background', '/image/passport-photo', '/image/us-passport-photo', '/image/australian-passport-photo', '/image/convert', '/image/heic-to-jpg', '/image/qr-code'] },
     { title: msg('To text and documents'), tools: ['/image/extract-text', '/image/jpg-to-pdf', '/image/to-pdf', '/image/to-text-pdf', '/image/to-word', '/image/to-excel'] },
   ],
   PDF: [
