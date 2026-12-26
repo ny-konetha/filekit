@@ -28,6 +28,7 @@ const YOU_GET = [
 
 const TIPS = [
   t('To make your iPhone save new photos as JPG, go to Settings › Camera › Formats and choose Most Compatible'),
+  t('On a Samsung Galaxy phone, turn off High efficiency pictures in the Camera app\'s settings to save new photos as JPG'),
   t('Want your photos in one PDF? Convert them here, then use JPG to PDF'),
   t('Need smaller photos? Use Compress Images or Resize Images'),
 ]
@@ -42,7 +43,7 @@ const TIPS = [
         {{ t('HEIC to JPG') }}
       </h1>
       <p class="text-muted-foreground">
-        {{ t('Convert iPhone HEIC photos to JPG online, for free. Turn many photos at once into JPGs that open everywhere: on Windows, Android and any website. It all happens in your browser, so your photos are never uploaded.') }}
+        {{ t('Convert HEIC photos from an iPhone or Samsung phone to JPG online, for free. Turn many photos at once into JPGs that open everywhere: on Windows, Android and any website. It all happens in your browser, so your photos are never uploaded.') }}
       </p>
     </header>
 
@@ -79,6 +80,8 @@ const TIPS = [
         </div>
       </div>
     </section>
+
+    <AboutFileTypes :slugs="['heic']" />
 
     <RelatedTools :tools="['/image/jpg-to-pdf', '/image/compress', '/image/resize', '/image/convert']" />
   </div>

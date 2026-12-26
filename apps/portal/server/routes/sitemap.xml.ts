@@ -1,11 +1,12 @@
 import { localePath, LOCALES } from '~/lib/i18n'
+import { openPaths } from '~/lib/openPages'
 import { guides, sitePages, tools } from '~/lib/tools'
 
 // Every public page in every language, for search engines, each with its
 // translations. New tools and guides in lib/tools.ts appear automatically.
 export default defineEventHandler((event) => {
   const base = useRuntimeConfig(event).public.siteUrl.replace(/\/$/, '')
-  const paths = ['/', ...tools.map(tool => tool.to), ...guides.map(guide => guide.to), ...sitePages.map(page => page.to)]
+  const paths = ['/', ...tools.map(tool => tool.to), ...guides.map(guide => guide.to), ...openPaths, ...sitePages.map(page => page.to)]
   const urls = LOCALES.flatMap(({ code }) => paths.map((path) => {
     const links = [
       ...LOCALES.map(l => [l.tag, localePath(path, l.code)]),

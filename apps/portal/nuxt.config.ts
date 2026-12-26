@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { localePath, LOCALES } from './lib/i18n'
+import { openPaths } from './lib/openPages'
 import tailwindcss from '@tailwindcss/vite'
 
 // pdf.js (PDF to Images) loads character maps, standard fonts, colour profiles
@@ -77,7 +78,8 @@ export default defineNuxtConfig({
   nitro: {
     publicAssets: pdfjsAssets,
     prerender: {
-      routes: ['/sitemap.xml', '/robots.txt', ...LOCALES.map(l => localePath('/', l.code))],
+      // The file type pages (/open/heic) come from one dynamic page: list them, in every language
+      routes: ['/sitemap.xml', '/robots.txt', ...LOCALES.flatMap(l => ['/', ...openPaths].map(path => localePath(path, l.code)))],
       // Write pages as image/to-pdf.html, not image/to-pdf/index.html: static
       // hosts like Cloudflare Pages then serve /image/to-pdf without redirecting
       // to /image/to-pdf/, which matches the canonical URLs

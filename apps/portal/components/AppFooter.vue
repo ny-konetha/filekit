@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { localePath, t } from '@/lib/i18n'
 import { navigation } from '@/lib/navigation'
+import { openPages } from '@/lib/openPages'
 import { guides, SITE_NAME, sitePages } from '@/lib/tools'
 
 const year = new Date().getFullYear()
@@ -41,6 +42,19 @@ const year = new Date().getFullYear()
           <li v-for="guide in guides" :key="guide.to">
             <NuxtLink :to="localePath(guide.to)" class="text-muted-foreground hover:text-foreground transition-colors">
               {{ t(guide.title) }}
+            </NuxtLink>
+          </li>
+        </ul>
+        <h2 class="pt-3 font-semibold">{{ t('Can\'t open a file?') }}</h2>
+        <ul class="space-y-2">
+          <li>
+            <NuxtLink :to="localePath('/open')" class="text-muted-foreground hover:text-foreground transition-colors">
+              {{ t('Open Any File') }}
+            </NuxtLink>
+          </li>
+          <li v-for="item in openPages" :key="item.slug">
+            <NuxtLink :to="localePath(`/open/${item.slug}`)" class="text-muted-foreground hover:text-foreground transition-colors">
+              {{ t(item.title) }}
             </NuxtLink>
           </li>
         </ul>

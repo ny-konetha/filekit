@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Search, X } from '@lucide/vue'
+import { FileSearch, Search, X } from '@lucide/vue'
 import { localePath, t } from '@/lib/i18n'
 import { navigation, withIcon } from '@/lib/navigation'
-import { searchTools } from '@/lib/toolSearch'
+import { OPEN_ANY_FILE, searchTools } from '@/lib/toolSearch'
 
 useHomeSeo()
 
@@ -10,6 +10,7 @@ const query = ref('')
 const inputRef = ref<HTMLInputElement | null>(null)
 const searching = computed(() => query.value.trim() !== '')
 const results = computed(() => searchTools(query.value).map(withIcon))
+const openAnyFile = withIcon(OPEN_ANY_FILE)
 const found = computed(() => results.value.length === 1 ? t('1 tool found') : t('{count} tools found', { count: results.value.length }))
 
 // What was typed before the page was ready (it's plain HTML until then)
@@ -71,6 +72,15 @@ async function openFirst() {
     </section>
 
     <template v-else>
+      <section class="space-y-4">
+        <h2 class="flex items-center gap-2 text-xl font-semibold">
+          <FileSearch class="size-5" />
+          {{ t('Can\'t open a file?') }}
+        </h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <ToolCard :item="openAnyFile" />
+        </div>
+      </section>
       <section v-for="group in navigation" :key="group.title" class="space-y-4">
         <h2 class="flex items-center gap-2 text-xl font-semibold">
           <component :is="group.icon" class="size-5" />

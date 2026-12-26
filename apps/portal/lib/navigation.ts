@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Landmark, Image, ImageDown, Images, LayoutGrid, Lock, LockOpen, Minimize2, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Smartphone, Sheet, Signature, Stamp, Table2, UserRound } from '@lucide/vue'
+import { ArrowRightLeft, BriefcaseBusiness, Combine, Crop, Eraser, FileDown, FileImage, FileInput, FileMinus, FileOutput, EyeOff, FilePen, FilePenLine, FileSearch, FileSpreadsheet, FileText, FileType, Hash, Mail, Landmark, Image, ImageDown, Images, LayoutGrid, Lock, LockOpen, Minimize2, Presentation, QrCode, RotateCw, Scaling, ScanText, Scissors, ScrollText, Smartphone, Sheet, Signature, Stamp, Table2, UserRound } from '@lucide/vue'
 import { msg } from '@/lib/i18n'
 import { findTool, type Tool, type ToolGroup, tools } from '@/lib/tools'
 
@@ -52,6 +52,9 @@ const TOOL_ICONS: Record<string, Component> = {
   '/pdf/from-word': FileInput,
   '/pdf/from-powerpoint': Presentation,
   '/pdf/from-excel': Table2,
+  '/pdf/from-document': FileType,
+  '/office/winmail-dat-opener': Mail,
+  '/open': FileSearch,
   '/pdf/extract-text': FileSearch,
   '/pdf/page-numbers': Hash,
   '/pdf/watermark': Stamp,
@@ -82,8 +85,9 @@ const MENUS: Record<ToolGroup, { title: string, tools: string[] }[]> = {
     { title: msg('Convert from PDF'), tools: ['/pdf/to-word', '/pdf/to-excel', '/pdf/to-jpg', '/pdf/to-images', '/pdf/extract-text'] },
   ],
   Office: [
-    { title: msg('To PDF'), tools: ['/pdf/from-word', '/pdf/from-powerpoint', '/pdf/from-excel'] },
+    { title: msg('To PDF'), tools: ['/pdf/from-word', '/pdf/from-powerpoint', '/pdf/from-excel', '/pdf/from-document'] },
     { title: msg('To Word or Excel'), tools: ['/pdf/to-word', '/pdf/to-excel', '/pdf/bank-statement-to-excel', '/image/to-word', '/image/to-excel'] },
+    { title: msg('Email'), tools: ['/office/winmail-dat-opener'] },
   ],
 }
 

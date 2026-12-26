@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { CloudUpload } from '@lucide/vue'
 import { useDropZone } from '@vueuse/core'
+import { takeHandoff } from '@/lib/fileHandoff'
 import { t } from '@/lib/i18n'
 
 // Reusable file picker: drag & drop, click to browse, or paste.
 // Single mode emits `select` with one file; `multiple` mode emits `selectMany`.
+// A file sent from Open Any File (lib/fileHandoff.ts) is picked up as if dropped.
 const props = withDefaults(defineProps<{
-  accept: string[] // MIME types or extensions, e.g. ['image/png', 'image/jpeg', '.heic']
+  accept: string[] // MIME types or extensions, e.g. ['image/png', 'image/jpeg', '.heic']; ['*'] for any file
   maxSize?: number // bytes, per file
   hint?: string
   disabled?: boolean
@@ -33,7 +35,7 @@ function formatSize(bytes: number) {
 function validate(file: File): string | null {
   // Extensions (".heic") match by name, for files the browser gives no MIME type
   const name = file.name.toLowerCase()
-  const accepted = props.accept.some(type => type.startsWith('.') ? name.endsWith(type) : type === file.type)
+  const accepted = props.accept.some(type => type === '*' || (type.startsWith('.') ? name.endsWith(type) : type === file.type))
   if (!accepted)
     return t('Unsupported file type{type}.', { type: file.type ? ` (${file.type})` : '' })
   if (file.size > props.maxSize)
@@ -95,7 +97,13 @@ function onPaste(event: ClipboardEvent) {
     handleFiles(files)
   }
 }
-onMounted(() => window.addEventListener('paste', onPaste))
+const route = useRoute()
+onMounted(() => {
+  window.addEventListener('paste', onPaste)
+  const handed = takeHandoff(route.path)
+  if (handed)
+    nextTick(() => handleFiles(handed))
+})
 onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 </script>
 
@@ -130,7 +138,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
       ref="inputRef"
       type="file"
       class="hidden"
-      :accept="accept.join(',')"
+      :accept="accept.includes('*') ? undefined : accept.join(',')"
       :multiple="multiple"
       @change="onInputChange"
     >

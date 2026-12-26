@@ -1,10 +1,12 @@
-"""Word, PowerPoint and Excel documents to PDF with LibreOffice.
+"""Word, PowerPoint and Excel documents, and OpenDocument, RTF, Pages and Numbers ones,
+to PDF with LibreOffice.
 
 The documents come from anyone, and an office file can ask for other files or
 web addresses to be put in it, run macros, and so on. So:
 
-- Only real Word, PowerPoint and Excel files are opened, each with its own import filter: a
-  web page or other format renamed to .doc never reaches LibreOffice.
+- Only real Word, PowerPoint, Excel, OpenDocument, RTF, Pages and Numbers files are opened,
+  each with its own import filter: a web page or other format renamed to .doc never
+  reaches LibreOffice.
 - Word files with web pages embedded in them ("altChunk") are refused: LibreOffice
   would load pictures from this server's disk into those.
 - Other files embedded in a document are left out: their preview pictures are shown.
@@ -153,19 +155,59 @@ EXCEL = Format(
 WORKSHEET_TYPE = f"{OPENXML}.spreadsheetml.worksheet+xml"
 
 
+@dataclass(frozen=True)
+class Document:
+  """OpenDocument, RTF, Pages or Numbers: one format each, with nothing to take out."""
+  extension: str
+  import_filter: str
+  export_filter: str
+
+
+ODT = Document("odt", "writer8", WORD.export_filter)
+ODS = Document("ods", "calc8", EXCEL.export_filter)
+ODP = Document("odp", "impress8", POWERPOINT.export_filter)
+RTF = Document("rtf", "Rich Text Format", WORD.export_filter)
+PAGES = Document("pages", "Apple Pages", WORD.export_filter)
+NUMBERS = Document("numbers", "Apple Numbers", EXCEL.export_filter)
+
+# An OpenDocument file says what it is in its first part, "mimetype" (templates too)
+OPENDOCUMENT = "application/vnd.oasis.opendocument"
+OPENDOCUMENT_KINDS = {
+    f"{OPENDOCUMENT}.text": ODT, f"{OPENDOCUMENT}.text-template": ODT,
+    f"{OPENDOCUMENT}.spreadsheet": ODS, f"{OPENDOCUMENT}.spreadsheet-template": ODS,
+    f"{OPENDOCUMENT}.presentation": ODP, f"{OPENDOCUMENT}.presentation-template": ODP,
+}
+
+DOCUMENT_NOT_VALID = (
+    "Could not read this document. Is it a valid OpenDocument (.odt, .ods, .odp), RTF, Pages or Numbers file?"
+)
+DOCUMENT_HAS_PASSWORD = "This document is password-protected. Remove the password and try again."
+KEYNOTE = (
+    "Keynote presentations can't be converted yet. Open it in Keynote or at icloud.com, "
+    "and export it as PowerPoint or PDF."
+)
+
+
 # ---------- What was uploaded ----------
+
+def _part_names(package: zipfile.ZipFile, not_valid: str) -> list[str]:
+  """The names of a ZIP file's parts, in lower case, if it isn't too big to open."""
+  parts = package.infolist()
+  names = [part.filename.lower().lstrip("/") for part in parts]
+  if len(parts) > MAX_PARTS or sum(part.file_size for part in parts) > MAX_UNPACKED_BYTES:
+    raise OfficeConvertError(TOO_COMPLEX)
+  # Two parts with one name: what's checked here may not be what LibreOffice opens
+  if len(set(names)) != len(names) or EMPTY_PART in names:
+    raise OfficeConvertError(not_valid)
+  return names
+
 
 def _checked_package(data: bytes, kind: Format, fit_columns: bool = False) -> bytes:
   """A .docx, .pptx or .xlsx that is safe to open: checked, and without its embedded files."""
   try:
     with zipfile.ZipFile(io.BytesIO(data)) as package:
       parts = package.infolist()
-      names = [part.filename.lower().lstrip("/") for part in parts]
-      if len(parts) > MAX_PARTS or sum(part.file_size for part in parts) > MAX_UNPACKED_BYTES:
-        raise OfficeConvertError(TOO_COMPLEX)
-      # Two parts with one name: what's checked here may not be what LibreOffice opens
-      if len(set(names)) != len(names) or EMPTY_PART in names:
-        raise OfficeConvertError(kind.not_valid)
+      names = _part_names(package, kind.not_valid)
 
       types = ElementTree.fromstring(package.read("[Content_Types].xml"))
       if not any(element.get("ContentType") in kind.main_types for element in types):
@@ -248,16 +290,78 @@ def _checked_ole(data: bytes, kind: Format, fit_columns: bool = False) -> bytes:
   return copy.getvalue()
 
 
+def _document_kind(data: bytes, filename: str) -> Document:
+  """What an uploaded OpenDocument, RTF, Pages or Numbers file is, from its contents."""
+  if data.startswith(b"{\\rtf"):
+    return RTF
+  if not data.startswith(b"PK"):
+    raise OfficeConvertError(DOCUMENT_NOT_VALID)
+  extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+  try:
+    with zipfile.ZipFile(io.BytesIO(data)) as package:
+      names = _part_names(package, DOCUMENT_NOT_VALID)
+      if "mimetype" in names:
+        kind = OPENDOCUMENT_KINDS.get(package.read("mimetype").decode("ascii", "replace").strip())
+        if not kind:
+          raise OfficeConvertError(DOCUMENT_NOT_VALID)
+        if b"encryption-data" in package.read("META-INF/manifest.xml"):
+          raise OfficeConvertError(DOCUMENT_HAS_PASSWORD)
+        return kind
+  except OfficeConvertError:
+    raise
+  except Exception as exc:
+    raise OfficeConvertError(DOCUMENT_NOT_VALID) from exc
+
+  # Pages, Numbers and Keynote since 2013: Index/*.iwa, or all of it in Index.zip.
+  # Before: index.xml (Pages, Numbers) or index.apxl (Keynote)
+  if not any(name.startswith("index/") or name in ("index.zip", "index.xml", "index.xml.gz") for name in names):
+    if "index.apxl" in names or "index.apxl.gz" in names:
+      raise OfficeConvertError(KEYNOTE)
+    raise OfficeConvertError(DOCUMENT_NOT_VALID)
+  if extension == "key" or any(name.startswith(("index/slide", "index/templateslide")) for name in names):
+    raise OfficeConvertError(KEYNOTE)
+  if extension in ("pages", "numbers"):
+    return PAGES if extension == "pages" else NUMBERS
+  return NUMBERS if any(name.startswith("index/tables/") for name in names) else PAGES
+
+
 # ---------- Converting ----------
 
 def to_pdf(data: bytes, kind: Format, fit_columns: bool = False) -> bytes:
   """`fit_columns` makes the columns of each Excel sheet fit on the page."""
   deadline = time.monotonic() + TIMEOUT_SECONDS
   if data.startswith(b"PK"):
-    return _convert(_checked_package(data, kind, fit_columns), kind, False, deadline)
-  if data.startswith(olefile.MAGIC):
-    return _convert(_checked_ole(data, kind, fit_columns), kind, True, deadline)
-  raise OfficeConvertError(kind.not_valid)
+    data, old = _checked_package(data, kind, fit_columns), False
+  elif data.startswith(olefile.MAGIC):
+    data, old = _checked_ole(data, kind, fit_columns), True
+  else:
+    raise OfficeConvertError(kind.not_valid)
+  return _convert(
+      data,
+      extension=kind.old_extension if old else kind.extension,
+      import_filter=kind.old_import_filter if old else kind.import_filter,
+      export_filter=kind.export_filter,
+      active_content=not old or kind.old_charts_are_active,
+      not_valid=kind.not_valid,
+      deadline=deadline,
+  )
+
+
+def document_to_pdf(data: bytes, filename: str) -> bytes:
+  """An OpenDocument, RTF, Pages or Numbers file to PDF. `filename` tells Pages from
+  Numbers when the contents don't."""
+  deadline = time.monotonic() + TIMEOUT_SECONDS
+  kind = _document_kind(data, filename)
+  # Off for all of these: their charts come with pictures of themselves
+  return _convert(
+      data,
+      extension=kind.extension,
+      import_filter=kind.import_filter,
+      export_filter=kind.export_filter,
+      active_content=False,
+      not_valid=DOCUMENT_NOT_VALID,
+      deadline=deadline,
+  )
 
 
 def _end_helpers(group: int) -> None:
@@ -270,7 +374,16 @@ def _end_helpers(group: int) -> None:
       os.waitpid(-group, 0)
 
 
-def _convert(data: bytes, kind: Format, old: bool, deadline: float) -> bytes:
+def _convert(
+    data: bytes,
+    *,
+    extension: str,
+    import_filter: str,
+    export_filter: str,
+    active_content: bool,
+    not_valid: str,
+    deadline: float,
+) -> bytes:
   soffice = shutil.which("soffice")
   if not soffice:
     raise ConverterMissing("LibreOffice isn't installed here. Run this service from its Docker image.")
@@ -281,10 +394,10 @@ def _convert(data: bytes, kind: Format, old: bool, deadline: float) -> bytes:
     settings = work / "profile" / "user"
     settings.mkdir(parents=True)
     profile = PROFILE.read_text(encoding="utf-8")
-    if not old or kind.old_charts_are_active:
+    if active_content:
       profile = profile.replace(ACTIVE_CONTENT_OFF, ACTIVE_CONTENT_ON)
     (settings / "registrymodifications.xcu").write_text(profile, encoding="utf-8")
-    source = work / f"document.{kind.old_extension if old else kind.extension}"
+    source = work / f"document.{extension}"
     source.write_bytes(data)
 
     process = subprocess.Popen(
@@ -292,8 +405,8 @@ def _convert(data: bytes, kind: Format, old: bool, deadline: float) -> bytes:
             soffice,
             f"-env:UserInstallation={(work / 'profile').as_uri()}",
             "--headless", "--norestore", "--nolockcheck",
-            f"--infilter={kind.old_import_filter if old else kind.import_filter}",
-            "--convert-to", f"pdf:{kind.export_filter}",
+            f"--infilter={import_filter}",
+            "--convert-to", f"pdf:{export_filter}",
             "--outdir", str(work),
             str(source),
         ],
@@ -317,5 +430,5 @@ def _convert(data: bytes, kind: Format, old: bool, deadline: float) -> bytes:
     if process.returncode != 0 or not result.exists() or not result.stat().st_size:
       # LibreOffice's own words, which don't include the document's
       logger.warning("LibreOffice failed (%s): %s", process.returncode, output[-500:].decode(errors="replace"))
-      raise OfficeConvertError(kind.not_valid)
+      raise OfficeConvertError(not_valid)
     return result.read_bytes()

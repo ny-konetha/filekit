@@ -195,11 +195,11 @@ export const tools: Tool[] = [
     group: 'Image',
     runs: 'browser',
     title: msg('HEIC to JPG'),
-    description: msg('Turn iPhone HEIC photos into JPGs that open everywhere.'),
+    description: msg('Turn HEIC photos from an iPhone or Samsung phone into JPGs that open everywhere.'),
     keywords: msg('heic to jpeg, heif to jpg, iphone photo to jpg, convert heic, open heic on windows, heic converter'),
     seoTitle: msg('HEIC to JPG: Convert iPhone Photos to JPG Online, Free'),
     seoDescription:
-      msg('Convert HEIC to JPG online for free. Turn many iPhone photos into JPGs at once, right in your browser: your photos are never uploaded. No sign-up.'),
+      msg('Convert HEIC to JPG online for free. Turn many iPhone or Samsung photos into JPGs at once, right in your browser: your photos are never uploaded. No sign-up.'),
   },
   {
     to: '/image/to-pdf',
@@ -464,6 +464,28 @@ export const tools: Tool[] = [
     seoTitle: msg('Excel to PDF Converter: Fit Columns, XLSX & XLS, Free'),
     seoDescription:
       msg('Convert Excel to PDF online for free. All columns fit on the page, and charts, colours and number formats are kept. No sign-up, no watermarks.'),
+  },
+  {
+    to: '/pdf/from-document',
+    group: 'Office',
+    runs: 'server',
+    title: msg('Pages, ODT & RTF to PDF'),
+    description: msg('Convert Pages, Numbers, OpenDocument (ODT, ODS, ODP) and RTF files to PDF.'),
+    keywords: msg('pages to pdf, numbers to pdf, odt to pdf, ods to pdf, odp to pdf, rtf to pdf, opendocument, libreoffice, apple, iwork'),
+    seoTitle: msg('Pages, ODT & RTF to PDF Converter, Free'),
+    seoDescription:
+      msg('Convert Pages, Numbers, ODT, ODS, ODP and RTF files to PDF online for free, without Apple\'s apps or LibreOffice. No sign-up, no watermarks.'),
+  },
+  {
+    to: '/office/winmail-dat-opener',
+    group: 'Office',
+    runs: 'browser',
+    title: msg('Winmail.dat Opener'),
+    description: msg('Get the attachments and message out of a winmail.dat file from Outlook.'),
+    keywords: msg('winmail.dat, tnef, outlook attachment, att00001.dat, email attachment, open dat file'),
+    seoTitle: msg('Winmail.dat Opener: Get Your Attachments, Free'),
+    seoDescription:
+      msg('Open a winmail.dat file online for free and download the attachments inside, plus the message text. It works in your browser, so the email is never uploaded.'),
   },
   {
     to: '/pdf/to-word',

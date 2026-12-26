@@ -1,8 +1,20 @@
 // Finds tools by what people call them: "shrink" finds Compress PDF. Runs in the
 // browser, so nothing typed is sent anywhere.
 
-import { t } from '@/lib/i18n'
+import { msg, t } from '@/lib/i18n'
 import { type Tool, tools } from '@/lib/tools'
+
+/** Open Any File (/open) isn't a tool, but people look for it the same way */
+export const OPEN_ANY_FILE: Tool = {
+  to: '/open',
+  group: 'Office',
+  runs: 'browser',
+  title: msg('Open Any File'),
+  description: msg('Can\'t open a file? Find out what it really is and how to open it.'),
+  keywords: msg('what is this file, open file, unknown file, file type, identify file, no extension, file extension, can\'t open, dat file, winmail.dat, heic, webp, avif, pages, numbers, keynote, odt, rtf, raw'),
+  seoTitle: '',
+  seoDescription: '',
+}
 
 // Words that don't tell tools apart: English and Spanish (without accents)
 const FILLER = new Set(('a an and the my your to into from in on of for with how can i do make file files online free tool'
@@ -91,7 +103,7 @@ export function searchTools(query: string): Tool[] {
   if (!words.length)
     return []
 
-  const entries = tools.map(entryFor)
+  const entries = [...tools, OPEN_ANY_FILE].map(entryFor)
   for (const allowTypos of [false, true]) {
     const found = entries
       .map(entry => ({ tool: entry.tool, score: score(entry, words, allowTypos) }))

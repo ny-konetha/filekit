@@ -115,7 +115,7 @@ const toolFaqs: Record<string, ToolFaq> = {
     extra: [
       {
         question: msg('What is a HEIC file?'),
-        answer: msg('HEIC is the format iPhones save photos in. It keeps photos small, but Windows, many websites and older devices can\'t open it. JPG opens everywhere.'),
+        answer: msg('HEIC is the format iPhones save photos in, and some Android phones too, such as Samsung Galaxy phones with High efficiency pictures turned on. It keeps photos small, but Windows, many websites and older devices can\'t open it. JPG opens everywhere.'),
       },
       {
         question: msg('Will my photos lose quality?'),
@@ -126,8 +126,8 @@ const toolFaqs: Record<string, ToolFaq> = {
         answer: msg('Yes. Converting removes the hidden details stored with a photo, such as where it was taken and which camera took it. The picture itself stays the same.'),
       },
       {
-        question: msg('How do I stop my iPhone from saving HEIC photos?'),
-        answer: msg('Go to Settings › Camera › Formats and choose Most Compatible. New photos are then saved as JPG; photos you already have stay HEIC.'),
+        question: msg('How do I stop my phone from saving HEIC photos?'),
+        answer: msg('On an iPhone, go to Settings › Camera › Formats and choose Most Compatible. On a Samsung Galaxy phone, turn off High efficiency pictures in the Camera app\'s settings. New photos are then saved as JPG; photos you already have stay HEIC.'),
       },
     ],
   },
@@ -661,6 +661,44 @@ const toolFaqs: Record<string, ToolFaq> = {
       {
         question: msg('Can I convert a Word file with a password?'),
         answer: msg('Not directly. Open it in Word, remove the password under File, Info, Protect Document, save it, and convert it. You can then add a password to the PDF with Protect PDF.'),
+      },
+    ],
+  },
+  '/pdf/from-document': {
+    limits: msg('One file at a time, up to 50 MB: Pages, Numbers, ODT, ODS, ODP or RTF.'),
+    extra: [
+      {
+        question: msg('Will the PDF look exactly like my document?'),
+        answer: msg('Usually close. Fonts the server doesn\'t have are replaced by similar free ones, so some text may look a little different. Check the PDF before you send it.'),
+      },
+      {
+        question: msg('How well do Numbers spreadsheets convert?'),
+        answer: msg('The tables and their values come across, but some formatting may not: currency symbols, for example, can be lost. For an exact copy, export the PDF from Numbers or at icloud.com.'),
+      },
+      {
+        question: msg('Can it convert Keynote presentations?'),
+        answer: msg('Not yet. Export them as PowerPoint or PDF from Keynote, or at icloud.com.'),
+      },
+      {
+        question: msg('My file has no extension, or the wrong one. Will it work?'),
+        answer: msg('Usually, yes: what the file is comes from its contents, not its name.'),
+      },
+    ],
+  },
+  '/office/winmail-dat-opener': {
+    limits: msg('One winmail.dat file at a time, up to 500 MB.'),
+    extra: [
+      {
+        question: msg('Why did I get a winmail.dat file?'),
+        answer: msg('The sender\'s Outlook sent the email in its own Rich Text format. Outlook reads it, but other email apps show everything Outlook packed inside as one file called winmail.dat, sometimes ATT00001.dat.'),
+      },
+      {
+        question: msg('The file has no attachments. Why?'),
+        answer: msg('Some winmail.dat files only hold the message\'s formatting. If there\'s message text, you can still download it here.'),
+      },
+      {
+        question: msg('How do I stop getting winmail.dat files?'),
+        answer: msg('Ask the sender to send emails to you in HTML or plain text format instead of Rich Text. The attachments then arrive as normal files.'),
       },
     ],
   },

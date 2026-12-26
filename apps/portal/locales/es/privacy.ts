@@ -53,4 +53,5 @@ export default {
   'or see our': 'o visita nuestra',
   'contact page': 'página de contacto',
   'The rules for using the tools are in our': 'Las normas para usar las herramientas están en nuestras',
+  'works in your browser too: it reads the first bytes of your file on your device to tell what kind of file it is, and the file is never uploaded. If you then choose a tool to convert it, that tool handles it as described on this page.': 'también funciona en tu navegador: lee los primeros bytes de tu archivo en tu dispositivo para saber qué tipo de archivo es, y el archivo nunca se sube. Si después eliges una herramienta para convertirlo, esa herramienta lo trata como se describe en esta página.',
 }

@@ -44,5 +44,7 @@ const process = computed(() => {
         <QualityField v-if="format !== 'image/png'" v-model="quality" :disabled="disabled" />
       </template>
     </ImageBrowserTool>
+
+    <AboutFileTypes :slugs="['webp', 'avif', 'heic']" />
   </div>
 </template>

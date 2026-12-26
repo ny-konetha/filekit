@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Menu } from '@lucide/vue'
+import { FileSearch, Menu } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import {
   NavigationMenu,
@@ -8,6 +8,7 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
+  navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu'
 import {
   Sheet,
@@ -62,6 +63,12 @@ watch(() => route.path, () => {
               </div>
             </NavigationMenuContent>
           </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NuxtLink :to="localePath('/open')" :class="navigationMenuTriggerStyle()" active-class="bg-accent/50">
+              <FileSearch class="mr-1.5 size-4" />
+              {{ t('Open Any File') }}
+            </NuxtLink>
+          </NavigationMenuItem>
         </NavigationMenuList>
       </NavigationMenu>
 
@@ -83,6 +90,14 @@ watch(() => route.path, () => {
             <SheetDescription class="sr-only">{{ t('Site navigation') }}</SheetDescription>
           </SheetHeader>
           <nav class="space-y-6 overflow-y-auto px-4 pb-6">
+            <NuxtLink
+              :to="localePath('/open')"
+              class="hover:bg-accent flex items-center gap-2 rounded-md px-2 py-2 font-semibold"
+              active-class="bg-accent"
+            >
+              <FileSearch class="size-4" />
+              {{ t('Open Any File') }}
+            </NuxtLink>
             <div v-for="menu in menus" :key="menu.title" class="space-y-3">
               <div class="flex items-center gap-2 px-2 font-semibold">
                 <component :is="menu.icon" class="size-4" />

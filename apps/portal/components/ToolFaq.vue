@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
-import { toolFaq } from '@/lib/faq'
+import { type Faq, toolFaq } from '@/lib/faq'
 import { localePath, t } from '@/lib/i18n'
 
-// Questions and answers under a tool. They are in the page's HTML (closed
-// <details> still count for search engines) and given as FAQPage data too.
+// Questions and answers under a tool (or other page: `items`). They are in the page's
+// HTML (closed <details> still count for search engines) and given as FAQPage data too.
 
-const props = defineProps<{ path: string }>()
+const props = defineProps<{ path?: string, items?: Faq[] }>()
 
-const faq = toolFaq(props.path)
+const faq = props.items ?? toolFaq(props.path!)
 
 useHead({
   script: [{

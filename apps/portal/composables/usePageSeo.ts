@@ -1,4 +1,5 @@
 import { localePath, locale, LOCALES, t } from '@/lib/i18n'
+import type { OpenPage } from '@/lib/openPages'
 import { findGuide, findTool, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from '@/lib/tools'
 
 interface PageSeo {
@@ -110,6 +111,39 @@ export function useGuideSeo(path: string) {
         'itemListElement': [
           { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}${localePath('/')}` },
           { '@type': 'ListItem', 'position': 2, 'name': t(guide.title), 'item': url },
+        ],
+      },
+    ],
+  })
+}
+
+/** SEO for a page about a kind of file (/open/heic), from lib/openPages.ts. */
+export function useOpenPageSeo(page: OpenPage) {
+  const base = siteUrl()
+  const path = `/open/${page.slug}`
+  const url = `${base}${localePath(path)}`
+  usePageSeo({
+    path,
+    title: t(page.seoTitle),
+    description: t(page.seoDescription),
+    jsonLd: [
+      {
+        '@type': 'Article',
+        'headline': t(page.title),
+        'description': t(page.seoDescription),
+        'url': url,
+        'dateModified': page.updated,
+        'author': { '@type': 'Organization', 'name': SITE_NAME, 'url': `${base}${localePath('/')}` },
+        'publisher': { '@type': 'Organization', 'name': SITE_NAME, 'logo': { '@type': 'ImageObject', 'url': `${base}/icon-512.png` } },
+        'image': `${base}/og-image.png`,
+        'inLanguage': locale(),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+          { '@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': `${base}${localePath('/')}` },
+          { '@type': 'ListItem', 'position': 2, 'name': t('Open Any File'), 'item': `${base}${localePath('/open')}` },
+          { '@type': 'ListItem', 'position': 3, 'name': t(page.title), 'item': url },
         ],
       },
     ],

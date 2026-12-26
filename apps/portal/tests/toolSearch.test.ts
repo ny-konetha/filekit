@@ -40,6 +40,12 @@ describe('search', () => {
     ['how do I rotate my file', '/pdf/rotate'],
     ['  QR!  ', '/image/qr-code'],
     ['comp', '/image/compress'],
+    ['what is this file', '/open'],
+    ['file with no extension', '/open'],
+    ['keynote', '/open'],
+    ['winmail.dat', '/office/winmail-dat-opener'],
+    ['pages to pdf', '/pdf/from-document'],
+    ['rtf', '/pdf/from-document'],
   ])('%s', (query, tool) => expect(first(query)).toBe(tool))
 
   it.each([['exel to pdf', '/pdf/from-excel'], ['mereg', '/pdf/merge'], ['watermrk', '/pdf/watermark'], ['pasword', '/pdf/protect']])(

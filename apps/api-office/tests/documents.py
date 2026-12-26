@@ -127,3 +127,72 @@ def change_part(data: bytes, name: str, change: Callable[[str], str]) -> bytes:
       content = package.read(part)
       copy.writestr(part, change(content.decode()).encode() if part == name else content)
   return buffer.getvalue()
+
+
+# ---------- OpenDocument ----------
+
+ODF = "urn:oasis:names:tc:opendocument:xmlns"
+ODF_NAMESPACES = (
+    f'xmlns:office="{ODF}:office:1.0" xmlns:text="{ODF}:text:1.0" xmlns:table="{ODF}:table:1.0" '
+    f'xmlns:draw="{ODF}:drawing:1.0" xmlns:svg="{ODF}:svg-compatible:1.0" '
+    f'xmlns:presentation="{ODF}:presentation:1.0" xmlns:script="{ODF}:script:1.0" '
+    'xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3"'
+)
+ODF_BODIES = {"text": "office:text", "spreadsheet": "office:spreadsheet", "presentation": "office:presentation"}
+
+
+def make_odf(kind: str, body: str, scripts: str = "", extra: dict[str, str] | None = None, manifest: str = "") -> bytes:
+  """An OpenDocument file: `kind` is text, spreadsheet or presentation"""
+  media_type = f"application/vnd.oasis.opendocument.{kind}"
+  element = ODF_BODIES[kind]
+  entries = "".join(
+      f'<manifest:file-entry manifest:full-path="{name}" manifest:media-type="text/xml"/>'
+      for name in ["content.xml", *(extra or {})]
+  )
+  buffer = io.BytesIO()
+  with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as file:
+    file.writestr(zipfile.ZipInfo("mimetype"), media_type, compress_type=zipfile.ZIP_STORED)
+    file.writestr(
+        "content.xml",
+        f'<?xml version="1.0" encoding="UTF-8"?><office:document-content {ODF_NAMESPACES}>'
+        f"{scripts}<office:body><{element}>{body}</{element}></office:body></office:document-content>",
+    )
+    for name, content in (extra or {}).items():
+      file.writestr(name, content)
+    file.writestr(
+        "META-INF/manifest.xml",
+        f'<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="{ODF}:manifest:1.0" manifest:version="1.3">'
+        f'<manifest:file-entry manifest:full-path="/" manifest:media-type="{media_type}"/>{entries}{manifest}</manifest:manifest>',
+    )
+  return buffer.getvalue()
+
+
+def odf_text(*paragraphs: str) -> str:
+  return "".join(f"<text:p>{text}</text:p>" for text in paragraphs)
+
+
+def odf_cells(*cells: str) -> str:
+  """One sheet with a row of cells: text, or formulas starting with ="""
+  row = "".join(
+      f'<table:table-cell table:formula="of:{cell}"/>' if cell.startswith("=")
+      else f'<table:table-cell office:value-type="string"><text:p>{cell}</text:p></table:table-cell>'
+      for cell in cells
+  )
+  return f'<table:table table:name="Sheet1"><table:table-row>{row}</table:table-row></table:table>'
+
+
+def odf_slide(content: str) -> str:
+  return f'<draw:page draw:name="page1">{content}</draw:page>'
+
+
+def odf_text_box(text: str) -> str:
+  return (
+      '<draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm">'
+      f"<draw:text-box><text:p>{text}</text:p></draw:text-box></draw:frame>"
+  )
+
+
+def red_pixels(pdf: bytes) -> int:
+  """How much of the PDF's first page is pure red"""
+  page = pdfium.PdfDocument(pdf)[0].render().to_pil().convert("RGB")
+  return dict((color, count) for count, color in page.getcolors(page.width * page.height)).get((255, 0, 0), 0)

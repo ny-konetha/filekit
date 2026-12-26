@@ -41,6 +41,10 @@ const serverTools = tools.filter(tool => tool.runs === 'server')
           <NuxtLink :to="localePath(tool.to)">{{ t(tool.title) }}</NuxtLink>
         </li>
       </ul>
+      <p>
+        <NuxtLink :to="localePath('/open')">{{ t('Open Any File') }}</NuxtLink>
+        {{ t('works in your browser too: it reads the first bytes of your file on your device to tell what kind of file it is, and the file is never uploaded. If you then choose a tool to convert it, that tool handles it as described on this page.') }}
+      </p>
 
       <h3>{{ t('Tools that use our servers') }}</h3>
       <p>{{ t('These tools need more computing power, so your file is sent to our servers to be processed:') }}</p>
